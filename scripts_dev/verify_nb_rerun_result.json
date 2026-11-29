@@ -1,0 +1,33 @@
+{
+ "alpha": 0.1,
+ "n_train": 4456111,
+ "n_test": 11160958,
+ "nb_fit_seconds": 0.443,
+ "predict_seconds": 16.78,
+ "macro_f1": 0.41674,
+ "ci_lo": 0.416049,
+ "ci_hi": 0.417451,
+ "accuracy": 0.472682,
+ "json_macro_f1": 0.41674,
+ "diff": 0.0,
+ "tolerance": 0.001,
+ "status": "PASS",
+ "confusion_matrix_equal": true,
+ "confusion_matrix": [
+  [
+   2656364,
+   3809102,
+   215350
+  ],
+  [
+   1827352,
+   2566076,
+   22170
+  ],
+  [
+   10877,
+   520,
+   53147
+  ]
+ ]
+}

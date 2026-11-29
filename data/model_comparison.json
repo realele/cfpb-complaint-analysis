@@ -1,0 +1,820 @@
+{
+  "meta": {
+    "generated_at": "2026-11-29T01:16:36+08:00",
+    "script": "src/model_full.py",
+    "task": "T3.2 阶段三正式对照：全量训练 + 测试集一次性最终评估",
+    "train_path": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\data\\train.parquet",
+    "test_path": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\data\\test.parquet",
+    "test_used": true,
+    "test_read_count": 1,
+    "seed": 42,
+    "protocol": {
+      "tuning_split": {
+        "sub_train_end": "2022-12-31",
+        "validation_start": "2023-01-01",
+        "validation_end": "2023-12-31",
+        "n_sub_train": 3164780,
+        "n_validation": 1291331,
+        "sampling": "全量，不抽样（与 pilot 同口径但用全部行）"
+      },
+      "tuning_grids": {
+        "logistic_regression": {
+          "C": [
+            0.1,
+            1.0,
+            10.0
+          ],
+          "n_points": 3
+        },
+        "lightgbm": {
+          "num_leaves": [
+            31,
+            63
+          ],
+          "learning_rate": [
+            0.05,
+            0.1
+          ],
+          "n_estimators_max": 2000,
+          "early_stopping_rounds": 50,
+          "early_stopping_metric": "multi_logloss",
+          "n_points": 4
+        },
+        "naive_bayes": {
+          "alpha": [
+            0.1,
+            1.0
+          ],
+          "n_points": 2
+        }
+      },
+      "selection_rule": "validation macro F1 最高；平局取网格先后顺序",
+      "final_refit": "选定超参数在【全量 train（含 2023）】上重拟合一次，再评估测试集",
+      "lightgbm_final_rounds": "n_estimators 固定为调参阶段 early stopping 选出的 best_iteration；最终重拟合无 validation 可用，不再 early stopping",
+      "class_weight": "balanced",
+      "unseen_category_handling": {
+        "one_hot": "handle_unknown='ignore' → 该特征全 0 行",
+        "lightgbm": "类别编码为 -1 → LightGBM 按缺失值处理（走缺失分支）"
+      },
+      "evaluation": {
+        "metric": "macro F1（+ 三类 P/R/F1、混淆矩阵、accuracy）",
+        "bootstrap": {
+          "n_boot": 1000,
+          "seed": 42,
+          "ci_percentiles": [
+            2.5,
+            97.5
+          ],
+          "implementation": "baseline_temporal.bootstrap_macro_f1（多项分布）"
+        },
+        "test_rows": 11160958,
+        "predict_chunk_rows": 1000000
+      },
+      "test_discipline": "test.parquet 仅在最终评估阶段读取一次；调参全程只用 train 内部；guard_final_fit 断言训练侧最晚日期 ≤ cutoff 且早于测试侧最早日期"
+    },
+    "features": [
+      "Product",
+      "Issue",
+      "Company",
+      "State",
+      "Submitted via"
+    ],
+    "target": "Company response to consumer",
+    "target_classes": [
+      "Closed with explanation",
+      "Closed with non-monetary relief",
+      "Closed with monetary relief"
+    ],
+    "environment": {
+      "python": "3.13.9",
+      "pandas": "2.3.3",
+      "numpy": "2.3.5",
+      "sklearn": "1.7.2",
+      "lightgbm": "4.7.0",
+      "psutil": "7.0.0"
+    },
+    "peak_rss_mb": 1391.4,
+    "memory_budget_gb": 4.0,
+    "memory_notes": {
+      "lookup_build_peak_mb": 775.8,
+      "note": "查表建表已把键列预转 object：直接对 445 万行 category 列调用 build_lookup 时，内部 astype(str) 的瞬时 RSS 达 4,060 MB（delta 3,858 MB），是全流程唯一突破 4 GB 预算的一步；预转后同一份查表的峰值为 699 MB，组合数与内容完全一致（由 pytest 的等价性测试钉住）。",
+      "peak_occurred_in": "最终评估阶段的 P×I×C 查表预测（apply_lookup 的 merge）"
+    },
+    "elapsed_seconds": 882.2
+  },
+  "data": {
+    "n_full_train": 4456111,
+    "n_test": 11160958,
+    "test_date_min": "2024-01-01",
+    "class_distribution": {
+      "sub_train": {
+        "Closed with explanation": 2514966,
+        "Closed with non-monetary relief": 523520,
+        "Closed with monetary relief": 126294
+      },
+      "validation": {
+        "Closed with explanation": 726621,
+        "Closed with non-monetary relief": 544355,
+        "Closed with monetary relief": 20355
+      },
+      "test": {
+        "Closed with explanation": 6680816,
+        "Closed with non-monetary relief": 4415598,
+        "Closed with monetary relief": 64544
+      }
+    },
+    "final_fit_guard": {
+      "n_fit_rows": 4456111,
+      "fit_date_min": "2011-12-01",
+      "fit_date_max": "2023-12-31",
+      "train_cutoff": "2023-12-31",
+      "leakage_check": "PASS"
+    }
+  },
+  "tuning": {
+    "logistic_regression": {
+      "grid": [
+        {
+          "point": {
+            "C": 0.1
+          },
+          "params": {
+            "C": 0.1
+          },
+          "macro_f1": 0.496687,
+          "f1_explanation": 0.568434,
+          "f1_non_monetary": 0.634008,
+          "f1_monetary": 0.287621,
+          "accuracy": 0.586308,
+          "fit_seconds": 98.829,
+          "predict_seconds": 0.077,
+          "peak_memory_mb": 961.2,
+          "memory_delta_mb": 415.7,
+          "n_iter": 269,
+          "converged": true,
+          "max_iter": 1000
+        },
+        {
+          "point": {
+            "C": 1.0
+          },
+          "params": {
+            "C": 1.0
+          },
+          "macro_f1": 0.496154,
+          "f1_explanation": 0.567466,
+          "f1_non_monetary": 0.63365,
+          "f1_monetary": 0.287347,
+          "accuracy": 0.585661,
+          "fit_seconds": 143.189,
+          "predict_seconds": 0.072,
+          "peak_memory_mb": 961.2,
+          "memory_delta_mb": 414.3,
+          "n_iter": 380,
+          "converged": true,
+          "max_iter": 1000
+        },
+        {
+          "point": {
+            "C": 10.0
+          },
+          "params": {
+            "C": 10.0
+          },
+          "macro_f1": 0.49607,
+          "f1_explanation": 0.567161,
+          "f1_non_monetary": 0.633765,
+          "f1_monetary": 0.287285,
+          "accuracy": 0.585582,
+          "fit_seconds": 196.284,
+          "predict_seconds": 0.076,
+          "peak_memory_mb": 958.7,
+          "memory_delta_mb": 415.0,
+          "n_iter": 519,
+          "converged": true,
+          "max_iter": 1000
+        }
+      ],
+      "best": {
+        "point": {
+          "C": 0.1
+        },
+        "params": {
+          "C": 0.1
+        },
+        "macro_f1": 0.496687,
+        "f1_explanation": 0.568434,
+        "f1_non_monetary": 0.634008,
+        "f1_monetary": 0.287621,
+        "accuracy": 0.586308,
+        "fit_seconds": 98.829,
+        "predict_seconds": 0.077,
+        "peak_memory_mb": 961.2,
+        "memory_delta_mb": 415.7,
+        "n_iter": 269,
+        "converged": true,
+        "max_iter": 1000
+      },
+      "selected_params": {
+        "C": 0.1
+      },
+      "selection_rule": "validation macro F1 最高；平局取网格先后顺序",
+      "notes": "3 个网格点，最优 C=0.1（validation macro F1 0.4967）"
+    },
+    "naive_bayes": {
+      "grid": [
+        {
+          "point": {
+            "alpha": 0.1
+          },
+          "params": {
+            "alpha": 0.1
+          },
+          "macro_f1": 0.535363,
+          "f1_explanation": 0.646286,
+          "f1_non_monetary": 0.633391,
+          "f1_monetary": 0.326412,
+          "accuracy": 0.628086,
+          "fit_seconds": 0.279,
+          "predict_seconds": 0.07,
+          "peak_memory_mb": 752.9,
+          "memory_delta_mb": 208.5
+        },
+        {
+          "point": {
+            "alpha": 1.0
+          },
+          "params": {
+            "alpha": 1.0
+          },
+          "macro_f1": 0.535303,
+          "f1_explanation": 0.646146,
+          "f1_non_monetary": 0.633156,
+          "f1_monetary": 0.326606,
+          "accuracy": 0.627954,
+          "fit_seconds": 0.272,
+          "predict_seconds": 0.072,
+          "peak_memory_mb": 770.8,
+          "memory_delta_mb": 226.4
+        }
+      ],
+      "best": {
+        "point": {
+          "alpha": 0.1
+        },
+        "params": {
+          "alpha": 0.1
+        },
+        "macro_f1": 0.535363,
+        "f1_explanation": 0.646286,
+        "f1_non_monetary": 0.633391,
+        "f1_monetary": 0.326412,
+        "accuracy": 0.628086,
+        "fit_seconds": 0.279,
+        "predict_seconds": 0.07,
+        "peak_memory_mb": 752.9,
+        "memory_delta_mb": 208.5
+      },
+      "selected_params": {
+        "alpha": 0.1
+      },
+      "selection_rule": "validation macro F1 最高；平局取网格先后顺序",
+      "notes": "2 个网格点，最优 alpha=0.1（validation macro F1 0.5354）"
+    },
+    "lightgbm": {
+      "grid": [
+        {
+          "point": {
+            "num_leaves": 31,
+            "learning_rate": 0.05
+          },
+          "params": {
+            "num_leaves": 31,
+            "learning_rate": 0.05
+          },
+          "macro_f1": 0.493507,
+          "f1_explanation": 0.569151,
+          "f1_non_monetary": 0.633123,
+          "f1_monetary": 0.278247,
+          "accuracy": 0.585072,
+          "fit_seconds": 43.048,
+          "predict_seconds": 6.701,
+          "peak_memory_mb": 976.7,
+          "memory_delta_mb": 267.7,
+          "best_iteration": 146,
+          "best_logloss": 0.788307,
+          "max_rounds": 2000,
+          "early_stopping_rounds": 50,
+          "early_stopping_metric": "multi_logloss",
+          "stopped_early": true
+        },
+        {
+          "point": {
+            "num_leaves": 31,
+            "learning_rate": 0.1
+          },
+          "params": {
+            "num_leaves": 31,
+            "learning_rate": 0.1
+          },
+          "macro_f1": 0.494364,
+          "f1_explanation": 0.569149,
+          "f1_non_monetary": 0.63389,
+          "f1_monetary": 0.280053,
+          "accuracy": 0.585633,
+          "fit_seconds": 23.591,
+          "predict_seconds": 1.961,
+          "peak_memory_mb": 967.6,
+          "memory_delta_mb": 252.4,
+          "best_iteration": 60,
+          "best_logloss": 0.782706,
+          "max_rounds": 2000,
+          "early_stopping_rounds": 50,
+          "early_stopping_metric": "multi_logloss",
+          "stopped_early": true
+        },
+        {
+          "point": {
+            "num_leaves": 63,
+            "learning_rate": 0.05
+          },
+          "params": {
+            "num_leaves": 63,
+            "learning_rate": 0.05
+          },
+          "macro_f1": 0.496049,
+          "f1_explanation": 0.568852,
+          "f1_non_monetary": 0.633682,
+          "f1_monetary": 0.285613,
+          "accuracy": 0.58606,
+          "fit_seconds": 53.1,
+          "predict_seconds": 9.913,
+          "peak_memory_mb": 1002.3,
+          "memory_delta_mb": 285.7,
+          "best_iteration": 171,
+          "best_logloss": 0.784979,
+          "max_rounds": 2000,
+          "early_stopping_rounds": 50,
+          "early_stopping_metric": "multi_logloss",
+          "stopped_early": true
+        },
+        {
+          "point": {
+            "num_leaves": 63,
+            "learning_rate": 0.1
+          },
+          "params": {
+            "num_leaves": 63,
+            "learning_rate": 0.1
+          },
+          "macro_f1": 0.496813,
+          "f1_explanation": 0.570036,
+          "f1_non_monetary": 0.633775,
+          "f1_monetary": 0.286628,
+          "accuracy": 0.586754,
+          "fit_seconds": 32.42,
+          "predict_seconds": 3.989,
+          "peak_memory_mb": 979.6,
+          "memory_delta_mb": 261.7,
+          "best_iteration": 94,
+          "best_logloss": 0.786835,
+          "max_rounds": 2000,
+          "early_stopping_rounds": 50,
+          "early_stopping_metric": "multi_logloss",
+          "stopped_early": true
+        }
+      ],
+      "best": {
+        "point": {
+          "num_leaves": 63,
+          "learning_rate": 0.1
+        },
+        "params": {
+          "num_leaves": 63,
+          "learning_rate": 0.1
+        },
+        "macro_f1": 0.496813,
+        "f1_explanation": 0.570036,
+        "f1_non_monetary": 0.633775,
+        "f1_monetary": 0.286628,
+        "accuracy": 0.586754,
+        "fit_seconds": 32.42,
+        "predict_seconds": 3.989,
+        "peak_memory_mb": 979.6,
+        "memory_delta_mb": 261.7,
+        "best_iteration": 94,
+        "best_logloss": 0.786835,
+        "max_rounds": 2000,
+        "early_stopping_rounds": 50,
+        "early_stopping_metric": "multi_logloss",
+        "stopped_early": true
+      },
+      "selected_params": {
+        "num_leaves": 63,
+        "learning_rate": 0.1
+      },
+      "selection_rule": "validation macro F1 最高；平局取网格先后顺序",
+      "early_stopping_metric": "multi_logloss",
+      "notes": "4 个网格点，最优 num_leaves=63、learning_rate=0.1（validation macro F1 0.4968，最佳迭代 94 轮）"
+    }
+  },
+  "results": [
+    {
+      "key": "lookup_pic",
+      "name": "P×I×C 查表",
+      "family": "查表",
+      "status": "OK",
+      "macro_f1": 0.479672,
+      "ci_lo": 0.478639,
+      "ci_hi": 0.480713,
+      "ci_width": 0.002074,
+      "f1_explanation": 0.74102,
+      "f1_non_monetary": 0.582879,
+      "f1_monetary": 0.115116,
+      "accuracy": 0.679218,
+      "per_class": {
+        "Closed with explanation": {
+          "precision": 0.717115,
+          "recall": 0.766575,
+          "f1": 0.74102,
+          "support": 6680816
+        },
+        "Closed with non-monetary relief": {
+          "precision": 0.612502,
+          "recall": 0.555989,
+          "f1": 0.582879,
+          "support": 4415598
+        },
+        "Closed with monetary relief": {
+          "precision": 0.390117,
+          "recall": 0.06752,
+          "f1": 0.115116,
+          "support": 64544
+        }
+      },
+      "confusion_matrix": [
+        [
+          5121346,
+          1552941,
+          6529
+        ],
+        [
+          1960289,
+          2455025,
+          284
+        ],
+        [
+          59964,
+          222,
+          4358
+        ]
+      ],
+      "predicted_share": {
+        "Closed with explanation": 0.639873,
+        "Closed with non-monetary relief": 0.359126,
+        "Closed with monetary relief": 0.001001
+      },
+      "bootstrap": {
+        "n_boot": 1000,
+        "seed": 42,
+        "mean": 0.479658,
+        "std": 0.000541,
+        "ci_percentiles": [
+          2.5,
+          97.5
+        ]
+      },
+      "train_seconds": 3.962,
+      "predict_seconds": 2.393,
+      "peak_memory_mb": 1391.4,
+      "memory_delta_mb": 1028.8,
+      "fit_rows": 4456111,
+      "hyperparameters": {
+        "key_columns": [
+          "Product",
+          "Issue",
+          "Company"
+        ],
+        "n_combos": 61100
+      },
+      "interpretability": "完全透明：可逐条核对 (Product, Issue, Company) → 多数类，人能直接读懂规则",
+      "notes": "组合键 Product × Issue × Company，61,100 个组合；测试集命中 99.56%（回退 49,008 行）；作为基线代表参与对照，全量重建后与阶段二同口径",
+      "delta_vs_majority": 0.23004,
+      "delta_vs_lookup_pic": 0.0,
+      "lookup_stats": {
+        "n_combos": 61100,
+        "n_hit": 11111950,
+        "n_fallback": 49008,
+        "n_total": 11160958,
+        "hit_rate": 0.995609,
+        "n_unique_test_combos": 34503
+      }
+    },
+    {
+      "key": "logistic_regression",
+      "name": "逻辑回归(C=0.1)",
+      "family": "线性",
+      "status": "OK",
+      "macro_f1": 0.37962,
+      "ci_lo": 0.379035,
+      "ci_hi": 0.380239,
+      "ci_width": 0.001204,
+      "f1_explanation": 0.403923,
+      "f1_non_monetary": 0.472605,
+      "f1_monetary": 0.262331,
+      "accuracy": 0.436072,
+      "per_class": {
+        "Closed with explanation": {
+          "precision": 0.554953,
+          "recall": 0.317513,
+          "f1": 0.403923,
+          "support": 6680816
+        },
+        "Closed with non-monetary relief": {
+          "precision": 0.386315,
+          "recall": 0.608531,
+          "f1": 0.472605,
+          "support": 4415598
+        },
+        "Closed with monetary relief": {
+          "precision": 0.153268,
+          "recall": 0.909566,
+          "f1": 0.262331,
+          "support": 64544
+        }
+      },
+      "confusion_matrix": [
+        [
+          2121244,
+          4267005,
+          292567
+        ],
+        [
+          1696807,
+          2687029,
+          31762
+        ],
+        [
+          4336,
+          1501,
+          58707
+        ]
+      ],
+      "predicted_share": {
+        "Closed with explanation": 0.342478,
+        "Closed with non-monetary relief": 0.623202,
+        "Closed with monetary relief": 0.034319
+      },
+      "bootstrap": {
+        "n_boot": 1000,
+        "seed": 42,
+        "mean": 0.379612,
+        "std": 0.00031,
+        "ci_percentiles": [
+          2.5,
+          97.5
+        ]
+      },
+      "train_seconds": 151.47,
+      "predict_seconds": 15.123,
+      "peak_memory_mb": 572.7,
+      "memory_delta_mb": 197.6,
+      "fit_rows": 4456111,
+      "hyperparameters": {
+        "C": 0.1,
+        "solver": "lbfgs",
+        "max_iter": 1000,
+        "class_weight": "balanced",
+        "n_iter": 289
+      },
+      "interpretability": "系数可读：每个 one-hot 列的权重方向与量级可解释，可按特征组聚合",
+      "notes": "C=0.1、lbfgs、max_iter=1000（实跑 289 轮，已收敛）；one-hot 7,030 列、22.3M 非零元；未见类别编码为全 0 行（handle_unknown='ignore'）",
+      "delta_vs_majority": 0.129988,
+      "delta_vs_lookup_pic": -0.100052
+    },
+    {
+      "key": "lightgbm",
+      "name": "LightGBM",
+      "family": "提升集成",
+      "status": "OK",
+      "macro_f1": 0.40682,
+      "ci_lo": 0.406245,
+      "ci_hi": 0.407405,
+      "ci_width": 0.00116,
+      "f1_explanation": 0.475254,
+      "f1_non_monetary": 0.490336,
+      "f1_monetary": 0.254871,
+      "accuracy": 0.477939,
+      "per_class": {
+        "Closed with explanation": {
+          "precision": 0.602693,
+          "recall": 0.392301,
+          "f1": 0.475254,
+          "support": 6680816
+        },
+        "Closed with non-monetary relief": {
+          "precision": 0.414106,
+          "recall": 0.600965,
+          "f1": 0.490336,
+          "support": 4415598
+        },
+        "Closed with monetary relief": {
+          "precision": 0.147782,
+          "recall": 0.925586,
+          "f1": 0.254871,
+          "support": 64544
+        }
+      },
+      "confusion_matrix": [
+        [
+          2620894,
+          3753619,
+          306303
+        ],
+        [
+          1723774,
+          2653618,
+          38206
+        ],
+        [
+          3970,
+          833,
+          59741
+        ]
+      ],
+      "predicted_share": {
+        "Closed with explanation": 0.389629,
+        "Closed with non-monetary relief": 0.574151,
+        "Closed with monetary relief": 0.03622
+      },
+      "bootstrap": {
+        "n_boot": 1000,
+        "seed": 42,
+        "mean": 0.406814,
+        "std": 0.000306,
+        "ci_percentiles": [
+          2.5,
+          97.5
+        ]
+      },
+      "train_seconds": 30.29,
+      "predict_seconds": 34.95,
+      "peak_memory_mb": 479.6,
+      "memory_delta_mb": 102.0,
+      "fit_rows": 4456111,
+      "hyperparameters": {
+        "num_leaves": 63,
+        "learning_rate": 0.1,
+        "n_estimators": 94,
+        "categorical_features": [
+          "Product",
+          "Issue",
+          "Company",
+          "State",
+          "Submitted via"
+        ]
+      },
+      "interpretability": "单条预测不可读，需 SHAP/PDP 事后归因；能做特征重要性排序",
+      "notes": "num_leaves=63、learning_rate=0.1、固定 94 轮（调参阶段 early stopping 的 best_iteration，最终重拟合无 validation 可用）；5 个特征全走原生类别通道，未见类别编码为 -1（LightGBM 按缺失处理）；测试集 Company 未见比例 0.15%",
+      "delta_vs_majority": 0.157188,
+      "delta_vs_lookup_pic": -0.072852,
+      "unseen_rate": {
+        "Product": {
+          "n_unseen_rows": 0,
+          "unseen_rate": 0.0
+        },
+        "Issue": {
+          "n_unseen_rows": 18,
+          "unseen_rate": 2e-06
+        },
+        "Company": {
+          "n_unseen_rows": 16830,
+          "unseen_rate": 0.001508
+        },
+        "State": {
+          "n_unseen_rows": 0,
+          "unseen_rate": 0.0
+        },
+        "Submitted via": {
+          "n_unseen_rows": 0,
+          "unseen_rate": 0.0
+        }
+      }
+    },
+    {
+      "key": "naive_bayes",
+      "name": "MultinomialNB(alpha=0.1)",
+      "family": "概率",
+      "status": "OK",
+      "macro_f1": 0.41674,
+      "ci_lo": 0.416049,
+      "ci_hi": 0.417451,
+      "ci_width": 0.001402,
+      "f1_explanation": 0.475395,
+      "f1_non_monetary": 0.475583,
+      "f1_monetary": 0.299242,
+      "accuracy": 0.472682,
+      "per_class": {
+        "Closed with explanation": {
+          "precision": 0.591013,
+          "recall": 0.397611,
+          "f1": 0.475395,
+          "support": 6680816
+        },
+        "Closed with non-monetary relief": {
+          "precision": 0.402478,
+          "recall": 0.581139,
+          "f1": 0.475583,
+          "support": 4415598
+        },
+        "Closed with monetary relief": {
+          "precision": 0.182845,
+          "recall": 0.823423,
+          "f1": 0.299242,
+          "support": 64544
+        }
+      },
+      "confusion_matrix": [
+        [
+          2656364,
+          3809102,
+          215350
+        ],
+        [
+          1827352,
+          2566076,
+          22170
+        ],
+        [
+          10877,
+          520,
+          53147
+        ]
+      ],
+      "predicted_share": {
+        "Closed with explanation": 0.402707,
+        "Closed with non-monetary relief": 0.57125,
+        "Closed with monetary relief": 0.026043
+      },
+      "bootstrap": {
+        "n_boot": 1000,
+        "seed": 42,
+        "mean": 0.416738,
+        "std": 0.000363,
+        "ci_percentiles": [
+          2.5,
+          97.5
+        ]
+      },
+      "train_seconds": 0.4,
+      "predict_seconds": 16.662,
+      "peak_memory_mb": 606.4,
+      "memory_delta_mb": 226.9,
+      "fit_rows": 4456111,
+      "hyperparameters": {
+        "alpha": 0.1,
+        "class_weight": null
+      },
+      "interpretability": "特征条件概率可读，但独立性假设强，组合效应表达不出来",
+      "notes": "alpha=0.1、one-hot 输入；无 class_weight（先验由数据估计，explanation 先验约 60%），是四个模型里唯一不做类别平衡的，成本近乎为零",
+      "delta_vs_majority": 0.167108,
+      "delta_vs_lookup_pic": -0.062932
+    }
+  ],
+  "referenced_baselines": {
+    "majority": {
+      "name": "多数类",
+      "macro_f1": 0.249632,
+      "ci_lo": 0.249556,
+      "ci_hi": 0.249708,
+      "source": "data/baseline_temporal_stats.json"
+    },
+    "lookup_pi": {
+      "name": "P×I 查表",
+      "macro_f1": 0.336056,
+      "ci_lo": 0.335245,
+      "ci_hi": 0.336882,
+      "source": "data/baseline_temporal_stats.json"
+    },
+    "lookup_pic": {
+      "name": "P×I×C 查表",
+      "macro_f1": 0.479672,
+      "ci_lo": 0.478639,
+      "ci_hi": 0.480713,
+      "source": "本任务全量重建（src/model_full.py）"
+    },
+    "note": "多数类与 P×I 查表引用阶段二结果（同一 test.parquet、同一评估函数、同一 Bootstrap 种子），不重跑；P×I×C 查表在本任务中全量重建。"
+  },
+  "decision_log_suggestions": {
+    "22": {
+      "id": 22,
+      "title": "T3.2 调参协议与正式对照结果",
+      "text": "选 B（全量正式对照）。调参只在 train 内部做：sub-train ≤2022-12-31 共 3,164,780 行、validation = 2023 全年 1,291,331 行，全量不抽样；逻辑回归 C∈[0.1, 1.0, 10.0]（3 点）、LightGBM num_leaves×learning_rate 共 4 点（[31, 63] × [0.05, 0.1]）、MultinomialNB alpha∈[0.1, 1.0]（2 点），合计 9 次拟合，全部在 train 内部完成；选点标准统一为 validation macro F1 最高（平局取网格先后顺序）。选定配置在**全量 train（4,456,111 行，含 2023）**上重拟合一次，再对测试集（11,160,958 行）做**唯一一次**评估。结果：P×I×C 查表 0.4797 [0.4786, 0.4807]；MultinomialNB(alpha=0.1) 0.4167 [0.4160, 0.4175]；LightGBM 0.4068 [0.4062, 0.4074]；逻辑回归(C=0.1) 0.3796 [0.3790, 0.3802]；引用基线 多数类 0.2496、P×I 查表 0.3361（来源 data/baseline_temporal_stats.json，同一测试集、同一评估函数、同一 Bootstrap 种子）。相对多数类基线，最强模型（P×I×C 查表）提升 +0.2300；相对 P×I×C 查表提升 +0.0000。测试集只读一次，调参全程未触碰测试集（guard_final_fit 硬门禁 + pytest 覆盖）。全程峰值 RSS 1,391 MB（预算 4 GB），总用时 14.7 分钟。 值得写进报告的一点：MultinomialNB（0.4167）高于逻辑回归（0.3796），而它的全量拟合只需 0.4s，是后者的 0.003 倍——one-hot 类别特征恰好落在朴素贝叶斯的舒适区，这个对照本身就是结论。"
+    },
+    "23": {
+      "id": 23,
+      "title": "LightGBM 最终配置与两处协议取舍",
+      "text": "选 B（LightGBM 走原生类别通道 + early stopping 定轮数）。最终配置：num_leaves=63、learning_rate=0.1、num_boost_round=94（由 validation early stopping 在 multi_logloss 上选出）、class_weight='balanced' 以 sample weight 表达（n/(k·n_c)，与 sklearn 同口径）、5 个特征全部走 categorical_feature——Company 有 6,767 个取值，LightGBM 的高基数类别分裂不需要 HGB 那种「降级成序数数值」的妥协，这是它作为非线性代表的核心理由。两处必须写清的取舍：① early stopping 的指标是 multi_logloss 而不是 macro F1（每轮在 129 万行上做三分类预测不可行），而网格点之间与最终选点仍一律用 macro F1，两个口径不一致已在结果 JSON 的 early_stopping_metric 字段标注；② 最终重拟合没有 validation 可用，轮数固定为 94，不再 early stopping——若沿用 2000 轮上限，最终模型会比调参时训练得更久，等于用一个没被验证过的配置去评估测试集。测试集未见类别编码为 -1 走缺失分支，Company 未见比例 0.15%，该列未见行数 16,830 行——这是「公司记忆」在测试集上的直接度量。"
+    }
+  }
+}

@@ -5,3 +5,5 @@ scikit-learn==1.7.2
 pyarrow==26.0.1
 matplotlib==3.11.2
 pytest==8.4.2
+psutil==7.0.0
+lightgbm==4.7.0

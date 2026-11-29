@@ -1,0 +1,935 @@
+{
+  "meta": {
+    "generated_at": "2026-11-28T23:53:50+08:00",
+    "script": "src/model_pilot.py",
+    "task": "T3.1 阶段三 pilot：候选模型小样本筛查",
+    "train_path": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\data\\train.parquet",
+    "test_path": null,
+    "test_used": false,
+    "seed": 42,
+    "split": {
+      "cutoff_sub_train_end": "2022-12-31",
+      "validation_start": "2023-01-01",
+      "validation_end": "2023-12-31",
+      "n_full_train": 4456111,
+      "n_sub_train_pool": 3164780,
+      "n_validation_pool": 1291331,
+      "n_sub_train_sample": 300000,
+      "n_validation_sample": 100000,
+      "sampling": "分层抽样（按目标列），train_test_split(train_size=n, random_state=seed)"
+    },
+    "features": [
+      "Product",
+      "Issue",
+      "Company",
+      "State",
+      "Submitted via"
+    ],
+    "target": "Company response to consumer",
+    "target_classes": [
+      "Closed with explanation",
+      "Closed with non-monetary relief",
+      "Closed with monetary relief"
+    ],
+    "class_weight": "balanced",
+    "encoders": {
+      "one_hot": {
+        "encoder": "OneHotEncoder(sparse_output=True, handle_unknown='ignore', dtype=float32)",
+        "n_features": 3675,
+        "nnz_millions": 1.5,
+        "dtype": "float32",
+        "per_feature_categories": {
+          "Product": 13,
+          "Issue": 163,
+          "Company": 3431,
+          "State": 62,
+          "Submitted via": 6
+        }
+      },
+      "ordinal_for_hgb": {
+        "encoder": "OrdinalEncoder(4 个低基数特征走原生类别通道，Company 序数当数值)",
+        "categorical_features": [
+          "Product",
+          "Issue",
+          "State",
+          "Submitted via"
+        ],
+        "categorical_mask": [
+          true,
+          true,
+          false,
+          true,
+          true
+        ],
+        "numeric_ordinal_features": [
+          "Company"
+        ],
+        "company_cardinality_sub": 3431,
+        "compromise": "Company 有 6,767 个取值 > max_bins=255，只能退化为序数整数当数值特征；切分点按字母序编码的区间划分，缺乏业务含义，对模型不利"
+      }
+    },
+    "environment": {
+      "python": "3.13.9",
+      "pandas": "2.3.3",
+      "numpy": "2.3.5",
+      "lightgbm": "4.7.0",
+      "psutil": "7.0.0"
+    },
+    "peak_rss_mb": 1268.9,
+    "memory_budget_gb": 4.0,
+    "elapsed_seconds": 174.42
+  },
+  "class_distribution": {
+    "sub_train_sample": {
+      "Closed with explanation": 238402,
+      "Closed with non-monetary relief": 49626,
+      "Closed with monetary relief": 11972
+    },
+    "validation_sample": {
+      "Closed with explanation": 56269,
+      "Closed with non-monetary relief": 42155,
+      "Closed with monetary relief": 1576
+    }
+  },
+  "results": [
+    {
+      "key": "majority",
+      "name": "多数类",
+      "family": "常量基线",
+      "status": "OK",
+      "macro_f1": 0.240052,
+      "f1_explanation": 0.720156,
+      "f1_non_monetary": 0.0,
+      "f1_monetary": 0.0,
+      "accuracy": 0.56269,
+      "train_seconds": 0.011,
+      "predict_seconds": 0.0,
+      "peak_memory_mb": 248.5,
+      "memory_delta_mb": 7.2,
+      "interpretability": "零参数：永远输出同一个类，规则一句话说完，但没有信息量，只能当下限",
+      "notes": "永远预测「Closed with explanation」；训练成本只有一次 value_counts，是零成本下限",
+      "per_class": {
+        "Closed with explanation": {
+          "precision": 0.56269,
+          "recall": 1.0,
+          "f1": 0.720156,
+          "support": 56269
+        },
+        "Closed with non-monetary relief": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 42155
+        },
+        "Closed with monetary relief": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1576
+        }
+      },
+      "confusion_matrix": [
+        [
+          56269,
+          0,
+          0
+        ],
+        [
+          42155,
+          0,
+          0
+        ],
+        [
+          1576,
+          0,
+          0
+        ]
+      ],
+      "predicted_share": {
+        "Closed with explanation": 1.0,
+        "Closed with non-monetary relief": 0.0,
+        "Closed with monetary relief": 0.0
+      }
+    },
+    {
+      "key": "lookup_pi",
+      "name": "P×I 查表",
+      "family": "查表",
+      "status": "OK",
+      "macro_f1": 0.240052,
+      "f1_explanation": 0.720156,
+      "f1_non_monetary": 0.0,
+      "f1_monetary": 0.0,
+      "accuracy": 0.56269,
+      "train_seconds": 0.47,
+      "predict_seconds": 0.062,
+      "peak_memory_mb": 386.9,
+      "memory_delta_mb": 144.2,
+      "interpretability": "完全透明：可逐条核对 (Product, Issue[, Company]) → 多数类，人能直接读懂规则",
+      "notes": "组合键 Product × Issue：训练集 225 个组合，验证集命中 92.69%（回退 7,311 行）",
+      "per_class": {
+        "Closed with explanation": {
+          "precision": 0.56269,
+          "recall": 1.0,
+          "f1": 0.720156,
+          "support": 56269
+        },
+        "Closed with non-monetary relief": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 42155
+        },
+        "Closed with monetary relief": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1576
+        }
+      },
+      "confusion_matrix": [
+        [
+          56269,
+          0,
+          0
+        ],
+        [
+          42155,
+          0,
+          0
+        ],
+        [
+          1576,
+          0,
+          0
+        ]
+      ],
+      "predicted_share": {
+        "Closed with explanation": 1.0,
+        "Closed with non-monetary relief": 0.0,
+        "Closed with monetary relief": 0.0
+      }
+    },
+    {
+      "key": "lookup_pic",
+      "name": "P×I×C 查表",
+      "family": "查表",
+      "status": "OK",
+      "macro_f1": 0.35946,
+      "f1_explanation": 0.742977,
+      "f1_non_monetary": 0.28631,
+      "f1_monetary": 0.049094,
+      "accuracy": 0.62094,
+      "train_seconds": 0.665,
+      "predict_seconds": 0.084,
+      "peak_memory_mb": 421.3,
+      "memory_delta_mb": 166.5,
+      "interpretability": "完全透明：可逐条核对 (Product, Issue[, Company]) → 多数类，人能直接读懂规则",
+      "notes": "组合键 Product × Issue × Company：训练集 19,367 个组合，验证集命中 90.97%（回退 9,031 行）",
+      "per_class": {
+        "Closed with explanation": {
+          "precision": 0.600759,
+          "recall": 0.973413,
+          "f1": 0.742977,
+          "support": 56269
+        },
+        "Closed with non-monetary relief": {
+          "precision": 0.837437,
+          "recall": 0.172672,
+          "f1": 0.28631,
+          "support": 42155
+        },
+        "Closed with monetary relief": {
+          "precision": 0.311111,
+          "recall": 0.02665,
+          "f1": 0.049094,
+          "support": 1576
+        }
+      },
+      "confusion_matrix": [
+        [
+          54773,
+          1405,
+          91
+        ],
+        [
+          34874,
+          7279,
+          2
+        ],
+        [
+          1526,
+          8,
+          42
+        ]
+      ],
+      "predicted_share": {
+        "Closed with explanation": 0.91173,
+        "Closed with non-monetary relief": 0.08692,
+        "Closed with monetary relief": 0.00135
+      }
+    },
+    {
+      "key": "logistic_regression",
+      "name": "逻辑回归",
+      "family": "线性",
+      "status": "OK",
+      "macro_f1": 0.4973,
+      "f1_explanation": 0.571704,
+      "f1_non_monetary": 0.634332,
+      "f1_monetary": 0.285864,
+      "accuracy": 0.58814,
+      "train_seconds": 11.283,
+      "predict_seconds": 0.006,
+      "peak_memory_mb": 316.4,
+      "memory_delta_mb": 46.0,
+      "interpretability": "系数可读：每个 one-hot 列的权重方向与量级可解释，可按特征组聚合",
+      "notes": "solver=lbfgs：原生多项损失（softmax），稀疏矩阵下每步 O(nnz)；liblinear 只能 OvR、saga 为 L1 设计。max_iter=500（实测 287 轮收敛）",
+      "per_class": {
+        "Closed with explanation": {
+          "precision": 0.705804,
+          "recall": 0.480424,
+          "f1": 0.571704,
+          "support": 56269
+        },
+        "Closed with non-monetary relief": {
+          "precision": 0.565867,
+          "recall": 0.721646,
+          "f1": 0.634332,
+          "support": 42155
+        },
+        "Closed with monetary relief": {
+          "precision": 0.171306,
+          "recall": 0.862944,
+          "f1": 0.285864,
+          "support": 1576
+        }
+      },
+      "confusion_matrix": [
+        [
+          27033,
+          23259,
+          5977
+        ],
+        [
+          11132,
+          30421,
+          602
+        ],
+        [
+          136,
+          80,
+          1360
+        ]
+      ],
+      "predicted_share": {
+        "Closed with explanation": 0.38301,
+        "Closed with non-monetary relief": 0.5376,
+        "Closed with monetary relief": 0.07939
+      }
+    },
+    {
+      "key": "decision_tree",
+      "name": "决策树(max_depth=20)",
+      "family": "单棵树",
+      "status": "OK",
+      "macro_f1": 0.489683,
+      "f1_explanation": 0.574295,
+      "f1_non_monetary": 0.630894,
+      "f1_monetary": 0.263859,
+      "accuracy": 0.58525,
+      "train_seconds": 5.366,
+      "predict_seconds": 0.012,
+      "peak_memory_mb": 299.5,
+      "memory_delta_mb": 27.3,
+      "interpretability": "可打印决策路径：深度 5–20 的树能人工核对，规则可落成业务话术",
+      "notes": "3 档深度 [5, 10, 20] 的 macro F1 = 0.4673 / 0.4736 / 0.4897；取最优 max_depth=20（最优落在网格上界，再加深可能继续涨，正式对照阶段需放开网格）；三档累计训练 8.5s",
+      "per_class": {
+        "Closed with explanation": {
+          "precision": 0.70346,
+          "recall": 0.485205,
+          "f1": 0.574295,
+          "support": 56269
+        },
+        "Closed with non-monetary relief": {
+          "precision": 0.568471,
+          "recall": 0.708718,
+          "f1": 0.630894,
+          "support": 42155
+        },
+        "Closed with monetary relief": {
+          "precision": 0.156011,
+          "recall": 0.854695,
+          "f1": 0.263859,
+          "support": 1576
+        }
+      },
+      "confusion_matrix": [
+        [
+          27302,
+          22610,
+          6357
+        ],
+        [
+          11349,
+          29876,
+          930
+        ],
+        [
+          160,
+          69,
+          1347
+        ]
+      ],
+      "predicted_share": {
+        "Closed with explanation": 0.38811,
+        "Closed with non-monetary relief": 0.52555,
+        "Closed with monetary relief": 0.08634
+      },
+      "tuning": [
+        {
+          "max_depth": 5,
+          "macro_f1": 0.467299,
+          "f1_monetary": 0.217894,
+          "train_seconds": 1.102,
+          "predict_seconds": 0.006,
+          "peak_memory_mb": 296.7,
+          "memory_delta_mb": 31.0,
+          "n_leaves": 32,
+          "depth_actual": 5
+        },
+        {
+          "max_depth": 10,
+          "macro_f1": 0.473559,
+          "f1_monetary": 0.232532,
+          "train_seconds": 2.037,
+          "predict_seconds": 0.009,
+          "peak_memory_mb": 297.0,
+          "memory_delta_mb": 31.1,
+          "n_leaves": 460,
+          "depth_actual": 10
+        },
+        {
+          "max_depth": 20,
+          "macro_f1": 0.489683,
+          "f1_monetary": 0.263859,
+          "train_seconds": 5.366,
+          "predict_seconds": 0.012,
+          "peak_memory_mb": 299.5,
+          "memory_delta_mb": 27.3,
+          "n_leaves": 3398,
+          "depth_actual": 20
+        }
+      ],
+      "best_max_depth": 20,
+      "search_total_train_seconds": 8.505
+    },
+    {
+      "key": "naive_bayes",
+      "name": "朴素贝叶斯(MultinomialNB(a=1.0))",
+      "family": "概率",
+      "status": "OK",
+      "macro_f1": 0.540269,
+      "f1_explanation": 0.662391,
+      "f1_non_monetary": 0.632476,
+      "f1_monetary": 0.32594,
+      "accuracy": 0.63682,
+      "train_seconds": 0.975,
+      "predict_seconds": 0.008,
+      "peak_memory_mb": 283.7,
+      "memory_delta_mb": 11.8,
+      "interpretability": "特征条件概率可读，但独立性假设强，组合效应表达不出来",
+      "notes": "两者 0.5026 / 0.5403，取 MultinomialNB(a=1.0)（差 0.0377）；无 class_weight，先验由数据估计",
+      "per_class": {
+        "Closed with explanation": {
+          "precision": 0.704499,
+          "recall": 0.625033,
+          "f1": 0.662391,
+          "support": 56269
+        },
+        "Closed with non-monetary relief": {
+          "precision": 0.618357,
+          "recall": 0.647254,
+          "f1": 0.632476,
+          "support": 42155
+        },
+        "Closed with monetary relief": {
+          "precision": 0.206115,
+          "recall": 0.778553,
+          "f1": 0.32594,
+          "support": 1576
+        }
+      },
+      "confusion_matrix": [
+        [
+          35170,
+          16835,
+          4264
+        ],
+        [
+          14408,
+          27285,
+          462
+        ],
+        [
+          344,
+          5,
+          1227
+        ]
+      ],
+      "predicted_share": {
+        "Closed with explanation": 0.49922,
+        "Closed with non-monetary relief": 0.44125,
+        "Closed with monetary relief": 0.05953
+      },
+      "tuning": [
+        {
+          "variant": "ComplementNB(a=1.0)",
+          "macro_f1": 0.5026,
+          "f1_monetary": 0.293825,
+          "train_seconds": 0.98,
+          "predict_seconds": 0.007
+        },
+        {
+          "variant": "MultinomialNB(a=1.0)",
+          "macro_f1": 0.540269,
+          "f1_monetary": 0.32594,
+          "train_seconds": 0.975,
+          "predict_seconds": 0.008
+        }
+      ],
+      "variant": "MultinomialNB(a=1.0)"
+    },
+    {
+      "key": "random_forest",
+      "name": "随机森林",
+      "family": "装袋集成",
+      "status": "OK",
+      "macro_f1": 0.512997,
+      "f1_explanation": 0.631295,
+      "f1_non_monetary": 0.622948,
+      "f1_monetary": 0.284748,
+      "accuracy": 0.61872,
+      "train_seconds": 123.516,
+      "predict_seconds": 0.368,
+      "peak_memory_mb": 1268.9,
+      "memory_delta_mb": 996.8,
+      "interpretability": "单条预测不可读，需 SHAP/PDP 事后归因；能做特征重要性排序",
+      "notes": "100 棵完全生长的树，max_features='sqrt'；forest 全部树常驻内存，是全表内存增量最大的一项",
+      "per_class": {
+        "Closed with explanation": {
+          "precision": 0.700197,
+          "recall": 0.574739,
+          "f1": 0.631295,
+          "support": 56269
+        },
+        "Closed with non-monetary relief": {
+          "precision": 0.5722,
+          "recall": 0.683573,
+          "f1": 0.622948,
+          "support": 42155
+        },
+        "Closed with monetary relief": {
+          "precision": 0.207356,
+          "recall": 0.454315,
+          "f1": 0.284748,
+          "support": 1576
+        }
+      },
+      "confusion_matrix": [
+        [
+          32340,
+          21449,
+          2480
+        ],
+        [
+          13082,
+          28816,
+          257
+        ],
+        [
+          765,
+          95,
+          716
+        ]
+      ],
+      "predicted_share": {
+        "Closed with explanation": 0.46187,
+        "Closed with non-monetary relief": 0.5036,
+        "Closed with monetary relief": 0.03453
+      }
+    },
+    {
+      "key": "hist_gradient_boosting",
+      "name": "HistGradientBoosting",
+      "family": "提升集成",
+      "status": "OK",
+      "macro_f1": 0.501106,
+      "f1_explanation": 0.582562,
+      "f1_non_monetary": 0.629723,
+      "f1_monetary": 0.291032,
+      "accuracy": 0.59249,
+      "train_seconds": 7.658,
+      "predict_seconds": 0.566,
+      "peak_memory_mb": 311.0,
+      "memory_delta_mb": 46.8,
+      "interpretability": "单条预测不可读，需 SHAP/PDP 事后归因；能做特征重要性排序",
+      "notes": "Product/Issue/State/Submitted via 走原生类别通道，Company 用序数整数当数值特征（6767 > max_bins=255 的妥协）；early_stopping=False 固定 200 轮以保证可复现",
+      "per_class": {
+        "Closed with explanation": {
+          "precision": 0.702174,
+          "recall": 0.49777,
+          "f1": 0.582562,
+          "support": 56269
+        },
+        "Closed with non-monetary relief": {
+          "precision": 0.564871,
+          "recall": 0.711398,
+          "f1": 0.629723,
+          "support": 42155
+        },
+        "Closed with monetary relief": {
+          "precision": 0.17818,
+          "recall": 0.793782,
+          "f1": 0.291032,
+          "support": 1576
+        }
+      },
+      "confusion_matrix": [
+        [
+          28009,
+          23012,
+          5248
+        ],
+        [
+          11644,
+          29989,
+          522
+        ],
+        [
+          236,
+          89,
+          1251
+        ]
+      ],
+      "predicted_share": {
+        "Closed with explanation": 0.39889,
+        "Closed with non-monetary relief": 0.5309,
+        "Closed with monetary relief": 0.07021
+      }
+    },
+    {
+      "key": "lightgbm",
+      "name": "LightGBM",
+      "family": "提升集成",
+      "status": "OK",
+      "macro_f1": 0.50691,
+      "f1_explanation": 0.584623,
+      "f1_non_monetary": 0.634733,
+      "f1_monetary": 0.301373,
+      "accuracy": 0.59645,
+      "train_seconds": 3.178,
+      "predict_seconds": 0.515,
+      "peak_memory_mb": 325.3,
+      "memory_delta_mb": 54.5,
+      "interpretability": "单条预测不可读，需 SHAP/PDP 事后归因；能做特征重要性排序",
+      "notes": "直接喂 pandas category 列，走 LightGBM 原生类别分裂（无需 HGB 的序数妥协）；高基数 Company 的风险是过拟合，正式对照需看 GroupKFold 下的表现",
+      "per_class": {
+        "Closed with explanation": {
+          "precision": 0.710253,
+          "recall": 0.496757,
+          "f1": 0.584623,
+          "support": 56269
+        },
+        "Closed with non-monetary relief": {
+          "precision": 0.566841,
+          "recall": 0.721101,
+          "f1": 0.634733,
+          "support": 42155
+        },
+        "Closed with monetary relief": {
+          "precision": 0.184526,
+          "recall": 0.821701,
+          "f1": 0.301373,
+          "support": 1576
+        }
+      },
+      "confusion_matrix": [
+        [
+          27952,
+          23148,
+          5169
+        ],
+        [
+          11203,
+          30398,
+          554
+        ],
+        [
+          200,
+          81,
+          1295
+        ]
+      ],
+      "predicted_share": {
+        "Closed with explanation": 0.39355,
+        "Closed with non-monetary relief": 0.53627,
+        "Closed with monetary relief": 0.07018
+      }
+    }
+  ],
+  "exclusion_probes": [
+    {
+      "key": "knn",
+      "name": "kNN(k=5, brute)",
+      "family": "距离",
+      "status": "EXCLUDED",
+      "macro_f1": null,
+      "f1_explanation": null,
+      "f1_non_monetary": null,
+      "f1_monetary": null,
+      "accuracy": null,
+      "train_seconds": 0.141,
+      "predict_seconds": 0.485,
+      "peak_memory_mb": 484.0,
+      "memory_delta_mb": 209.6,
+      "interpretability": "无参数可解释性：预测理由是一批邻居，无法给出规则",
+      "notes": "训练只是把 100,000 行存进索引（0.14s），成本全在预测：对 200 行实测 0.48s，线性外推到 100,000 行约 242s（4.0 分钟）；高维稀疏 one-hot 下欧氏距离集中在很小的区间，最近邻几乎无区分度",
+      "excluded_reason": "预测成本不可行（O(N²)）+ 高维稀疏下距离无意义",
+      "n_train_probe": 100000,
+      "n_predict_probe": 200,
+      "extrapolated_predict_seconds": 242.3
+    },
+    {
+      "key": "linear_svc",
+      "name": "LinearSVC(OvR)",
+      "family": "间隔",
+      "status": "EXCLUDED",
+      "macro_f1": 0.354146,
+      "f1_explanation": 0.600926,
+      "f1_non_monetary": 0.132556,
+      "f1_monetary": 0.328957,
+      "accuracy": 0.45545,
+      "train_seconds": 3.53,
+      "predict_seconds": 0.006,
+      "peak_memory_mb": 308.6,
+      "memory_delta_mb": 34.4,
+      "interpretability": "线性权重可读，但 OvR 分解后每类一个超平面，类别间竞争关系丢失",
+      "notes": "10 万行子样上 3.5s 训练、0.0s 预测，成本与逻辑回归同量级（并非不可行），但 macro F1 只有 0.3541——OvR 的三个 hinge 超平面彼此不竞争，non-monetary 的 recall 被压到 0.09；且无 predict_proba，后续要做概率/阈值分析还得额外校准。排除理由是效果而非成本上限",
+      "per_class": {
+        "Closed with explanation": {
+          "precision": 0.513461,
+          "recall": 0.724306,
+          "f1": 0.600926,
+          "support": 56269
+        },
+        "Closed with non-monetary relief": {
+          "precision": 0.231905,
+          "recall": 0.0928,
+          "f1": 0.132556,
+          "support": 42155
+        },
+        "Closed with monetary relief": {
+          "precision": 0.233493,
+          "recall": 0.556472,
+          "f1": 0.328957,
+          "support": 1576
+        }
+      },
+      "confusion_matrix": [
+        [
+          40756,
+          12908,
+          2605
+        ],
+        [
+          37969,
+          3912,
+          274
+        ],
+        [
+          650,
+          49,
+          877
+        ]
+      ],
+      "predicted_share": {
+        "Closed with explanation": 0.79375,
+        "Closed with non-monetary relief": 0.16869,
+        "Closed with monetary relief": 0.03756
+      },
+      "excluded_reason": "同成本下效果显著落后（OvR 不建模类别竞争、无概率输出）",
+      "n_train_probe": 100000
+    }
+  ],
+  "ranking": [
+    {
+      "rank": 1,
+      "key": "naive_bayes",
+      "name": "朴素贝叶斯(MultinomialNB(a=1.0))",
+      "macro_f1": 0.540269
+    },
+    {
+      "rank": 2,
+      "key": "random_forest",
+      "name": "随机森林",
+      "macro_f1": 0.512997
+    },
+    {
+      "rank": 3,
+      "key": "lightgbm",
+      "name": "LightGBM",
+      "macro_f1": 0.50691
+    },
+    {
+      "rank": 4,
+      "key": "hist_gradient_boosting",
+      "name": "HistGradientBoosting",
+      "macro_f1": 0.501106
+    },
+    {
+      "rank": 5,
+      "key": "logistic_regression",
+      "name": "逻辑回归",
+      "macro_f1": 0.4973
+    },
+    {
+      "rank": 6,
+      "key": "decision_tree",
+      "name": "决策树(max_depth=20)",
+      "macro_f1": 0.489683
+    },
+    {
+      "rank": 7,
+      "key": "lookup_pic",
+      "name": "P×I×C 查表",
+      "macro_f1": 0.35946
+    },
+    {
+      "rank": 8,
+      "key": "majority",
+      "name": "多数类",
+      "macro_f1": 0.240052
+    },
+    {
+      "rank": 9,
+      "key": "lookup_pi",
+      "name": "P×I 查表",
+      "macro_f1": 0.240052
+    }
+  ],
+  "recommendation": {
+    "dimensions": {
+      "effect": "一、效果：9 个可评模型里前三名是 朴素贝叶斯(MultinomialNB(a=1.0)) 0.5403、随机森林 0.5130、LightGBM 0.5069；最高者比多数类基线（0.2401）高 +0.3002，比阶段二最强的 P×I×C 查表（0.3595，仅换来 0.0491 的 monetary F1）高 +0.1808。但要提醒一句：查表类的分数在小样本上被系统性低估，多数类 0.2401（阶段二全量 0.2496，差 -0.0095）；P×I 查表 0.2401（阶段二全量 0.3361，差 -0.0960）；P×I×C 查表 0.3595（阶段二全量 0.4797，差 -0.1202）。样本从 446 万缩到 30 万，键组合的多数类估计变粗、未见组合变多，而阶段二那组数字又是在 2024+ 测试集上测的——两个差异叠在一起，不能把差值全归给样本量，但「查表类在 pilot 里吃亏」这个方向是明确的，所以它们不能仅凭 pilot 的名次就被淘汰，正式对照要在全量上重跑。",
+      "train_cost": "二、训练成本：三个基线的构建成本都在 0.67s 以内；要训练的模型里最便宜的是 朴素贝叶斯(MultinomialNB(a=1.0))（0.97s），最贵的是 随机森林（123.5s），相差 127 倍。按训练集全量 4,456,111 行外推（×14.9），随机森林 约需 30.6 分钟，已经接近单次实验的耐心上限，全量阶段要么减树数、要么分批跑——成本差异主要来自随机森林要留全部树、提升类要跑满迭代轮数。",
+      "memory": "三、内存：单模型 RSS 增量最大的是 随机森林（997 MB），全程进程峰值 1,269 MB（预算 4096 MB）。内存瓶颈来自 one-hot 的稀疏矩阵与随机森林同时驻留全部树，若全量照搬需按 15 倍预留——这是随机森林进全量对照时最需要盯的一项。",
+      "interpretability": "四、可解释性：可解释模型族（线性 / 单棵树）里最强的是 逻辑回归（0.4973）；黑箱集成里最强的是 随机森林（0.5130），两者相差 +0.0157——为换取可解释性放弃的精度是 0.0157，小到可以接受，报告主线可以用「可解释模型 + 黑箱模型」对照的方式讲。",
+      "scalability": "五、全量可扩展性：10 万行验证集的预测耗时，最慢的 HistGradientBoosting 也只有 0.57s（最快 多数类 0.00s）；正式对照要一次性预测 11,160,958 行（×112），最慢者约 63s，仍然可接受。反例是 kNN：同样 10 万行训练集，预测 200 行就要 0.48s，线性外推到 10 万行约 4.0 分钟；换到 446 万行训练集是 O(N²) 增长，量级上完全不可行，故排除。",
+      "conclusion": "六、结论：建议进入全量正式对照的是 朴素贝叶斯(MultinomialNB(a=1.0))（0.5403，效果第一）；随机森林（0.5130，效果第一梯队，与最佳仅差 0.0273）；逻辑回归（0.4973，可解释方法代表，作业要求的第二类方法）；P×I×C 查表（0.3595，基线参照，阶段二最强基线，保留一条下限对照）。三类方法各有代表——基线 P×I×C 查表、可解释 逻辑回归、非线性 随机森林；另有 朴素贝叶斯(MultinomialNB(a=1.0)) 以概率生成模型的身份入选——它的分数最高且几乎零成本，但多项式 NB 的判别函数在 log 概率空间里是线性的，不能拿它充当「非线性方法」的证据。这样正式对照表既能回答「比基线强多少」，也能回答「非线性到底值不值得」和「人能不能读懂这些规则」。",
+      "rejection": "七、建议排除与保留：决策树(max_depth=20)、HistGradientBoosting、LightGBM 不进全量对照——效果落后第一梯队且没有可解释性优势；多数类、P×I 查表 只作为报告里的下限参照，不占对照预算；kNN 排除（预测成本 O(N²)，10 万行就要数分钟）、LinearSVC（10 万行子样上实测 macro F1 0.3541，比同成本区间的逻辑回归低 0.1432，也不如不学任何规则的 P×I×C 查表（0.3595）；OvR 的三个 hinge 超平面彼此不竞争，non-monetary 的 recall 被压到 0.09，且没有 predict_proba，后续做阈值/概率分析还得额外校准）。另外 HistGradientBoosting 的分数被 Company 的序数编码妥协压低了（LightGBM 有原生高基数类别分裂，不需要这个妥协），若正式对照要保留 sklearn 原生提升这条线，应补一版把 Company 按频次截断（top-N + other）后重跑。"
+    },
+    "enter_full_comparison": [
+      {
+        "key": "naive_bayes",
+        "name": "朴素贝叶斯(MultinomialNB(a=1.0))",
+        "family": "概率",
+        "macro_f1": 0.540269,
+        "train_seconds": 0.975,
+        "reason": "效果第一",
+        "interpretability": "特征条件概率可读，但独立性假设强，组合效应表达不出来"
+      },
+      {
+        "key": "random_forest",
+        "name": "随机森林",
+        "family": "装袋集成",
+        "macro_f1": 0.512997,
+        "train_seconds": 123.516,
+        "reason": "效果第一梯队，与最佳仅差 0.0273",
+        "interpretability": "单条预测不可读，需 SHAP/PDP 事后归因；能做特征重要性排序"
+      },
+      {
+        "key": "logistic_regression",
+        "name": "逻辑回归",
+        "family": "线性",
+        "macro_f1": 0.4973,
+        "train_seconds": 11.283,
+        "reason": "可解释方法代表，作业要求的第二类方法",
+        "interpretability": "系数可读：每个 one-hot 列的权重方向与量级可解释，可按特征组聚合"
+      },
+      {
+        "key": "lookup_pic",
+        "name": "P×I×C 查表",
+        "family": "查表",
+        "macro_f1": 0.35946,
+        "train_seconds": 0.665,
+        "reason": "基线参照，阶段二最强基线，保留一条下限对照",
+        "interpretability": "完全透明：可逐条核对 (Product, Issue[, Company]) → 多数类，人能直接读懂规则"
+      }
+    ],
+    "ranking": [
+      {
+        "rank": 1,
+        "key": "naive_bayes",
+        "name": "朴素贝叶斯(MultinomialNB(a=1.0))",
+        "macro_f1": 0.540269
+      },
+      {
+        "rank": 2,
+        "key": "random_forest",
+        "name": "随机森林",
+        "macro_f1": 0.512997
+      },
+      {
+        "rank": 3,
+        "key": "lightgbm",
+        "name": "LightGBM",
+        "macro_f1": 0.50691
+      },
+      {
+        "rank": 4,
+        "key": "hist_gradient_boosting",
+        "name": "HistGradientBoosting",
+        "macro_f1": 0.501106
+      },
+      {
+        "rank": 5,
+        "key": "logistic_regression",
+        "name": "逻辑回归",
+        "macro_f1": 0.4973
+      },
+      {
+        "rank": 6,
+        "key": "decision_tree",
+        "name": "决策树(max_depth=20)",
+        "macro_f1": 0.489683
+      },
+      {
+        "rank": 7,
+        "key": "lookup_pic",
+        "name": "P×I×C 查表",
+        "macro_f1": 0.35946
+      },
+      {
+        "rank": 8,
+        "key": "majority",
+        "name": "多数类",
+        "macro_f1": 0.240052
+      },
+      {
+        "rank": 9,
+        "key": "lookup_pi",
+        "name": "P×I 查表",
+        "macro_f1": 0.240052
+      }
+    ],
+    "lines": [
+      "一、效果：9 个可评模型里前三名是 朴素贝叶斯(MultinomialNB(a=1.0)) 0.5403、随机森林 0.5130、LightGBM 0.5069；最高者比多数类基线（0.2401）高 +0.3002，比阶段二最强的 P×I×C 查表（0.3595，仅换来 0.0491 的 monetary F1）高 +0.1808。但要提醒一句：查表类的分数在小样本上被系统性低估，多数类 0.2401（阶段二全量 0.2496，差 -0.0095）；P×I 查表 0.2401（阶段二全量 0.3361，差 -0.0960）；P×I×C 查表 0.3595（阶段二全量 0.4797，差 -0.1202）。样本从 446 万缩到 30 万，键组合的多数类估计变粗、未见组合变多，而阶段二那组数字又是在 2024+ 测试集上测的——两个差异叠在一起，不能把差值全归给样本量，但「查表类在 pilot 里吃亏」这个方向是明确的，所以它们不能仅凭 pilot 的名次就被淘汰，正式对照要在全量上重跑。",
+      "二、训练成本：三个基线的构建成本都在 0.67s 以内；要训练的模型里最便宜的是 朴素贝叶斯(MultinomialNB(a=1.0))（0.97s），最贵的是 随机森林（123.5s），相差 127 倍。按训练集全量 4,456,111 行外推（×14.9），随机森林 约需 30.6 分钟，已经接近单次实验的耐心上限，全量阶段要么减树数、要么分批跑——成本差异主要来自随机森林要留全部树、提升类要跑满迭代轮数。",
+      "三、内存：单模型 RSS 增量最大的是 随机森林（997 MB），全程进程峰值 1,269 MB（预算 4096 MB）。内存瓶颈来自 one-hot 的稀疏矩阵与随机森林同时驻留全部树，若全量照搬需按 15 倍预留——这是随机森林进全量对照时最需要盯的一项。",
+      "四、可解释性：可解释模型族（线性 / 单棵树）里最强的是 逻辑回归（0.4973）；黑箱集成里最强的是 随机森林（0.5130），两者相差 +0.0157——为换取可解释性放弃的精度是 0.0157，小到可以接受，报告主线可以用「可解释模型 + 黑箱模型」对照的方式讲。",
+      "五、全量可扩展性：10 万行验证集的预测耗时，最慢的 HistGradientBoosting 也只有 0.57s（最快 多数类 0.00s）；正式对照要一次性预测 11,160,958 行（×112），最慢者约 63s，仍然可接受。反例是 kNN：同样 10 万行训练集，预测 200 行就要 0.48s，线性外推到 10 万行约 4.0 分钟；换到 446 万行训练集是 O(N²) 增长，量级上完全不可行，故排除。",
+      "六、结论：建议进入全量正式对照的是 朴素贝叶斯(MultinomialNB(a=1.0))（0.5403，效果第一）；随机森林（0.5130，效果第一梯队，与最佳仅差 0.0273）；逻辑回归（0.4973，可解释方法代表，作业要求的第二类方法）；P×I×C 查表（0.3595，基线参照，阶段二最强基线，保留一条下限对照）。三类方法各有代表——基线 P×I×C 查表、可解释 逻辑回归、非线性 随机森林；另有 朴素贝叶斯(MultinomialNB(a=1.0)) 以概率生成模型的身份入选——它的分数最高且几乎零成本，但多项式 NB 的判别函数在 log 概率空间里是线性的，不能拿它充当「非线性方法」的证据。这样正式对照表既能回答「比基线强多少」，也能回答「非线性到底值不值得」和「人能不能读懂这些规则」。",
+      "七、建议排除与保留：决策树(max_depth=20)、HistGradientBoosting、LightGBM 不进全量对照——效果落后第一梯队且没有可解释性优势；多数类、P×I 查表 只作为报告里的下限参照，不占对照预算；kNN 排除（预测成本 O(N²)，10 万行就要数分钟）、LinearSVC（10 万行子样上实测 macro F1 0.3541，比同成本区间的逻辑回归低 0.1432，也不如不学任何规则的 P×I×C 查表（0.3595）；OvR 的三个 hinge 超平面彼此不竞争，non-monetary 的 recall 被压到 0.09，且没有 predict_proba，后续做阈值/概率分析还得额外校准）。另外 HistGradientBoosting 的分数被 Company 的序数编码妥协压低了（LightGBM 有原生高基数类别分裂，不需要这个妥协），若正式对照要保留 sklearn 原生提升这条线，应补一版把 Company 按频次截断（top-N + other）后重跑。"
+    ]
+  }
+}

@@ -1,0 +1,269 @@
+{
+  "meta": {
+    "generated_at": "2026-11-07T20:59:18+08:00",
+    "cache_parquet": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\data\\cache\\complaints_slim.parquet",
+    "boundary": "2024-01-01 00:00:00",
+    "train_ends": "2023-12-31",
+    "test_starts": "2024-01-01",
+    "engine": {
+      "duckdb": "2.0.0",
+      "pandas": "2.3.3"
+    },
+    "peak_rss_mb": 3112.1,
+    "elapsed_seconds": {
+      "read_train": 1.16,
+      "read_test": 4.06,
+      "total": 69.79
+    }
+  },
+  "totals": {
+    "cache_rows": 16545376,
+    "rows": 15617069,
+    "bad_date": 0,
+    "no_product": 121,
+    "other_classes": 928186
+  },
+  "train": {
+    "rows": 4456111,
+    "date_min": "2011-12-01",
+    "date_max": "2023-12-31",
+    "classes": {
+      "Closed with explanation": {
+        "count": 3241587,
+        "share": 0.727448
+      },
+      "Closed with non-monetary relief": {
+        "count": 1067875,
+        "share": 0.239643
+      },
+      "Closed with monetary relief": {
+        "count": 146649,
+        "share": 0.03291
+      }
+    },
+    "output": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\data\\train.parquet"
+  },
+  "test": {
+    "rows": 11160958,
+    "date_min": "2024-01-01",
+    "date_max": "2026-07-03",
+    "classes": {
+      "Closed with explanation": {
+        "count": 6680816,
+        "share": 0.598588
+      },
+      "Closed with non-monetary relief": {
+        "count": 4415598,
+        "share": 0.395629
+      },
+      "Closed with monetary relief": {
+        "count": 64544,
+        "share": 0.005783
+      }
+    },
+    "output": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\data\\test.parquet"
+  },
+  "company_overlap": {
+    "n_train_companies": 6767,
+    "n_test_companies": 3962,
+    "n_both": 3246,
+    "share_of_train": 0.479681,
+    "share_of_test": 0.819283,
+    "jaccard": 0.433783,
+    "test_rows_from_seen_company": 11144128,
+    "test_rows_from_seen_company_share": 0.998492,
+    "train_rows_from_shared_company_share": 0.953188,
+    "test_top_companies_checked": 10,
+    "test_top_companies_seen_in_train": 10
+  },
+  "yearly": [
+    {
+      "year": 2011,
+      "split": "train",
+      "complaints": 27,
+      "monetary_count": 2,
+      "explanation_share": 0.851852,
+      "non_monetary_share": 0.074074,
+      "monetary_share": 0.074074
+    },
+    {
+      "year": 2012,
+      "split": "train",
+      "complaints": 49779,
+      "monetary_count": 6576,
+      "explanation_share": 0.725467,
+      "non_monetary_share": 0.14243,
+      "monetary_share": 0.132104
+    },
+    {
+      "year": 2013,
+      "split": "train",
+      "complaints": 105110,
+      "monetary_count": 8919,
+      "explanation_share": 0.780449,
+      "non_monetary_share": 0.134697,
+      "monetary_share": 0.084854
+    },
+    {
+      "year": 2014,
+      "split": "train",
+      "complaints": 149069,
+      "monetary_count": 9345,
+      "explanation_share": 0.792921,
+      "non_monetary_share": 0.14439,
+      "monetary_share": 0.062689
+    },
+    {
+      "year": 2015,
+      "split": "train",
+      "complaints": 163419,
+      "monetary_count": 10474,
+      "explanation_share": 0.80203,
+      "non_monetary_share": 0.133877,
+      "monetary_share": 0.064093
+    },
+    {
+      "year": 2016,
+      "split": "train",
+      "complaints": 186804,
+      "monetary_count": 11972,
+      "explanation_share": 0.812333,
+      "non_monetary_share": 0.123579,
+      "monetary_share": 0.064089
+    },
+    {
+      "year": 2017,
+      "split": "train",
+      "complaints": 240309,
+      "monetary_count": 11749,
+      "explanation_share": 0.843751,
+      "non_monetary_share": 0.107358,
+      "monetary_share": 0.048891
+    },
+    {
+      "year": 2018,
+      "split": "train",
+      "complaints": 255948,
+      "monetary_count": 11914,
+      "explanation_share": 0.818244,
+      "non_monetary_share": 0.135207,
+      "monetary_share": 0.046549
+    },
+    {
+      "year": 2019,
+      "split": "train",
+      "complaints": 276201,
+      "monetary_count": 11390,
+      "explanation_share": 0.804809,
+      "non_monetary_share": 0.153953,
+      "monetary_share": 0.041238
+    },
+    {
+      "year": 2020,
+      "split": "train",
+      "complaints": 443362,
+      "monetary_count": 12929,
+      "explanation_share": 0.908851,
+      "non_monetary_share": 0.061988,
+      "monetary_share": 0.029161
+    },
+    {
+      "year": 2021,
+      "split": "train",
+      "complaints": 495079,
+      "monetary_count": 14172,
+      "explanation_share": 0.882516,
+      "non_monetary_share": 0.088859,
+      "monetary_share": 0.028626
+    },
+    {
+      "year": 2022,
+      "split": "train",
+      "complaints": 799673,
+      "monetary_count": 16852,
+      "explanation_share": 0.652067,
+      "non_monetary_share": 0.32686,
+      "monetary_share": 0.021074
+    },
+    {
+      "year": 2023,
+      "split": "train",
+      "complaints": 1291331,
+      "monetary_count": 20355,
+      "explanation_share": 0.562692,
+      "non_monetary_share": 0.421546,
+      "monetary_share": 0.015763
+    },
+    {
+      "year": 2024,
+      "split": "test",
+      "complaints": 2732753,
+      "monetary_count": 23745,
+      "explanation_share": 0.490328,
+      "non_monetary_share": 0.500983,
+      "monetary_share": 0.008689
+    },
+    {
+      "year": 2025,
+      "split": "test",
+      "complaints": 5432735,
+      "monetary_count": 26114,
+      "explanation_share": 0.587989,
+      "non_monetary_share": 0.407204,
+      "monetary_share": 0.004807
+    },
+    {
+      "year": 2026,
+      "split": "test",
+      "complaints": 2995470,
+      "monetary_count": 14685,
+      "explanation_share": 0.716576,
+      "non_monetary_share": 0.278522,
+      "monetary_share": 0.004902
+    }
+  ],
+  "product_mapping": [
+    {
+      "原名称": "Credit reporting, credit repair services, or other personal consumer reports",
+      "归一化后": "Credit reporting or other personal consumer reports",
+      "影响行数": 2162455,
+      "合并理由": "旧命名（含 credit repair services）"
+    },
+    {
+      "原名称": "Credit card or prepaid card",
+      "归一化后": "Credit card",
+      "影响行数": 206232,
+      "合并理由": "旧的「信用卡或预付卡」合并命名，主体为信用卡"
+    },
+    {
+      "原名称": "Credit reporting",
+      "归一化后": "Credit reporting or other personal consumer reports",
+      "影响行数": 139968,
+      "合并理由": "旧命名，即现在的征信类产品"
+    },
+    {
+      "原名称": "Bank account or service",
+      "归一化后": "Checking or savings account",
+      "影响行数": 80574,
+      "合并理由": "旧命名，对应现在的活期/储蓄账户"
+    },
+    {
+      "原名称": "Payday loan, title loan, or personal loan",
+      "归一化后": "Payday loan, title loan, personal loan, or advance loan",
+      "影响行数": 30276,
+      "合并理由": "旧命名，现在的短期贷款类产品"
+    },
+    {
+      "原名称": "Money transfers",
+      "归一化后": "Money transfer, virtual currency, or money service",
+      "影响行数": 5293,
+      "合并理由": "旧命名，现在的转账/货币服务类产品"
+    },
+    {
+      "原名称": "Payday loan",
+      "归一化后": "Payday loan, title loan, personal loan, or advance loan",
+      "影响行数": 5115,
+      "合并理由": "旧命名，现在的短期贷款类产品"
+    }
+  ]
+}

@@ -1,0 +1,1224 @@
+{
+  "meta": {
+    "generated_at": "2026-11-07T20:58:06+08:00",
+    "source_file": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\data\\complaints.csv",
+    "source_size_bytes": 8925381287,
+    "source_size_gb": 8.312,
+    "engine": {
+      "name": "duckdb",
+      "version": "2.0.0",
+      "threads": 20,
+      "memory_limit": "2GB"
+    },
+    "cache_parquet": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\data\\cache\\complaints_slim.parquet",
+    "cache_reused": false,
+    "peak_rss_mb": 1966.7,
+    "definitions": {
+      "valid_row": "Company response to consumer 与 Product 均非空（纯空白视同空值）",
+      "missing": "NULL 或纯空白串",
+      "target_share_denominator": "valid_rows"
+    },
+    "timings_seconds": {
+      "build_cache": 58.95,
+      "totals": 1.25,
+      "target": 0.04,
+      "year": 0.13,
+      "product": 0.04,
+      "companies": 0.09,
+      "missing": 0.49,
+      "narrative": 0.03,
+      "state": 0.07
+    }
+  },
+  "totals": {
+    "raw_rows": 16545376,
+    "valid_rows": 16270799,
+    "n_complaint_id": 16542986,
+    "n_company": 8037,
+    "n_company_trimmed": 8037,
+    "n_product": 23,
+    "n_product_trimmed": 23,
+    "n_target": 8,
+    "n_target_trimmed": 8,
+    "invalid_rows": 274577,
+    "valid_rate": 0.983405
+  },
+  "target_distribution": [
+    {
+      "category": "Closed with explanation",
+      "count": 9922403,
+      "share_of_valid": 0.609829,
+      "share_of_raw": 0.599709
+    },
+    {
+      "category": "Closed with non-monetary relief",
+      "count": 5483473,
+      "share_of_valid": 0.337013,
+      "share_of_raw": 0.33142
+    },
+    {
+      "category": "In progress",
+      "count": 582672,
+      "share_of_valid": 0.035811,
+      "share_of_raw": 0.035217
+    },
+    {
+      "category": "Closed with monetary relief",
+      "count": 211193,
+      "share_of_valid": 0.01298,
+      "share_of_raw": 0.012764
+    },
+    {
+      "category": "Untimely response",
+      "count": 30276,
+      "share_of_valid": 0.001861,
+      "share_of_raw": 0.00183
+    },
+    {
+      "category": "Closed without relief",
+      "count": 17867,
+      "share_of_valid": 0.001098,
+      "share_of_raw": 0.00108
+    },
+    {
+      "category": "Closed",
+      "count": 17611,
+      "share_of_valid": 0.001082,
+      "share_of_raw": 0.001064
+    },
+    {
+      "category": "Closed with relief",
+      "count": 5304,
+      "share_of_valid": 0.000326,
+      "share_of_raw": 0.000321
+    }
+  ],
+  "date_format_check": {
+    "n_rows": 16545376,
+    "n_with_time": 1317764,
+    "n_date_only": 15227612,
+    "n_null": 0,
+    "n_unparsable": 0,
+    "with_time_share": 0.079645,
+    "date_only_share": 0.920355
+  },
+  "year_distribution": [
+    {
+      "year": 2011,
+      "count": 2536
+    },
+    {
+      "year": 2012,
+      "count": 72368
+    },
+    {
+      "year": 2013,
+      "count": 108214
+    },
+    {
+      "year": 2014,
+      "count": 152909
+    },
+    {
+      "year": 2015,
+      "count": 168273
+    },
+    {
+      "year": 2016,
+      "count": 191293
+    },
+    {
+      "year": 2017,
+      "count": 242745
+    },
+    {
+      "year": 2018,
+      "count": 257130
+    },
+    {
+      "year": 2019,
+      "count": 277240
+    },
+    {
+      "year": 2020,
+      "count": 444214
+    },
+    {
+      "year": 2021,
+      "count": 495938
+    },
+    {
+      "year": 2022,
+      "count": 800255
+    },
+    {
+      "year": 2023,
+      "count": 1292045
+    },
+    {
+      "year": 2024,
+      "count": 2734256
+    },
+    {
+      "year": 2025,
+      "count": 5443045
+    },
+    {
+      "year": 2026,
+      "count": 3588338
+    }
+  ],
+  "product_distribution": [
+    {
+      "product": "Credit reporting or other personal consumer reports",
+      "count": 10834750,
+      "share_of_valid": 0.665902,
+      "share_of_raw": 0.654851
+    },
+    {
+      "product": "Credit reporting, credit repair services, or other personal consumer reports",
+      "count": 2163768,
+      "share_of_valid": 0.132985,
+      "share_of_raw": 0.130778
+    },
+    {
+      "product": "Debt collection",
+      "count": 1137058,
+      "share_of_valid": 0.069883,
+      "share_of_raw": 0.068724
+    },
+    {
+      "product": "Mortgage",
+      "count": 452982,
+      "share_of_valid": 0.02784,
+      "share_of_raw": 0.027378
+    },
+    {
+      "product": "Checking or savings account",
+      "count": 376810,
+      "share_of_valid": 0.023159,
+      "share_of_raw": 0.022774
+    },
+    {
+      "product": "Credit card",
+      "count": 323652,
+      "share_of_valid": 0.019892,
+      "share_of_raw": 0.019561
+    },
+    {
+      "product": "Credit card or prepaid card",
+      "count": 206356,
+      "share_of_valid": 0.012683,
+      "share_of_raw": 0.012472
+    },
+    {
+      "product": "Money transfer, virtual currency, or money service",
+      "count": 182992,
+      "share_of_valid": 0.011247,
+      "share_of_raw": 0.01106
+    },
+    {
+      "product": "Credit reporting",
+      "count": 140426,
+      "share_of_valid": 0.008631,
+      "share_of_raw": 0.008487
+    },
+    {
+      "product": "Student loan",
+      "count": 129479,
+      "share_of_valid": 0.007958,
+      "share_of_raw": 0.007826
+    },
+    {
+      "product": "Vehicle loan or lease",
+      "count": 97760,
+      "share_of_valid": 0.006008,
+      "share_of_raw": 0.005909
+    },
+    {
+      "product": "Bank account or service",
+      "count": 86198,
+      "share_of_valid": 0.005298,
+      "share_of_raw": 0.00521
+    },
+    {
+      "product": "Payday loan, title loan, personal loan, or advance loan",
+      "count": 33286,
+      "share_of_valid": 0.002046,
+      "share_of_raw": 0.002012
+    },
+    {
+      "product": "Consumer Loan",
+      "count": 31559,
+      "share_of_valid": 0.00194,
+      "share_of_raw": 0.001907
+    },
+    {
+      "product": "Payday loan, title loan, or personal loan",
+      "count": 30622,
+      "share_of_valid": 0.001882,
+      "share_of_raw": 0.001851
+    },
+    {
+      "product": "Prepaid card",
+      "count": 21799,
+      "share_of_valid": 0.00134,
+      "share_of_raw": 0.001318
+    },
+    {
+      "product": "Debt or credit management",
+      "count": 9345,
+      "share_of_valid": 0.000574,
+      "share_of_raw": 0.000565
+    },
+    {
+      "product": "Payday loan",
+      "count": 5528,
+      "share_of_valid": 0.00034,
+      "share_of_raw": 0.000334
+    },
+    {
+      "product": "Money transfers",
+      "count": 5354,
+      "share_of_valid": 0.000329,
+      "share_of_raw": 0.000324
+    },
+    {
+      "product": "Other financial service",
+      "count": 1056,
+      "share_of_valid": 6.5e-05,
+      "share_of_raw": 6.4e-05
+    },
+    {
+      "product": "Virtual currency",
+      "count": 18,
+      "share_of_valid": 1e-06,
+      "share_of_raw": 1e-06
+    },
+    {
+      "product": "Non-financial product/service",
+      "count": 1,
+      "share_of_valid": 0.0,
+      "share_of_raw": 0.0
+    }
+  ],
+  "top_companies": [
+    {
+      "rank": 1,
+      "company": "TRANSUNION INTERMEDIATE HOLDINGS, INC.",
+      "complaints": 4402243,
+      "share_of_valid": 0.270561,
+      "closed_with_explanation": {
+        "count": 1623084,
+        "share_of_company": 0.368695
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 2588964,
+        "share_of_company": 0.588101
+      },
+      "closed_with_monetary_relief": {
+        "count": 602,
+        "share_of_company": 0.000137
+      },
+      "other_responses": {
+        "count": 189593,
+        "share_of_company": 0.043067
+      }
+    },
+    {
+      "rank": 2,
+      "company": "EQUIFAX, INC.",
+      "complaints": 4274627,
+      "share_of_valid": 0.262718,
+      "closed_with_explanation": {
+        "count": 2137312,
+        "share_of_company": 0.5
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 2101558,
+        "share_of_company": 0.491635
+      },
+      "closed_with_monetary_relief": {
+        "count": 54,
+        "share_of_company": 1.3e-05
+      },
+      "other_responses": {
+        "count": 35703,
+        "share_of_company": 0.008352
+      }
+    },
+    {
+      "rank": 3,
+      "company": "Experian Information Solutions Inc.",
+      "complaints": 3874828,
+      "share_of_valid": 0.238146,
+      "closed_with_explanation": {
+        "count": 3161448,
+        "share_of_company": 0.815894
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 379543,
+        "share_of_company": 0.097951
+      },
+      "closed_with_monetary_relief": {
+        "count": 1118,
+        "share_of_company": 0.000289
+      },
+      "other_responses": {
+        "count": 332719,
+        "share_of_company": 0.085867
+      }
+    },
+    {
+      "rank": 4,
+      "company": "BANK OF AMERICA, NATIONAL ASSOCIATION",
+      "complaints": 181722,
+      "share_of_valid": 0.011169,
+      "closed_with_explanation": {
+        "count": 121902,
+        "share_of_company": 0.670816
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 17277,
+        "share_of_company": 0.095074
+      },
+      "closed_with_monetary_relief": {
+        "count": 33797,
+        "share_of_company": 0.185982
+      },
+      "other_responses": {
+        "count": 8746,
+        "share_of_company": 0.048128
+      }
+    },
+    {
+      "rank": 5,
+      "company": "WELLS FARGO & COMPANY",
+      "complaints": 170540,
+      "share_of_valid": 0.010481,
+      "closed_with_explanation": {
+        "count": 135204,
+        "share_of_company": 0.792799
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 17149,
+        "share_of_company": 0.100557
+      },
+      "closed_with_monetary_relief": {
+        "count": 14124,
+        "share_of_company": 0.082819
+      },
+      "other_responses": {
+        "count": 4063,
+        "share_of_company": 0.023824
+      }
+    },
+    {
+      "rank": 6,
+      "company": "JPMORGAN CHASE & CO.",
+      "complaints": 170373,
+      "share_of_valid": 0.010471,
+      "closed_with_explanation": {
+        "count": 136321,
+        "share_of_company": 0.800133
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 13075,
+        "share_of_company": 0.076743
+      },
+      "closed_with_monetary_relief": {
+        "count": 17250,
+        "share_of_company": 0.101248
+      },
+      "other_responses": {
+        "count": 3727,
+        "share_of_company": 0.021876
+      }
+    },
+    {
+      "rank": 7,
+      "company": "CAPITAL ONE FINANCIAL CORPORATION",
+      "complaints": 164198,
+      "share_of_valid": 0.010092,
+      "closed_with_explanation": {
+        "count": 129703,
+        "share_of_company": 0.789918
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 20510,
+        "share_of_company": 0.12491
+      },
+      "closed_with_monetary_relief": {
+        "count": 11472,
+        "share_of_company": 0.069867
+      },
+      "other_responses": {
+        "count": 2513,
+        "share_of_company": 0.015305
+      }
+    },
+    {
+      "rank": 8,
+      "company": "CITIBANK, N.A.",
+      "complaints": 136566,
+      "share_of_valid": 0.008393,
+      "closed_with_explanation": {
+        "count": 85202,
+        "share_of_company": 0.623889
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 24803,
+        "share_of_company": 0.181619
+      },
+      "closed_with_monetary_relief": {
+        "count": 23878,
+        "share_of_company": 0.174846
+      },
+      "other_responses": {
+        "count": 2683,
+        "share_of_company": 0.019646
+      }
+    },
+    {
+      "rank": 9,
+      "company": "SYNCHRONY FINANCIAL",
+      "complaints": 80554,
+      "share_of_valid": 0.004951,
+      "closed_with_explanation": {
+        "count": 54006,
+        "share_of_company": 0.670432
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 12866,
+        "share_of_company": 0.159719
+      },
+      "closed_with_monetary_relief": {
+        "count": 11311,
+        "share_of_company": 0.140415
+      },
+      "other_responses": {
+        "count": 2371,
+        "share_of_company": 0.029434
+      }
+    },
+    {
+      "rank": 10,
+      "company": "Resurgent Capital Services L.P.",
+      "complaints": 67291,
+      "share_of_valid": 0.004136,
+      "closed_with_explanation": {
+        "count": 52816,
+        "share_of_company": 0.78489
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 14114,
+        "share_of_company": 0.209746
+      },
+      "closed_with_monetary_relief": {
+        "count": 117,
+        "share_of_company": 0.001739
+      },
+      "other_responses": {
+        "count": 244,
+        "share_of_company": 0.003626
+      }
+    },
+    {
+      "rank": 11,
+      "company": "Block, Inc.",
+      "complaints": 67087,
+      "share_of_valid": 0.004123,
+      "closed_with_explanation": {
+        "count": 66772,
+        "share_of_company": 0.995305
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 1,
+        "share_of_company": 1.5e-05
+      },
+      "closed_with_monetary_relief": {
+        "count": 119,
+        "share_of_company": 0.001774
+      },
+      "other_responses": {
+        "count": 195,
+        "share_of_company": 0.002907
+      }
+    },
+    {
+      "rank": 12,
+      "company": "ENCORE CAPITAL GROUP INC.",
+      "complaints": 62772,
+      "share_of_valid": 0.003858,
+      "closed_with_explanation": {
+        "count": 39977,
+        "share_of_company": 0.63686
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 22496,
+        "share_of_company": 0.358376
+      },
+      "closed_with_monetary_relief": {
+        "count": 97,
+        "share_of_company": 0.001545
+      },
+      "other_responses": {
+        "count": 202,
+        "share_of_company": 0.003218
+      }
+    },
+    {
+      "rank": 13,
+      "company": "Portfolio Recovery Associates, LLC",
+      "complaints": 61504,
+      "share_of_valid": 0.00378,
+      "closed_with_explanation": {
+        "count": 35983,
+        "share_of_company": 0.585051
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 23520,
+        "share_of_company": 0.382414
+      },
+      "closed_with_monetary_relief": {
+        "count": 5,
+        "share_of_company": 8.1e-05
+      },
+      "other_responses": {
+        "count": 1996,
+        "share_of_company": 0.032453
+      }
+    },
+    {
+      "rank": 14,
+      "company": "LEXISNEXIS",
+      "complaints": 59154,
+      "share_of_valid": 0.003636,
+      "closed_with_explanation": {
+        "count": 42885,
+        "share_of_company": 0.724972
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 14554,
+        "share_of_company": 0.246036
+      },
+      "closed_with_monetary_relief": {
+        "count": 2,
+        "share_of_company": 3.4e-05
+      },
+      "other_responses": {
+        "count": 1713,
+        "share_of_company": 0.028958
+      }
+    },
+    {
+      "rank": 15,
+      "company": "AMERICAN EXPRESS COMPANY",
+      "complaints": 57705,
+      "share_of_valid": 0.003547,
+      "closed_with_explanation": {
+        "count": 40560,
+        "share_of_company": 0.702885
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 7849,
+        "share_of_company": 0.136019
+      },
+      "closed_with_monetary_relief": {
+        "count": 8798,
+        "share_of_company": 0.152465
+      },
+      "other_responses": {
+        "count": 498,
+        "share_of_company": 0.00863
+      }
+    },
+    {
+      "rank": 16,
+      "company": "CBC Companies, Inc.",
+      "complaints": 56373,
+      "share_of_valid": 0.003465,
+      "closed_with_explanation": {
+        "count": 23831,
+        "share_of_company": 0.422738
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 32534,
+        "share_of_company": 0.57712
+      },
+      "closed_with_monetary_relief": {
+        "count": 0,
+        "share_of_company": 0.0
+      },
+      "other_responses": {
+        "count": 8,
+        "share_of_company": 0.000142
+      }
+    },
+    {
+      "rank": 17,
+      "company": "U.S. BANCORP",
+      "complaints": 48300,
+      "share_of_valid": 0.002969,
+      "closed_with_explanation": {
+        "count": 32096,
+        "share_of_company": 0.664513
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 10338,
+        "share_of_company": 0.214037
+      },
+      "closed_with_monetary_relief": {
+        "count": 5242,
+        "share_of_company": 0.10853
+      },
+      "other_responses": {
+        "count": 624,
+        "share_of_company": 0.012919
+      }
+    },
+    {
+      "rank": 18,
+      "company": "CL Holdings LLC",
+      "complaints": 47520,
+      "share_of_valid": 0.002921,
+      "closed_with_explanation": {
+        "count": 40554,
+        "share_of_company": 0.853409
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 6830,
+        "share_of_company": 0.143729
+      },
+      "closed_with_monetary_relief": {
+        "count": 112,
+        "share_of_company": 0.002357
+      },
+      "other_responses": {
+        "count": 24,
+        "share_of_company": 0.000505
+      }
+    },
+    {
+      "rank": 19,
+      "company": "NAVY FEDERAL CREDIT UNION",
+      "complaints": 47324,
+      "share_of_valid": 0.002909,
+      "closed_with_explanation": {
+        "count": 36836,
+        "share_of_company": 0.778379
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 6090,
+        "share_of_company": 0.128687
+      },
+      "closed_with_monetary_relief": {
+        "count": 2997,
+        "share_of_company": 0.063329
+      },
+      "other_responses": {
+        "count": 1401,
+        "share_of_company": 0.029604
+      }
+    },
+    {
+      "rank": 20,
+      "company": "Bread Financial Holdings, Inc.",
+      "complaints": 47017,
+      "share_of_valid": 0.00289,
+      "closed_with_explanation": {
+        "count": 26590,
+        "share_of_company": 0.56554
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 12387,
+        "share_of_company": 0.263458
+      },
+      "closed_with_monetary_relief": {
+        "count": 8011,
+        "share_of_company": 0.170385
+      },
+      "other_responses": {
+        "count": 29,
+        "share_of_company": 0.000617
+      }
+    },
+    {
+      "rank": 21,
+      "company": "DISCOVER BANK",
+      "complaints": 44503,
+      "share_of_valid": 0.002735,
+      "closed_with_explanation": {
+        "count": 31767,
+        "share_of_company": 0.713817
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 9697,
+        "share_of_company": 0.217895
+      },
+      "closed_with_monetary_relief": {
+        "count": 2720,
+        "share_of_company": 0.061119
+      },
+      "other_responses": {
+        "count": 319,
+        "share_of_company": 0.007168
+      }
+    },
+    {
+      "rank": 22,
+      "company": "Navient Solutions, LLC.",
+      "complaints": 43635,
+      "share_of_valid": 0.002682,
+      "closed_with_explanation": {
+        "count": 41032,
+        "share_of_company": 0.940346
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 1275,
+        "share_of_company": 0.02922
+      },
+      "closed_with_monetary_relief": {
+        "count": 1010,
+        "share_of_company": 0.023147
+      },
+      "other_responses": {
+        "count": 318,
+        "share_of_company": 0.007288
+      }
+    },
+    {
+      "rank": 23,
+      "company": "Paypal Holdings, Inc",
+      "complaints": 39031,
+      "share_of_valid": 0.002399,
+      "closed_with_explanation": {
+        "count": 25905,
+        "share_of_company": 0.663703
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 7447,
+        "share_of_company": 0.190797
+      },
+      "closed_with_monetary_relief": {
+        "count": 5581,
+        "share_of_company": 0.142989
+      },
+      "other_responses": {
+        "count": 98,
+        "share_of_company": 0.002511
+      }
+    },
+    {
+      "rank": 24,
+      "company": "Ocwen Financial Corporation",
+      "complaints": 37630,
+      "share_of_valid": 0.002313,
+      "closed_with_explanation": {
+        "count": 34563,
+        "share_of_company": 0.918496
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 503,
+        "share_of_company": 0.013367
+      },
+      "closed_with_monetary_relief": {
+        "count": 211,
+        "share_of_company": 0.005607
+      },
+      "other_responses": {
+        "count": 2353,
+        "share_of_company": 0.06253
+      }
+    },
+    {
+      "rank": 25,
+      "company": "TD BANK US HOLDING COMPANY",
+      "complaints": 36321,
+      "share_of_valid": 0.002232,
+      "closed_with_explanation": {
+        "count": 23446,
+        "share_of_company": 0.645522
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 6337,
+        "share_of_company": 0.174472
+      },
+      "closed_with_monetary_relief": {
+        "count": 6038,
+        "share_of_company": 0.16624
+      },
+      "other_responses": {
+        "count": 500,
+        "share_of_company": 0.013766
+      }
+    },
+    {
+      "rank": 26,
+      "company": "Early Warning Services, LLC",
+      "complaints": 35637,
+      "share_of_valid": 0.00219,
+      "closed_with_explanation": {
+        "count": 35636,
+        "share_of_company": 0.999972
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 0,
+        "share_of_company": 0.0
+      },
+      "closed_with_monetary_relief": {
+        "count": 0,
+        "share_of_company": 0.0
+      },
+      "other_responses": {
+        "count": 1,
+        "share_of_company": 2.8e-05
+      }
+    },
+    {
+      "rank": 27,
+      "company": "PNC Bank N.A.",
+      "complaints": 31617,
+      "share_of_valid": 0.001943,
+      "closed_with_explanation": {
+        "count": 26527,
+        "share_of_company": 0.839011
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 465,
+        "share_of_company": 0.014707
+      },
+      "closed_with_monetary_relief": {
+        "count": 3050,
+        "share_of_company": 0.096467
+      },
+      "other_responses": {
+        "count": 1575,
+        "share_of_company": 0.049815
+      }
+    },
+    {
+      "rank": 28,
+      "company": "ALLY FINANCIAL INC.",
+      "complaints": 29201,
+      "share_of_valid": 0.001795,
+      "closed_with_explanation": {
+        "count": 25222,
+        "share_of_company": 0.863738
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 2184,
+        "share_of_company": 0.074792
+      },
+      "closed_with_monetary_relief": {
+        "count": 1292,
+        "share_of_company": 0.044245
+      },
+      "other_responses": {
+        "count": 503,
+        "share_of_company": 0.017225
+      }
+    },
+    {
+      "rank": 29,
+      "company": "BARCLAYS BANK DELAWARE",
+      "complaints": 27685,
+      "share_of_valid": 0.001702,
+      "closed_with_explanation": {
+        "count": 23202,
+        "share_of_company": 0.838071
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 697,
+        "share_of_company": 0.025176
+      },
+      "closed_with_monetary_relief": {
+        "count": 3304,
+        "share_of_company": 0.119343
+      },
+      "other_responses": {
+        "count": 482,
+        "share_of_company": 0.01741
+      }
+    },
+    {
+      "rank": 30,
+      "company": "MOHELA",
+      "complaints": 27533,
+      "share_of_valid": 0.001692,
+      "closed_with_explanation": {
+        "count": 19846,
+        "share_of_company": 0.720808
+      },
+      "closed_with_non_monetary_relief": {
+        "count": 1048,
+        "share_of_company": 0.038063
+      },
+      "closed_with_monetary_relief": {
+        "count": 275,
+        "share_of_company": 0.009988
+      },
+      "other_responses": {
+        "count": 6364,
+        "share_of_company": 0.231141
+      }
+    }
+  ],
+  "missing_rates": [
+    {
+      "column": "Date received",
+      "missing": 0,
+      "missing_rate": 0.0
+    },
+    {
+      "column": "Product",
+      "missing": 121,
+      "missing_rate": 7e-06
+    },
+    {
+      "column": "Sub-product",
+      "missing": 235415,
+      "missing_rate": 0.014228
+    },
+    {
+      "column": "Issue",
+      "missing": 151,
+      "missing_rate": 9e-06
+    },
+    {
+      "column": "Sub-issue",
+      "missing": 923106,
+      "missing_rate": 0.055792
+    },
+    {
+      "column": "Consumer complaint narrative",
+      "missing": 12730795,
+      "missing_rate": 0.769447
+    },
+    {
+      "column": "Company public response",
+      "missing": 7706704,
+      "missing_rate": 0.465792
+    },
+    {
+      "column": "Company",
+      "missing": 0,
+      "missing_rate": 0.0
+    },
+    {
+      "column": "State",
+      "missing": 62097,
+      "missing_rate": 0.003753
+    },
+    {
+      "column": "ZIP code",
+      "missing": 1612,
+      "missing_rate": 9.7e-05
+    },
+    {
+      "column": "Tags",
+      "missing": 15765213,
+      "missing_rate": 0.952847
+    },
+    {
+      "column": "Submitted via",
+      "missing": 0,
+      "missing_rate": 0.0
+    },
+    {
+      "column": "Date sent to company",
+      "missing": 56922,
+      "missing_rate": 0.00344
+    },
+    {
+      "column": "Company response to consumer",
+      "missing": 274577,
+      "missing_rate": 0.016595
+    },
+    {
+      "column": "Timely response?",
+      "missing": 0,
+      "missing_rate": 0.0
+    },
+    {
+      "column": "Complaint ID",
+      "missing": 2390,
+      "missing_rate": 0.000144
+    }
+  ],
+  "narrative": {
+    "non_empty": 3814581,
+    "share_of_raw": 0.230553,
+    "share_of_valid": 0.234443
+  },
+  "state_top15": [
+    {
+      "state": "FL",
+      "count": 2219304,
+      "share_of_valid": 0.136398
+    },
+    {
+      "state": "TX",
+      "count": 2202668,
+      "share_of_valid": 0.135376
+    },
+    {
+      "state": "CA",
+      "count": 1625747,
+      "share_of_valid": 0.099918
+    },
+    {
+      "state": "GA",
+      "count": 1202956,
+      "share_of_valid": 0.073933
+    },
+    {
+      "state": "NY",
+      "count": 953454,
+      "share_of_valid": 0.058599
+    },
+    {
+      "state": "IL",
+      "count": 697630,
+      "share_of_valid": 0.042876
+    },
+    {
+      "state": "PA",
+      "count": 645007,
+      "share_of_valid": 0.039642
+    },
+    {
+      "state": "NC",
+      "count": 556092,
+      "share_of_valid": 0.034177
+    },
+    {
+      "state": "NJ",
+      "count": 522626,
+      "share_of_valid": 0.03212
+    },
+    {
+      "state": "MD",
+      "count": 403906,
+      "share_of_valid": 0.024824
+    },
+    {
+      "state": "AL",
+      "count": 382132,
+      "share_of_valid": 0.023486
+    },
+    {
+      "state": "SC",
+      "count": 356096,
+      "share_of_valid": 0.021886
+    },
+    {
+      "state": "LA",
+      "count": 355555,
+      "share_of_valid": 0.021852
+    },
+    {
+      "state": "MI",
+      "count": 352958,
+      "share_of_valid": 0.021693
+    },
+    {
+      "state": "OH",
+      "count": 351435,
+      "share_of_valid": 0.021599
+    }
+  ],
+  "sample_vs_full": {
+    "sample": {
+      "path": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\data\\sample.csv",
+      "raw_rows": 199971,
+      "valid_rows": 199971
+    },
+    "target_main_classes": [
+      {
+        "category": "Closed with explanation",
+        "sample_share": 0.610333,
+        "full_share": 0.609829,
+        "diff_pp": 0.0504
+      },
+      {
+        "category": "Closed with non-monetary relief",
+        "sample_share": 0.336059,
+        "full_share": 0.337013,
+        "diff_pp": -0.0954
+      },
+      {
+        "category": "Closed with monetary relief",
+        "sample_share": 0.013112,
+        "full_share": 0.01298,
+        "diff_pp": 0.0132
+      }
+    ],
+    "product_top10": [
+      {
+        "product": "Credit reporting or other personal consumer reports",
+        "sample_share": 0.666197,
+        "full_share": 0.665902,
+        "diff_pp": 0.0295
+      },
+      {
+        "product": "Credit reporting, credit repair services, or other personal consumer reports",
+        "sample_share": 0.132904,
+        "full_share": 0.132985,
+        "diff_pp": -0.0081
+      },
+      {
+        "product": "Debt collection",
+        "sample_share": 0.070125,
+        "full_share": 0.069883,
+        "diff_pp": 0.0242
+      },
+      {
+        "product": "Mortgage",
+        "sample_share": 0.027644,
+        "full_share": 0.02784,
+        "diff_pp": -0.0196
+      },
+      {
+        "product": "Checking or savings account",
+        "sample_share": 0.022328,
+        "full_share": 0.023159,
+        "diff_pp": -0.0831
+      },
+      {
+        "product": "Credit card",
+        "sample_share": 0.019868,
+        "full_share": 0.019892,
+        "diff_pp": -0.0024
+      },
+      {
+        "product": "Credit card or prepaid card",
+        "sample_share": 0.013002,
+        "full_share": 0.012683,
+        "diff_pp": 0.0319
+      },
+      {
+        "product": "Money transfer, virtual currency, or money service",
+        "sample_share": 0.011237,
+        "full_share": 0.011247,
+        "diff_pp": -0.001
+      },
+      {
+        "product": "Credit reporting",
+        "sample_share": 0.008871,
+        "full_share": 0.008631,
+        "diff_pp": 0.024
+      },
+      {
+        "product": "Student loan",
+        "sample_share": 0.007951,
+        "full_share": 0.007958,
+        "diff_pp": -0.0007
+      }
+    ],
+    "summary": {
+      "target_max_abs_diff_pp": 0.0954,
+      "product_top10_max_abs_diff_pp": 0.0831
+    }
+  }
+}

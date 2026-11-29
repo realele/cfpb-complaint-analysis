@@ -1,0 +1,3354 @@
+{
+  "meta": {
+    "generated_at": "2026-11-29T18:44:56+08:00",
+    "script": "src/model_ablation.py",
+    "task": "T3.4 消融与敏感性：四组消融 + 种子敏感性 + 受限随机森林",
+    "train_path": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\data\\train.parquet",
+    "test_used": false,
+    "seed": 42,
+    "python": "3.13.9",
+    "sklearn": "1.7.2",
+    "lightgbm": "4.7.0",
+    "peak_rss_mb": 2165.3,
+    "memory_budget_gb": 4.0,
+    "within_memory_budget": true,
+    "available_memory_mb_at_start": 4872.7,
+    "elapsed_seconds": 1361.1,
+    "n_sub_train_rows": 3164780,
+    "n_validation_rows": 1291331,
+    "class_share": {
+      "sub_train": {
+        "Closed with explanation": 0.794673,
+        "Closed with non-monetary relief": 0.165421,
+        "Closed with monetary relief": 0.039906
+      },
+      "validation": {
+        "Closed with explanation": 0.562692,
+        "Closed with non-monetary relief": 0.421546,
+        "Closed with monetary relief": 0.015763
+      }
+    },
+    "smoke": false,
+    "protocol": {
+      "split": {
+        "sub_train_end": "2022-12-31",
+        "validation_start": "2023-01-01",
+        "validation_end": "2023-12-31",
+        "sampling": "全量，不抽样"
+      },
+      "evaluation": "validation 2023 全年 macro F1 + 三类 P/R/F1 + 混淆矩阵",
+      "control_point": "T3.2 调参阶段选定配置在 validation 上的成绩，从 data/model_comparison.json 的 tuning.*.best 读取",
+      "class_weight": "balanced",
+      "test_set_discipline": "本脚本不读 data/test.parquet；测试集只在 T3.2 评估过一次",
+      "vocabulary": "编码器类别表取训练帧实际观测到的取值（observed_categories）",
+      "hyperparameters": {
+        "lr": {
+          "C": 0.1,
+          "solver": "lbfgs",
+          "max_iter": 1000,
+          "class_weight": "balanced",
+          "seed": 42
+        },
+        "naive_bayes": {
+          "alpha": 0.1,
+          "class_weight": null
+        },
+        "lightgbm": {
+          "num_leaves": 63,
+          "learning_rate": 0.1,
+          "n_estimators": 94,
+          "objective": "multiclass",
+          "metric": "multi_logloss",
+          "class_weight": "balanced",
+          "categorical_features": [
+            "Product",
+            "Issue",
+            "Company",
+            "State",
+            "Submitted via"
+          ],
+          "deterministic": true,
+          "force_col_wise": true,
+          "num_threads": -1,
+          "seed": 42
+        }
+      }
+    },
+    "config_check_against_t32": {
+      "checked": true,
+      "mismatches": [],
+      "lightgbm_rounds": 94,
+      "note": "LR C / NB alpha / LightGBM 叶数·学习率·轮数 与 T3.2 最终选点一致"
+    },
+    "control_verification": {
+      "tolerance": 0.001,
+      "rows": [
+        {
+          "model": "logistic_regression",
+          "name": "逻辑回归",
+          "ours": 0.496829,
+          "reference": 0.496687,
+          "diff": 0.000142,
+          "status": "PASS"
+        },
+        {
+          "model": "naive_bayes",
+          "name": "MultinomialNB",
+          "ours": 0.535363,
+          "reference": 0.535363,
+          "diff": 0.0,
+          "status": "PASS"
+        },
+        {
+          "model": "lightgbm",
+          "name": "LightGBM",
+          "ours": 0.496547,
+          "reference": 0.496813,
+          "diff": -0.000266,
+          "status": "PASS"
+        }
+      ],
+      "max_abs_diff": 0.000266,
+      "status": "PASS",
+      "note": "本次对照点必须复现 T3.2 的 validation 成绩（同数据、同配置、同种子）。超过容差说明两处口径已经不同，后续所有差值都要打折看待。"
+    }
+  },
+  "controls": {
+    "logistic_regression": {
+      "key": "control_lr",
+      "group": "control",
+      "model": "logistic_regression",
+      "name": "逻辑回归",
+      "label": "完整特征（对照）",
+      "is_control": true,
+      "features": [
+        "Product",
+        "Issue",
+        "Company",
+        "State",
+        "Submitted via"
+      ],
+      "n_features": 5,
+      "n_features_one_hot": 6568,
+      "n_train_rows": 3164780,
+      "train_fraction": 1.0,
+      "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+      "config": {
+        "C": 0.1,
+        "solver": "lbfgs",
+        "max_iter": 1000,
+        "class_weight": "balanced",
+        "seed": 42,
+        "n_features_one_hot": 6568
+      },
+      "status": "OK",
+      "macro_f1": 0.496829,
+      "f1_explanation": 0.568809,
+      "f1_non_monetary": 0.634148,
+      "f1_monetary": 0.28753,
+      "accuracy": 0.586543,
+      "per_class": {
+        "Closed with explanation": {
+          "precision": 0.70565,
+          "recall": 0.47642,
+          "f1": 0.568809,
+          "support": 726621
+        },
+        "Closed with non-monetary relief": {
+          "precision": 0.565118,
+          "recall": 0.722389,
+          "f1": 0.634148,
+          "support": 544355
+        },
+        "Closed with monetary relief": {
+          "precision": 0.17166,
+          "recall": 0.884697,
+          "f1": 0.28753,
+          "support": 20355
+        }
+      },
+      "confusion_matrix": [
+        [
+          346177,
+          301706,
+          78738
+        ],
+        [
+          142960,
+          393236,
+          8159
+        ],
+        [
+          1442,
+          905,
+          18008
+        ]
+      ],
+      "predicted_share": {
+        "Closed with explanation": 0.379902,
+        "Closed with non-monetary relief": 0.53886,
+        "Closed with monetary relief": 0.081238
+      },
+      "fit_seconds": 253.244,
+      "predict_seconds": 3.822,
+      "peak_memory_mb": 907.9,
+      "memory_delta_mb": 415.7,
+      "delta_vs_control": 0.0,
+      "relative_change_vs_control": 0.0,
+      "notes": "T3.2 选定配置在 validation 上的复现",
+      "n_iter": 279,
+      "converged": true
+    },
+    "naive_bayes": {
+      "key": "control_nb",
+      "group": "control",
+      "model": "naive_bayes",
+      "name": "MultinomialNB",
+      "label": "完整特征（对照）",
+      "is_control": true,
+      "features": [
+        "Product",
+        "Issue",
+        "Company",
+        "State",
+        "Submitted via"
+      ],
+      "n_features": 5,
+      "n_features_one_hot": 6568,
+      "n_train_rows": 3164780,
+      "train_fraction": 1.0,
+      "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+      "config": {
+        "alpha": 0.1,
+        "class_weight": null,
+        "n_features_one_hot": 6568
+      },
+      "status": "OK",
+      "macro_f1": 0.535363,
+      "f1_explanation": 0.646286,
+      "f1_non_monetary": 0.633391,
+      "f1_monetary": 0.326412,
+      "accuracy": 0.628086,
+      "per_class": {
+        "Closed with explanation": {
+          "precision": 0.706288,
+          "recall": 0.595681,
+          "f1": 0.646286,
+          "support": 726621
+        },
+        "Closed with non-monetary relief": {
+          "precision": 0.605,
+          "recall": 0.664577,
+          "f1": 0.633391,
+          "support": 544355
+        },
+        "Closed with monetary relief": {
+          "precision": 0.204452,
+          "recall": 0.80899,
+          "f1": 0.326412,
+          "support": 20355
+        }
+      },
+      "confusion_matrix": [
+        [
+          432834,
+          236082,
+          57705
+        ],
+        [
+          176219,
+          361766,
+          6370
+        ],
+        [
+          3776,
+          112,
+          16467
+        ]
+      ],
+      "predicted_share": {
+        "Closed with explanation": 0.474572,
+        "Closed with non-monetary relief": 0.463057,
+        "Closed with monetary relief": 0.062371
+      },
+      "fit_seconds": 0.548,
+      "predict_seconds": 4.126,
+      "peak_memory_mb": 760.1,
+      "memory_delta_mb": 265.6,
+      "delta_vs_control": 0.0,
+      "relative_change_vs_control": 0.0,
+      "notes": "T3.2 选定配置在 validation 上的复现"
+    },
+    "lightgbm": {
+      "key": "control_lgbm",
+      "group": "control",
+      "model": "lightgbm",
+      "name": "LightGBM",
+      "label": "完整特征（对照）",
+      "is_control": true,
+      "features": [
+        "Product",
+        "Issue",
+        "Company",
+        "State",
+        "Submitted via"
+      ],
+      "n_features": 5,
+      "n_features_one_hot": 6568,
+      "n_train_rows": 3164780,
+      "train_fraction": 1.0,
+      "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+      "config": {
+        "num_leaves": 63,
+        "learning_rate": 0.1,
+        "n_estimators": 94,
+        "objective": "multiclass",
+        "metric": "multi_logloss",
+        "class_weight": "balanced",
+        "categorical_features": [
+          "Product",
+          "Issue",
+          "Company",
+          "State",
+          "Submitted via"
+        ],
+        "deterministic": true,
+        "force_col_wise": true,
+        "num_threads": -1,
+        "seed": 42
+      },
+      "status": "OK",
+      "macro_f1": 0.496547,
+      "f1_explanation": 0.569275,
+      "f1_non_monetary": 0.633589,
+      "f1_monetary": 0.286776,
+      "accuracy": 0.586345,
+      "per_class": {
+        "Closed with explanation": {
+          "precision": 0.705447,
+          "recall": 0.477168,
+          "f1": 0.569275,
+          "support": 726621
+        },
+        "Closed with non-monetary relief": {
+          "precision": 0.565182,
+          "recall": 0.720835,
+          "f1": 0.633589,
+          "support": 544355
+        },
+        "Closed with monetary relief": {
+          "precision": 0.171035,
+          "recall": 0.887055,
+          "f1": 0.286776,
+          "support": 20355
+        }
+      },
+      "confusion_matrix": [
+        [
+          346720,
+          301018,
+          78883
+        ],
+        [
+          143335,
+          392390,
+          8630
+        ],
+        [
+          1435,
+          864,
+          18056
+        ]
+      ],
+      "predicted_share": {
+        "Closed with explanation": 0.380607,
+        "Closed with non-monetary relief": 0.537641,
+        "Closed with monetary relief": 0.081752
+      },
+      "fit_seconds": 35.099,
+      "predict_seconds": 11.79,
+      "peak_memory_mb": 876.5,
+      "memory_delta_mb": 382.0,
+      "delta_vs_control": 0.0,
+      "relative_change_vs_control": 0.0,
+      "notes": "T3.2 选定配置在 validation 上的复现",
+      "unseen_rate": {
+        "Product": {
+          "n_unseen_rows": 478,
+          "unseen_rate": 0.00037
+        },
+        "Issue": {
+          "n_unseen_rows": 91659,
+          "unseen_rate": 0.07098
+        },
+        "Company": {
+          "n_unseen_rows": 1499,
+          "unseen_rate": 0.001161
+        },
+        "State": {
+          "n_unseen_rows": 0,
+          "unseen_rate": 0.0
+        },
+        "Submitted via": {
+          "n_unseen_rows": 0,
+          "unseen_rate": 0.0
+        }
+      },
+      "n_categories": {
+        "Product": 14,
+        "Issue": 166,
+        "Company": 6318,
+        "State": 64,
+        "Submitted via": 6
+      }
+    }
+  },
+  "ablations": {
+    "A1_features": {
+      "description": "A1 特征消融：完整 5 特征 / 去 Company（4）/ 去 State+Submitted via（3）",
+      "control_definition": "每模型「完整特征 + balanced + 种子 42」",
+      "runs": [
+        {
+          "key": "a1_logistic_regression_full",
+          "group": "A1_features",
+          "model": "logistic_regression",
+          "name": "逻辑回归",
+          "label": "完整特征（对照）",
+          "is_control": true,
+          "features": [
+            "Product",
+            "Issue",
+            "Company",
+            "State",
+            "Submitted via"
+          ],
+          "n_features": 5,
+          "n_features_one_hot": 6568,
+          "n_train_rows": 3164780,
+          "train_fraction": 1.0,
+          "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+          "config": {
+            "C": 0.1,
+            "solver": "lbfgs",
+            "max_iter": 1000,
+            "class_weight": "balanced",
+            "seed": 42,
+            "n_features_one_hot": 6568
+          },
+          "status": "OK",
+          "macro_f1": 0.496829,
+          "f1_explanation": 0.568809,
+          "f1_non_monetary": 0.634148,
+          "f1_monetary": 0.28753,
+          "accuracy": 0.586543,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.70565,
+              "recall": 0.47642,
+              "f1": 0.568809,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.565118,
+              "recall": 0.722389,
+              "f1": 0.634148,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.17166,
+              "recall": 0.884697,
+              "f1": 0.28753,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              346177,
+              301706,
+              78738
+            ],
+            [
+              142960,
+              393236,
+              8159
+            ],
+            [
+              1442,
+              905,
+              18008
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.379902,
+            "Closed with non-monetary relief": 0.53886,
+            "Closed with monetary relief": 0.081238
+          },
+          "fit_seconds": 253.244,
+          "predict_seconds": 3.822,
+          "peak_memory_mb": 907.9,
+          "memory_delta_mb": 415.7,
+          "delta_vs_control": 0.0,
+          "relative_change_vs_control": 0.0,
+          "notes": "T3.2 选定配置在 validation 上的复现；A1 的对照行即本表基准，与 [2/7] 的对照点同一次运行",
+          "n_iter": 279,
+          "converged": true
+        },
+        {
+          "key": "a1_logistic_regression_no_company",
+          "group": "A1_features",
+          "model": "logistic_regression",
+          "name": "逻辑回归",
+          "label": "去 Company（4 特征）",
+          "is_control": false,
+          "features": [
+            "Product",
+            "Issue",
+            "State",
+            "Submitted via"
+          ],
+          "n_features": 4,
+          "n_features_one_hot": 250,
+          "n_train_rows": 3164780,
+          "train_fraction": 1.0,
+          "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+          "config": {
+            "C": 0.1,
+            "solver": "lbfgs",
+            "max_iter": 1000,
+            "class_weight": "balanced",
+            "seed": 42,
+            "n_features_one_hot": 250
+          },
+          "status": "OK",
+          "macro_f1": 0.38718,
+          "f1_explanation": 0.285873,
+          "f1_non_monetary": 0.624529,
+          "f1_monetary": 0.251139,
+          "accuracy": 0.483237,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.687037,
+              "recall": 0.180486,
+              "f1": 0.285873,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.486486,
+              "recall": 0.871949,
+              "f1": 0.624529,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.146054,
+              "recall": 0.895308,
+              "f1": 0.251139,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              131145,
+              500051,
+              95425
+            ],
+            [
+              58578,
+              474650,
+              11127
+            ],
+            [
+              1162,
+              969,
+              18224
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.14782,
+            "Closed with non-monetary relief": 0.755554,
+            "Closed with monetary relief": 0.096626
+          },
+          "fit_seconds": 117.077,
+          "predict_seconds": 2.773,
+          "peak_memory_mb": 975.7,
+          "memory_delta_mb": 363.4,
+          "delta_vs_control": -0.109649,
+          "relative_change_vs_control": -0.220698,
+          "notes": "特征消融：由 5 特征减到 4，其余（样本、超参、权重、种子）与对照点完全相同",
+          "n_iter": 135,
+          "converged": true
+        },
+        {
+          "key": "a1_logistic_regression_no_state_no_via",
+          "group": "A1_features",
+          "model": "logistic_regression",
+          "name": "逻辑回归",
+          "label": "去 State+Via（3 特征）",
+          "is_control": false,
+          "features": [
+            "Product",
+            "Issue",
+            "Company"
+          ],
+          "n_features": 3,
+          "n_features_one_hot": 6498,
+          "n_train_rows": 3164780,
+          "train_fraction": 1.0,
+          "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+          "config": {
+            "C": 0.1,
+            "solver": "lbfgs",
+            "max_iter": 1000,
+            "class_weight": "balanced",
+            "seed": 42,
+            "n_features_one_hot": 6498
+          },
+          "status": "OK",
+          "macro_f1": 0.49695,
+          "f1_explanation": 0.5695,
+          "f1_non_monetary": 0.6341,
+          "f1_monetary": 0.28725,
+          "accuracy": 0.586778,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.705389,
+              "recall": 0.47751,
+              "f1": 0.5695,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.565598,
+              "recall": 0.721483,
+              "f1": 0.6341,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.171451,
+              "recall": 0.884942,
+              "f1": 0.28725,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              346969,
+              300754,
+              78898
+            ],
+            [
+              143461,
+              392743,
+              8151
+            ],
+            [
+              1453,
+              889,
+              18013
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.380912,
+            "Closed with non-monetary relief": 0.537729,
+            "Closed with monetary relief": 0.081359
+          },
+          "fit_seconds": 209.002,
+          "predict_seconds": 2.829,
+          "peak_memory_mb": 1037.6,
+          "memory_delta_mb": 342.5,
+          "delta_vs_control": 0.000121,
+          "relative_change_vs_control": 0.000244,
+          "notes": "特征消融：由 5 特征减到 3，其余（样本、超参、权重、种子）与对照点完全相同",
+          "n_iter": 259,
+          "converged": true
+        },
+        {
+          "key": "a1_lightgbm_full",
+          "group": "A1_features",
+          "model": "lightgbm",
+          "name": "LightGBM",
+          "label": "完整特征（对照）",
+          "is_control": true,
+          "features": [
+            "Product",
+            "Issue",
+            "Company",
+            "State",
+            "Submitted via"
+          ],
+          "n_features": 5,
+          "n_features_one_hot": 6568,
+          "n_train_rows": 3164780,
+          "train_fraction": 1.0,
+          "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+          "config": {
+            "num_leaves": 63,
+            "learning_rate": 0.1,
+            "n_estimators": 94,
+            "objective": "multiclass",
+            "metric": "multi_logloss",
+            "class_weight": "balanced",
+            "categorical_features": [
+              "Product",
+              "Issue",
+              "Company",
+              "State",
+              "Submitted via"
+            ],
+            "deterministic": true,
+            "force_col_wise": true,
+            "num_threads": -1,
+            "seed": 42
+          },
+          "status": "OK",
+          "macro_f1": 0.496547,
+          "f1_explanation": 0.569275,
+          "f1_non_monetary": 0.633589,
+          "f1_monetary": 0.286776,
+          "accuracy": 0.586345,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.705447,
+              "recall": 0.477168,
+              "f1": 0.569275,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.565182,
+              "recall": 0.720835,
+              "f1": 0.633589,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.171035,
+              "recall": 0.887055,
+              "f1": 0.286776,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              346720,
+              301018,
+              78883
+            ],
+            [
+              143335,
+              392390,
+              8630
+            ],
+            [
+              1435,
+              864,
+              18056
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.380607,
+            "Closed with non-monetary relief": 0.537641,
+            "Closed with monetary relief": 0.081752
+          },
+          "fit_seconds": 35.099,
+          "predict_seconds": 11.79,
+          "peak_memory_mb": 876.5,
+          "memory_delta_mb": 382.0,
+          "delta_vs_control": 0.0,
+          "relative_change_vs_control": 0.0,
+          "notes": "T3.2 选定配置在 validation 上的复现；A1 的对照行即本表基准，与 [2/7] 的对照点同一次运行",
+          "unseen_rate": {
+            "Product": {
+              "n_unseen_rows": 478,
+              "unseen_rate": 0.00037
+            },
+            "Issue": {
+              "n_unseen_rows": 91659,
+              "unseen_rate": 0.07098
+            },
+            "Company": {
+              "n_unseen_rows": 1499,
+              "unseen_rate": 0.001161
+            },
+            "State": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            },
+            "Submitted via": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            }
+          },
+          "n_categories": {
+            "Product": 14,
+            "Issue": 166,
+            "Company": 6318,
+            "State": 64,
+            "Submitted via": 6
+          }
+        },
+        {
+          "key": "a1_lightgbm_no_company",
+          "group": "A1_features",
+          "model": "lightgbm",
+          "name": "LightGBM",
+          "label": "去 Company（4 特征）",
+          "is_control": false,
+          "features": [
+            "Product",
+            "Issue",
+            "State",
+            "Submitted via"
+          ],
+          "n_features": 4,
+          "n_features_one_hot": 250,
+          "n_train_rows": 3164780,
+          "train_fraction": 1.0,
+          "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+          "config": {
+            "num_leaves": 63,
+            "learning_rate": 0.1,
+            "n_estimators": 94,
+            "objective": "multiclass",
+            "metric": "multi_logloss",
+            "class_weight": "balanced",
+            "categorical_features": [
+              "Product",
+              "Issue",
+              "State",
+              "Submitted via"
+            ],
+            "deterministic": true,
+            "force_col_wise": true,
+            "num_threads": -1,
+            "seed": 42
+          },
+          "status": "OK",
+          "macro_f1": 0.355193,
+          "f1_explanation": 0.262778,
+          "f1_non_monetary": 0.619452,
+          "f1_monetary": 0.183349,
+          "accuracy": 0.464018,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.745917,
+              "recall": 0.159481,
+              "f1": 0.262778,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.485871,
+              "recall": 0.854334,
+              "f1": 0.619452,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.102111,
+              "recall": 0.896979,
+              "f1": 0.183349,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              115882,
+              491161,
+              119578
+            ],
+            [
+              38324,
+              465061,
+              40970
+            ],
+            [
+              1149,
+              948,
+              18258
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.120306,
+            "Closed with non-monetary relief": 0.741227,
+            "Closed with monetary relief": 0.138466
+          },
+          "fit_seconds": 29.334,
+          "predict_seconds": 6.938,
+          "peak_memory_mb": 832.1,
+          "memory_delta_mb": 334.2,
+          "delta_vs_control": -0.141354,
+          "relative_change_vs_control": -0.284674,
+          "notes": "特征消融：由 5 特征减到 4，其余（样本、超参、权重、种子）与对照点完全相同",
+          "unseen_rate": {
+            "Product": {
+              "n_unseen_rows": 478,
+              "unseen_rate": 0.00037
+            },
+            "Issue": {
+              "n_unseen_rows": 91659,
+              "unseen_rate": 0.07098
+            },
+            "State": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            },
+            "Submitted via": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            }
+          },
+          "n_categories": {
+            "Product": 14,
+            "Issue": 166,
+            "State": 64,
+            "Submitted via": 6
+          }
+        },
+        {
+          "key": "a1_lightgbm_no_state_no_via",
+          "group": "A1_features",
+          "model": "lightgbm",
+          "name": "LightGBM",
+          "label": "去 State+Via（3 特征）",
+          "is_control": false,
+          "features": [
+            "Product",
+            "Issue",
+            "Company"
+          ],
+          "n_features": 3,
+          "n_features_one_hot": 6498,
+          "n_train_rows": 3164780,
+          "train_fraction": 1.0,
+          "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+          "config": {
+            "num_leaves": 63,
+            "learning_rate": 0.1,
+            "n_estimators": 94,
+            "objective": "multiclass",
+            "metric": "multi_logloss",
+            "class_weight": "balanced",
+            "categorical_features": [
+              "Product",
+              "Issue",
+              "Company"
+            ],
+            "deterministic": true,
+            "force_col_wise": true,
+            "num_threads": -1,
+            "seed": 42
+          },
+          "status": "OK",
+          "macro_f1": 0.496291,
+          "f1_explanation": 0.569875,
+          "f1_non_monetary": 0.635506,
+          "f1_monetary": 0.283494,
+          "accuracy": 0.587183,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.707731,
+              "recall": 0.476968,
+              "f1": 0.569875,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.566909,
+              "recall": 0.722988,
+              "f1": 0.635506,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.168609,
+              "recall": 0.889708,
+              "f1": 0.283494,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              346575,
+              299855,
+              80191
+            ],
+            [
+              141686,
+              393562,
+              9107
+            ],
+            [
+              1438,
+              807,
+              18110
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.37922,
+            "Closed with non-monetary relief": 0.537603,
+            "Closed with monetary relief": 0.083176
+          },
+          "fit_seconds": 31.103,
+          "predict_seconds": 12.407,
+          "peak_memory_mb": 838.0,
+          "memory_delta_mb": 348.1,
+          "delta_vs_control": -0.000256,
+          "relative_change_vs_control": -0.000516,
+          "notes": "特征消融：由 5 特征减到 3，其余（样本、超参、权重、种子）与对照点完全相同",
+          "unseen_rate": {
+            "Product": {
+              "n_unseen_rows": 478,
+              "unseen_rate": 0.00037
+            },
+            "Issue": {
+              "n_unseen_rows": 91659,
+              "unseen_rate": 0.07098
+            },
+            "Company": {
+              "n_unseen_rows": 1499,
+              "unseen_rate": 0.001161
+            }
+          },
+          "n_categories": {
+            "Product": 14,
+            "Issue": 166,
+            "Company": 6318
+          }
+        },
+        {
+          "key": "a1_naive_bayes_full",
+          "group": "A1_features",
+          "model": "naive_bayes",
+          "name": "MultinomialNB",
+          "label": "完整特征（对照）",
+          "is_control": true,
+          "features": [
+            "Product",
+            "Issue",
+            "Company",
+            "State",
+            "Submitted via"
+          ],
+          "n_features": 5,
+          "n_features_one_hot": 6568,
+          "n_train_rows": 3164780,
+          "train_fraction": 1.0,
+          "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+          "config": {
+            "alpha": 0.1,
+            "class_weight": null,
+            "n_features_one_hot": 6568
+          },
+          "status": "OK",
+          "macro_f1": 0.535363,
+          "f1_explanation": 0.646286,
+          "f1_non_monetary": 0.633391,
+          "f1_monetary": 0.326412,
+          "accuracy": 0.628086,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.706288,
+              "recall": 0.595681,
+              "f1": 0.646286,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.605,
+              "recall": 0.664577,
+              "f1": 0.633391,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.204452,
+              "recall": 0.80899,
+              "f1": 0.326412,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              432834,
+              236082,
+              57705
+            ],
+            [
+              176219,
+              361766,
+              6370
+            ],
+            [
+              3776,
+              112,
+              16467
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.474572,
+            "Closed with non-monetary relief": 0.463057,
+            "Closed with monetary relief": 0.062371
+          },
+          "fit_seconds": 0.548,
+          "predict_seconds": 4.126,
+          "peak_memory_mb": 760.1,
+          "memory_delta_mb": 265.6,
+          "delta_vs_control": 0.0,
+          "relative_change_vs_control": 0.0,
+          "notes": "T3.2 选定配置在 validation 上的复现；A1 的对照行即本表基准，与 [2/7] 的对照点同一次运行"
+        },
+        {
+          "key": "a1_naive_bayes_no_company",
+          "group": "A1_features",
+          "model": "naive_bayes",
+          "name": "MultinomialNB",
+          "label": "去 Company（4 特征）",
+          "is_control": false,
+          "features": [
+            "Product",
+            "Issue",
+            "State",
+            "Submitted via"
+          ],
+          "n_features": 4,
+          "n_features_one_hot": 250,
+          "n_train_rows": 3164780,
+          "train_fraction": 1.0,
+          "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+          "config": {
+            "alpha": 0.1,
+            "class_weight": null,
+            "n_features_one_hot": 250
+          },
+          "status": "OK",
+          "macro_f1": 0.339615,
+          "f1_explanation": 0.698905,
+          "f1_non_monetary": 0.0,
+          "f1_monetary": 0.31994,
+          "accuracy": 0.540047,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.555391,
+              "recall": 0.942432,
+              "f1": 0.698905,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.215783,
+              "recall": 0.618472,
+              "f1": 0.31994,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              684791,
+              0,
+              41830
+            ],
+            [
+              540433,
+              0,
+              3922
+            ],
+            [
+              7766,
+              0,
+              12589
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.954821,
+            "Closed with non-monetary relief": 0.0,
+            "Closed with monetary relief": 0.045179
+          },
+          "fit_seconds": 0.54,
+          "predict_seconds": 3.278,
+          "peak_memory_mb": 849.9,
+          "memory_delta_mb": 241.5,
+          "delta_vs_control": -0.195748,
+          "relative_change_vs_control": -0.365636,
+          "notes": "特征消融：由 5 特征减到 4，其余（样本、超参、权重、种子）与对照点完全相同"
+        },
+        {
+          "key": "a1_naive_bayes_no_state_no_via",
+          "group": "A1_features",
+          "model": "naive_bayes",
+          "name": "MultinomialNB",
+          "label": "去 State+Via（3 特征）",
+          "is_control": false,
+          "features": [
+            "Product",
+            "Issue",
+            "Company"
+          ],
+          "n_features": 3,
+          "n_features_one_hot": 6498,
+          "n_train_rows": 3164780,
+          "train_fraction": 1.0,
+          "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+          "config": {
+            "alpha": 0.1,
+            "class_weight": null,
+            "n_features_one_hot": 6498
+          },
+          "status": "OK",
+          "macro_f1": 0.535175,
+          "f1_explanation": 0.641414,
+          "f1_non_monetary": 0.640072,
+          "f1_monetary": 0.324038,
+          "accuracy": 0.628102,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.712902,
+              "recall": 0.582956,
+              "f1": 0.641414,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.603731,
+              "recall": 0.681068,
+              "f1": 0.640072,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.201719,
+              "recall": 0.823238,
+              "f1": 0.324038,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              423588,
+              243258,
+              59775
+            ],
+            [
+              167073,
+              370743,
+              6539
+            ],
+            [
+              3513,
+              85,
+              16757
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.460125,
+            "Closed with non-monetary relief": 0.475545,
+            "Closed with monetary relief": 0.06433
+          },
+          "fit_seconds": 0.46,
+          "predict_seconds": 3.342,
+          "peak_memory_mb": 914.1,
+          "memory_delta_mb": 217.4,
+          "delta_vs_control": -0.000188,
+          "relative_change_vs_control": -0.000351,
+          "notes": "特征消融：由 5 特征减到 3，其余（样本、超参、权重、种子）与对照点完全相同"
+        }
+      ]
+    },
+    "A2_class_weight": {
+      "description": "A2 类别权重消融：class_weight='balanced' vs off（LR / LightGBM）",
+      "runs": [
+        {
+          "key": "a2_logistic_regression_balanced",
+          "group": "A2_class_weight",
+          "model": "logistic_regression",
+          "name": "逻辑回归",
+          "label": "balanced（对照）",
+          "is_control": true,
+          "features": [
+            "Product",
+            "Issue",
+            "Company",
+            "State",
+            "Submitted via"
+          ],
+          "n_features": 5,
+          "n_features_one_hot": 6568,
+          "n_train_rows": 3164780,
+          "train_fraction": 1.0,
+          "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+          "config": {
+            "C": 0.1,
+            "solver": "lbfgs",
+            "max_iter": 1000,
+            "class_weight": "balanced",
+            "seed": 42,
+            "n_features_one_hot": 6568
+          },
+          "status": "OK",
+          "macro_f1": 0.496829,
+          "f1_explanation": 0.568809,
+          "f1_non_monetary": 0.634148,
+          "f1_monetary": 0.28753,
+          "accuracy": 0.586543,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.70565,
+              "recall": 0.47642,
+              "f1": 0.568809,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.565118,
+              "recall": 0.722389,
+              "f1": 0.634148,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.17166,
+              "recall": 0.884697,
+              "f1": 0.28753,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              346177,
+              301706,
+              78738
+            ],
+            [
+              142960,
+              393236,
+              8159
+            ],
+            [
+              1442,
+              905,
+              18008
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.379902,
+            "Closed with non-monetary relief": 0.53886,
+            "Closed with monetary relief": 0.081238
+          },
+          "fit_seconds": 253.244,
+          "predict_seconds": 3.822,
+          "peak_memory_mb": 907.9,
+          "memory_delta_mb": 415.7,
+          "delta_vs_control": 0.0,
+          "relative_change_vs_control": 0.0,
+          "notes": "T3.2 选定配置在 validation 上的复现；A2 的对照行即本表基准",
+          "n_iter": 279,
+          "converged": true
+        },
+        {
+          "key": "a2_logistic_regression_off",
+          "group": "A2_class_weight",
+          "model": "logistic_regression",
+          "name": "逻辑回归",
+          "label": "class_weight=off",
+          "is_control": false,
+          "features": [
+            "Product",
+            "Issue",
+            "Company",
+            "State",
+            "Submitted via"
+          ],
+          "n_features": 5,
+          "n_features_one_hot": 6568,
+          "n_train_rows": 3164780,
+          "train_fraction": 1.0,
+          "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+          "config": {
+            "C": 0.1,
+            "solver": "lbfgs",
+            "max_iter": 1000,
+            "class_weight": null,
+            "seed": 42,
+            "n_features_one_hot": 6568
+          },
+          "status": "OK",
+          "macro_f1": 0.341292,
+          "f1_explanation": 0.736796,
+          "f1_non_monetary": 0.218802,
+          "f1_monetary": 0.068278,
+          "accuracy": 0.605585,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.589956,
+              "recall": 0.980956,
+              "f1": 0.736796,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.839135,
+              "recall": 0.125802,
+              "f1": 0.218802,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.489515,
+              "recall": 0.036699,
+              "f1": 0.068278,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              712783,
+              13116,
+              722
+            ],
+            [
+              475817,
+              68481,
+              57
+            ],
+            [
+              19596,
+              12,
+              747
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.935621,
+            "Closed with non-monetary relief": 0.063198,
+            "Closed with monetary relief": 0.001182
+          },
+          "fit_seconds": 177.313,
+          "predict_seconds": 3.684,
+          "peak_memory_mb": 891.8,
+          "memory_delta_mb": 388.2,
+          "delta_vs_control": -0.155537,
+          "relative_change_vs_control": -0.313059,
+          "notes": "权重消融：去掉 balanced 权重，其余与对照点相同。macro F1 下降的幅度 = balanced 换来的分数；多数类 precision/recall 的上升 = 它为此付出的代价",
+          "n_iter": 195,
+          "converged": true
+        },
+        {
+          "key": "a2_lightgbm_balanced",
+          "group": "A2_class_weight",
+          "model": "lightgbm",
+          "name": "LightGBM",
+          "label": "balanced（对照）",
+          "is_control": true,
+          "features": [
+            "Product",
+            "Issue",
+            "Company",
+            "State",
+            "Submitted via"
+          ],
+          "n_features": 5,
+          "n_features_one_hot": 6568,
+          "n_train_rows": 3164780,
+          "train_fraction": 1.0,
+          "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+          "config": {
+            "num_leaves": 63,
+            "learning_rate": 0.1,
+            "n_estimators": 94,
+            "objective": "multiclass",
+            "metric": "multi_logloss",
+            "class_weight": "balanced",
+            "categorical_features": [
+              "Product",
+              "Issue",
+              "Company",
+              "State",
+              "Submitted via"
+            ],
+            "deterministic": true,
+            "force_col_wise": true,
+            "num_threads": -1,
+            "seed": 42
+          },
+          "status": "OK",
+          "macro_f1": 0.496547,
+          "f1_explanation": 0.569275,
+          "f1_non_monetary": 0.633589,
+          "f1_monetary": 0.286776,
+          "accuracy": 0.586345,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.705447,
+              "recall": 0.477168,
+              "f1": 0.569275,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.565182,
+              "recall": 0.720835,
+              "f1": 0.633589,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.171035,
+              "recall": 0.887055,
+              "f1": 0.286776,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              346720,
+              301018,
+              78883
+            ],
+            [
+              143335,
+              392390,
+              8630
+            ],
+            [
+              1435,
+              864,
+              18056
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.380607,
+            "Closed with non-monetary relief": 0.537641,
+            "Closed with monetary relief": 0.081752
+          },
+          "fit_seconds": 35.099,
+          "predict_seconds": 11.79,
+          "peak_memory_mb": 876.5,
+          "memory_delta_mb": 382.0,
+          "delta_vs_control": 0.0,
+          "relative_change_vs_control": 0.0,
+          "notes": "T3.2 选定配置在 validation 上的复现；A2 的对照行即本表基准",
+          "unseen_rate": {
+            "Product": {
+              "n_unseen_rows": 478,
+              "unseen_rate": 0.00037
+            },
+            "Issue": {
+              "n_unseen_rows": 91659,
+              "unseen_rate": 0.07098
+            },
+            "Company": {
+              "n_unseen_rows": 1499,
+              "unseen_rate": 0.001161
+            },
+            "State": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            },
+            "Submitted via": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            }
+          },
+          "n_categories": {
+            "Product": 14,
+            "Issue": 166,
+            "Company": 6318,
+            "State": 64,
+            "Submitted via": 6
+          }
+        },
+        {
+          "key": "a2_lightgbm_off",
+          "group": "A2_class_weight",
+          "model": "lightgbm",
+          "name": "LightGBM",
+          "label": "class_weight=off",
+          "is_control": false,
+          "features": [
+            "Product",
+            "Issue",
+            "Company",
+            "State",
+            "Submitted via"
+          ],
+          "n_features": 5,
+          "n_features_one_hot": 6568,
+          "n_train_rows": 3164780,
+          "train_fraction": 1.0,
+          "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+          "config": {
+            "num_leaves": 63,
+            "learning_rate": 0.1,
+            "n_estimators": 94,
+            "objective": "multiclass",
+            "metric": "multi_logloss",
+            "class_weight": null,
+            "categorical_features": [
+              "Product",
+              "Issue",
+              "Company",
+              "State",
+              "Submitted via"
+            ],
+            "deterministic": true,
+            "force_col_wise": true,
+            "num_threads": -1,
+            "seed": 42
+          },
+          "status": "OK",
+          "macro_f1": 0.358893,
+          "f1_explanation": 0.744828,
+          "f1_non_monetary": 0.295037,
+          "f1_monetary": 0.036814,
+          "accuracy": 0.624117,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.602667,
+              "recall": 0.974761,
+              "f1": 0.744828,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.845921,
+              "recall": 0.178678,
+              "f1": 0.295037,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.35779,
+              "recall": 0.019406,
+              "f1": 0.036814,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              708282,
+              17656,
+              683
+            ],
+            [
+              447065,
+              97264,
+              26
+            ],
+            [
+              19900,
+              60,
+              395
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.910105,
+            "Closed with non-monetary relief": 0.08904,
+            "Closed with monetary relief": 0.000855
+          },
+          "fit_seconds": 33.378,
+          "predict_seconds": 11.406,
+          "peak_memory_mb": 825.9,
+          "memory_delta_mb": 328.5,
+          "delta_vs_control": -0.137654,
+          "relative_change_vs_control": -0.277222,
+          "notes": "权重消融：去掉 balanced 权重，其余与对照点相同。macro F1 下降的幅度 = balanced 换来的分数；多数类 precision/recall 的上升 = 它为此付出的代价",
+          "unseen_rate": {
+            "Product": {
+              "n_unseen_rows": 478,
+              "unseen_rate": 0.00037
+            },
+            "Issue": {
+              "n_unseen_rows": 91659,
+              "unseen_rate": 0.07098
+            },
+            "Company": {
+              "n_unseen_rows": 1499,
+              "unseen_rate": 0.001161
+            },
+            "State": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            },
+            "Submitted via": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            }
+          },
+          "n_categories": {
+            "Product": 14,
+            "Issue": 166,
+            "Company": 6318,
+            "State": 64,
+            "Submitted via": 6
+          }
+        }
+      ]
+    },
+    "A3_learning_curve": {
+      "description": "A3 训练规模学习曲线：sub-train 分层抽 1% / 10% / 50% / 100%",
+      "fractions": [
+        0.01,
+        0.1,
+        0.5,
+        1.0
+      ],
+      "sample_sizes": {
+        "0.01": 31648,
+        "0.10": 316478,
+        "0.50": 1582390,
+        "1.00": 3164780
+      },
+      "nesting": "1% ⊂ 10% ⊂ 50% ⊂ 100%（每个类别内部取排列前缀，硬断言）",
+      "seed": 42,
+      "figure": "fig9_learning_curve.png",
+      "runs": [
+        {
+          "key": "a3_logistic_regression_1",
+          "group": "A3_learning_curve",
+          "model": "logistic_regression",
+          "name": "逻辑回归",
+          "label": "1% 数据（31,648 行）",
+          "is_control": false,
+          "features": [
+            "Product",
+            "Issue",
+            "Company",
+            "State",
+            "Submitted via"
+          ],
+          "n_features": 5,
+          "n_features_one_hot": 1708,
+          "n_train_rows": 31648,
+          "train_fraction": 0.01,
+          "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+          "config": {
+            "C": 0.1,
+            "solver": "lbfgs",
+            "max_iter": 1000,
+            "class_weight": "balanced",
+            "seed": 42,
+            "n_features_one_hot": 1708
+          },
+          "status": "OK",
+          "macro_f1": 0.500689,
+          "f1_explanation": 0.578368,
+          "f1_non_monetary": 0.635265,
+          "f1_monetary": 0.288435,
+          "accuracy": 0.591709,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.707111,
+              "recall": 0.489284,
+              "f1": 0.578368,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.569589,
+              "recall": 0.718059,
+              "f1": 0.635265,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.172913,
+              "recall": 0.869025,
+              "f1": 0.288435,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              355524,
+              294745,
+              76352
+            ],
+            [
+              145217,
+              390879,
+              8259
+            ],
+            [
+              2043,
+              623,
+              17689
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.389353,
+            "Closed with non-monetary relief": 0.531426,
+            "Closed with monetary relief": 0.079221
+          },
+          "fit_seconds": 0.902,
+          "predict_seconds": 4.145,
+          "peak_memory_mb": 641.2,
+          "memory_delta_mb": 141.2,
+          "delta_vs_control": 0.00386,
+          "relative_change_vs_control": 0.007769,
+          "notes": "学习曲线：sub-train 分层抽 1%（种子 42，与 1%/10%/50% 逐级嵌套）；编码器在该抽样上重新拟合，词汇表只含样本内观测到的类别",
+          "n_iter": 73,
+          "converged": true
+        },
+        {
+          "key": "a3_logistic_regression_10",
+          "group": "A3_learning_curve",
+          "model": "logistic_regression",
+          "name": "逻辑回归",
+          "label": "10% 数据（316,478 行）",
+          "is_control": false,
+          "features": [
+            "Product",
+            "Issue",
+            "Company",
+            "State",
+            "Submitted via"
+          ],
+          "n_features": 5,
+          "n_features_one_hot": 3737,
+          "n_train_rows": 316478,
+          "train_fraction": 0.1,
+          "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+          "config": {
+            "C": 0.1,
+            "solver": "lbfgs",
+            "max_iter": 1000,
+            "class_weight": "balanced",
+            "seed": 42,
+            "n_features_one_hot": 3737
+          },
+          "status": "OK",
+          "macro_f1": 0.497873,
+          "f1_explanation": 0.571324,
+          "f1_non_monetary": 0.634496,
+          "f1_monetary": 0.287798,
+          "accuracy": 0.588002,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.706034,
+              "recall": 0.479782,
+              "f1": 0.571324,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.566114,
+              "recall": 0.721669,
+              "f1": 0.634496,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.172164,
+              "recall": 0.876492,
+              "f1": 0.287798,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              348620,
+              300191,
+              77810
+            ],
+            [
+              143534,
+              392844,
+              7977
+            ],
+            [
+              1618,
+              896,
+              17841
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.382374,
+            "Closed with non-monetary relief": 0.537377,
+            "Closed with monetary relief": 0.080249
+          },
+          "fit_seconds": 12.652,
+          "predict_seconds": 3.727,
+          "peak_memory_mb": 671.6,
+          "memory_delta_mb": 167.0,
+          "delta_vs_control": 0.001044,
+          "relative_change_vs_control": 0.002101,
+          "notes": "学习曲线：sub-train 分层抽 10%（种子 42，与 1%/10%/50% 逐级嵌套）；编码器在该抽样上重新拟合，词汇表只含样本内观测到的类别",
+          "n_iter": 123,
+          "converged": true
+        },
+        {
+          "key": "a3_logistic_regression_50",
+          "group": "A3_learning_curve",
+          "model": "logistic_regression",
+          "name": "逻辑回归",
+          "label": "50% 数据（1,582,390 行）",
+          "is_control": false,
+          "features": [
+            "Product",
+            "Issue",
+            "Company",
+            "State",
+            "Submitted via"
+          ],
+          "n_features": 5,
+          "n_features_one_hot": 5643,
+          "n_train_rows": 1582390,
+          "train_fraction": 0.5,
+          "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+          "config": {
+            "C": 0.1,
+            "solver": "lbfgs",
+            "max_iter": 1000,
+            "class_weight": "balanced",
+            "seed": 42,
+            "n_features_one_hot": 5643
+          },
+          "status": "OK",
+          "macro_f1": 0.497187,
+          "f1_explanation": 0.569888,
+          "f1_non_monetary": 0.634485,
+          "f1_monetary": 0.28719,
+          "accuracy": 0.587164,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.705915,
+              "recall": 0.477814,
+              "f1": 0.569888,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.565869,
+              "recall": 0.722038,
+              "f1": 0.634485,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.171455,
+              "recall": 0.883714,
+              "f1": 0.28719,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              347190,
+              300661,
+              78770
+            ],
+            [
+              143154,
+              393045,
+              8156
+            ],
+            [
+              1486,
+              881,
+              17988
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.380871,
+            "Closed with non-monetary relief": 0.537885,
+            "Closed with monetary relief": 0.081245
+          },
+          "fit_seconds": 94.546,
+          "predict_seconds": 3.637,
+          "peak_memory_mb": 824.1,
+          "memory_delta_mb": 256.1,
+          "delta_vs_control": 0.000358,
+          "relative_change_vs_control": 0.000721,
+          "notes": "学习曲线：sub-train 分层抽 50%（种子 42，与 1%/10%/50% 逐级嵌套）；编码器在该抽样上重新拟合，词汇表只含样本内观测到的类别",
+          "n_iter": 206,
+          "converged": true
+        },
+        {
+          "key": "a3_logistic_regression_100",
+          "group": "A3_learning_curve",
+          "model": "logistic_regression",
+          "name": "逻辑回归",
+          "label": "100%（= 对照点）",
+          "is_control": true,
+          "features": [
+            "Product",
+            "Issue",
+            "Company",
+            "State",
+            "Submitted via"
+          ],
+          "n_features": 5,
+          "n_features_one_hot": 6568,
+          "n_train_rows": 3164780,
+          "train_fraction": 1.0,
+          "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+          "config": {
+            "C": 0.1,
+            "solver": "lbfgs",
+            "max_iter": 1000,
+            "class_weight": "balanced",
+            "seed": 42,
+            "n_features_one_hot": 6568
+          },
+          "status": "OK",
+          "macro_f1": 0.496829,
+          "f1_explanation": 0.568809,
+          "f1_non_monetary": 0.634148,
+          "f1_monetary": 0.28753,
+          "accuracy": 0.586543,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.70565,
+              "recall": 0.47642,
+              "f1": 0.568809,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.565118,
+              "recall": 0.722389,
+              "f1": 0.634148,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.17166,
+              "recall": 0.884697,
+              "f1": 0.28753,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              346177,
+              301706,
+              78738
+            ],
+            [
+              142960,
+              393236,
+              8159
+            ],
+            [
+              1442,
+              905,
+              18008
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.379902,
+            "Closed with non-monetary relief": 0.53886,
+            "Closed with monetary relief": 0.081238
+          },
+          "fit_seconds": 253.244,
+          "predict_seconds": 3.822,
+          "peak_memory_mb": 907.9,
+          "memory_delta_mb": 415.7,
+          "delta_vs_control": 0.0,
+          "relative_change_vs_control": 0.0,
+          "notes": "T3.2 选定配置在 validation 上的复现；100% 点与 [2/7] 的对照点完全同一次运行，不重复训练",
+          "n_iter": 279,
+          "converged": true
+        },
+        {
+          "key": "a3_lightgbm_1",
+          "group": "A3_learning_curve",
+          "model": "lightgbm",
+          "name": "LightGBM",
+          "label": "1% 数据（31,648 行）",
+          "is_control": false,
+          "features": [
+            "Product",
+            "Issue",
+            "Company",
+            "State",
+            "Submitted via"
+          ],
+          "n_features": 5,
+          "n_features_one_hot": 1708,
+          "n_train_rows": 31648,
+          "train_fraction": 0.01,
+          "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+          "config": {
+            "num_leaves": 63,
+            "learning_rate": 0.1,
+            "n_estimators": 94,
+            "objective": "multiclass",
+            "metric": "multi_logloss",
+            "class_weight": "balanced",
+            "categorical_features": [
+              "Product",
+              "Issue",
+              "Company",
+              "State",
+              "Submitted via"
+            ],
+            "deterministic": true,
+            "force_col_wise": true,
+            "num_threads": -1,
+            "seed": 42
+          },
+          "status": "OK",
+          "macro_f1": 0.519213,
+          "f1_explanation": 0.61728,
+          "f1_non_monetary": 0.61995,
+          "f1_monetary": 0.320411,
+          "accuracy": 0.609501,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.698724,
+              "recall": 0.55284,
+              "f1": 0.61728,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.566304,
+              "recall": 0.684823,
+              "f1": 0.61995,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.216296,
+              "recall": 0.617784,
+              "f1": 0.320411,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              401705,
+              284129,
+              40787
+            ],
+            [
+              166792,
+              372787,
+              4776
+            ],
+            [
+              6415,
+              1365,
+              12575
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.445209,
+            "Closed with non-monetary relief": 0.509769,
+            "Closed with monetary relief": 0.045022
+          },
+          "fit_seconds": 4.384,
+          "predict_seconds": 9.885,
+          "peak_memory_mb": 506.5,
+          "memory_delta_mb": 4.8,
+          "delta_vs_control": 0.022666,
+          "relative_change_vs_control": 0.045647,
+          "notes": "学习曲线：sub-train 分层抽 1%（种子 42，与 1%/10%/50% 逐级嵌套）；编码器在该抽样上重新拟合，词汇表只含样本内观测到的类别",
+          "unseen_rate": {
+            "Product": {
+              "n_unseen_rows": 478,
+              "unseen_rate": 0.00037
+            },
+            "Issue": {
+              "n_unseen_rows": 91701,
+              "unseen_rate": 0.071013
+            },
+            "Company": {
+              "n_unseen_rows": 15350,
+              "unseen_rate": 0.011887
+            },
+            "State": {
+              "n_unseen_rows": 7,
+              "unseen_rate": 5e-06
+            },
+            "Submitted via": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            }
+          },
+          "n_categories": {
+            "Product": 12,
+            "Issue": 154,
+            "Company": 1475,
+            "State": 61,
+            "Submitted via": 6
+          }
+        },
+        {
+          "key": "a3_lightgbm_10",
+          "group": "A3_learning_curve",
+          "model": "lightgbm",
+          "name": "LightGBM",
+          "label": "10% 数据（316,478 行）",
+          "is_control": false,
+          "features": [
+            "Product",
+            "Issue",
+            "Company",
+            "State",
+            "Submitted via"
+          ],
+          "n_features": 5,
+          "n_features_one_hot": 3737,
+          "n_train_rows": 316478,
+          "train_fraction": 0.1,
+          "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+          "config": {
+            "num_leaves": 63,
+            "learning_rate": 0.1,
+            "n_estimators": 94,
+            "objective": "multiclass",
+            "metric": "multi_logloss",
+            "class_weight": "balanced",
+            "categorical_features": [
+              "Product",
+              "Issue",
+              "Company",
+              "State",
+              "Submitted via"
+            ],
+            "deterministic": true,
+            "force_col_wise": true,
+            "num_threads": -1,
+            "seed": 42
+          },
+          "status": "OK",
+          "macro_f1": 0.506916,
+          "f1_explanation": 0.584529,
+          "f1_non_monetary": 0.634286,
+          "f1_monetary": 0.301934,
+          "accuracy": 0.596008,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.710179,
+              "recall": 0.496656,
+              "f1": 0.584529,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.567004,
+              "recall": 0.719685,
+              "f1": 0.634286,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.184282,
+              "recall": 0.835077,
+              "f1": 0.301934,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              360881,
+              298173,
+              67567
+            ],
+            [
+              144917,
+              391764,
+              7674
+            ],
+            [
+              2357,
+              1000,
+              16998
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.393513,
+            "Closed with non-monetary relief": 0.535058,
+            "Closed with monetary relief": 0.071429
+          },
+          "fit_seconds": 7.344,
+          "predict_seconds": 8.833,
+          "peak_memory_mb": 550.3,
+          "memory_delta_mb": 45.6,
+          "delta_vs_control": 0.010369,
+          "relative_change_vs_control": 0.020882,
+          "notes": "学习曲线：sub-train 分层抽 10%（种子 42，与 1%/10%/50% 逐级嵌套）；编码器在该抽样上重新拟合，词汇表只含样本内观测到的类别",
+          "unseen_rate": {
+            "Product": {
+              "n_unseen_rows": 478,
+              "unseen_rate": 0.00037
+            },
+            "Issue": {
+              "n_unseen_rows": 91660,
+              "unseen_rate": 0.070981
+            },
+            "Company": {
+              "n_unseen_rows": 4339,
+              "unseen_rate": 0.00336
+            },
+            "State": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            },
+            "Submitted via": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            }
+          },
+          "n_categories": {
+            "Product": 12,
+            "Issue": 163,
+            "Company": 3492,
+            "State": 64,
+            "Submitted via": 6
+          }
+        },
+        {
+          "key": "a3_lightgbm_50",
+          "group": "A3_learning_curve",
+          "model": "lightgbm",
+          "name": "LightGBM",
+          "label": "50% 数据（1,582,390 行）",
+          "is_control": false,
+          "features": [
+            "Product",
+            "Issue",
+            "Company",
+            "State",
+            "Submitted via"
+          ],
+          "n_features": 5,
+          "n_features_one_hot": 5643,
+          "n_train_rows": 1582390,
+          "train_fraction": 0.5,
+          "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+          "config": {
+            "num_leaves": 63,
+            "learning_rate": 0.1,
+            "n_estimators": 94,
+            "objective": "multiclass",
+            "metric": "multi_logloss",
+            "class_weight": "balanced",
+            "categorical_features": [
+              "Product",
+              "Issue",
+              "Company",
+              "State",
+              "Submitted via"
+            ],
+            "deterministic": true,
+            "force_col_wise": true,
+            "num_threads": -1,
+            "seed": 42
+          },
+          "status": "OK",
+          "macro_f1": 0.497425,
+          "f1_explanation": 0.57097,
+          "f1_non_monetary": 0.633454,
+          "f1_monetary": 0.28785,
+          "accuracy": 0.587275,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.706076,
+              "recall": 0.479264,
+              "f1": 0.57097,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.565186,
+              "recall": 0.72048,
+              "f1": 0.633454,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.172041,
+              "recall": 0.880668,
+              "f1": 0.28785,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              348243,
+              300865,
+              77513
+            ],
+            [
+              143401,
+              392197,
+              8757
+            ],
+            [
+              1565,
+              864,
+              17926
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.381938,
+            "Closed with non-monetary relief": 0.537373,
+            "Closed with monetary relief": 0.080689
+          },
+          "fit_seconds": 18.288,
+          "predict_seconds": 10.499,
+          "peak_memory_mb": 727.9,
+          "memory_delta_mb": 193.0,
+          "delta_vs_control": 0.000878,
+          "relative_change_vs_control": 0.001768,
+          "notes": "学习曲线：sub-train 分层抽 50%（种子 42，与 1%/10%/50% 逐级嵌套）；编码器在该抽样上重新拟合，词汇表只含样本内观测到的类别",
+          "unseen_rate": {
+            "Product": {
+              "n_unseen_rows": 478,
+              "unseen_rate": 0.00037
+            },
+            "Issue": {
+              "n_unseen_rows": 91659,
+              "unseen_rate": 0.07098
+            },
+            "Company": {
+              "n_unseen_rows": 1766,
+              "unseen_rate": 0.001368
+            },
+            "State": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            },
+            "Submitted via": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            }
+          },
+          "n_categories": {
+            "Product": 13,
+            "Issue": 164,
+            "Company": 5396,
+            "State": 64,
+            "Submitted via": 6
+          }
+        },
+        {
+          "key": "a3_lightgbm_100",
+          "group": "A3_learning_curve",
+          "model": "lightgbm",
+          "name": "LightGBM",
+          "label": "100%（= 对照点）",
+          "is_control": true,
+          "features": [
+            "Product",
+            "Issue",
+            "Company",
+            "State",
+            "Submitted via"
+          ],
+          "n_features": 5,
+          "n_features_one_hot": 6568,
+          "n_train_rows": 3164780,
+          "train_fraction": 1.0,
+          "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+          "config": {
+            "num_leaves": 63,
+            "learning_rate": 0.1,
+            "n_estimators": 94,
+            "objective": "multiclass",
+            "metric": "multi_logloss",
+            "class_weight": "balanced",
+            "categorical_features": [
+              "Product",
+              "Issue",
+              "Company",
+              "State",
+              "Submitted via"
+            ],
+            "deterministic": true,
+            "force_col_wise": true,
+            "num_threads": -1,
+            "seed": 42
+          },
+          "status": "OK",
+          "macro_f1": 0.496547,
+          "f1_explanation": 0.569275,
+          "f1_non_monetary": 0.633589,
+          "f1_monetary": 0.286776,
+          "accuracy": 0.586345,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.705447,
+              "recall": 0.477168,
+              "f1": 0.569275,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.565182,
+              "recall": 0.720835,
+              "f1": 0.633589,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.171035,
+              "recall": 0.887055,
+              "f1": 0.286776,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              346720,
+              301018,
+              78883
+            ],
+            [
+              143335,
+              392390,
+              8630
+            ],
+            [
+              1435,
+              864,
+              18056
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.380607,
+            "Closed with non-monetary relief": 0.537641,
+            "Closed with monetary relief": 0.081752
+          },
+          "fit_seconds": 35.099,
+          "predict_seconds": 11.79,
+          "peak_memory_mb": 876.5,
+          "memory_delta_mb": 382.0,
+          "delta_vs_control": 0.0,
+          "relative_change_vs_control": 0.0,
+          "notes": "T3.2 选定配置在 validation 上的复现；100% 点与 [2/7] 的对照点完全同一次运行，不重复训练",
+          "unseen_rate": {
+            "Product": {
+              "n_unseen_rows": 478,
+              "unseen_rate": 0.00037
+            },
+            "Issue": {
+              "n_unseen_rows": 91659,
+              "unseen_rate": 0.07098
+            },
+            "Company": {
+              "n_unseen_rows": 1499,
+              "unseen_rate": 0.001161
+            },
+            "State": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            },
+            "Submitted via": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            }
+          },
+          "n_categories": {
+            "Product": 14,
+            "Issue": 166,
+            "Company": 6318,
+            "State": 64,
+            "Submitted via": 6
+          }
+        }
+      ]
+    },
+    "A4_hyperparameter": {
+      "description": "A4 树容量补充：LightGBM num_leaves=127（其余同最终配置）",
+      "runs": [
+        {
+          "key": "a4_lightgbm_63",
+          "group": "A4_hyperparameter",
+          "model": "lightgbm",
+          "name": "LightGBM",
+          "label": "63 叶（对照）",
+          "is_control": true,
+          "features": [
+            "Product",
+            "Issue",
+            "Company",
+            "State",
+            "Submitted via"
+          ],
+          "n_features": 5,
+          "n_features_one_hot": 6568,
+          "n_train_rows": 3164780,
+          "train_fraction": 1.0,
+          "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+          "config": {
+            "num_leaves": 63,
+            "learning_rate": 0.1,
+            "n_estimators": 94,
+            "objective": "multiclass",
+            "metric": "multi_logloss",
+            "class_weight": "balanced",
+            "categorical_features": [
+              "Product",
+              "Issue",
+              "Company",
+              "State",
+              "Submitted via"
+            ],
+            "deterministic": true,
+            "force_col_wise": true,
+            "num_threads": -1,
+            "seed": 42
+          },
+          "status": "OK",
+          "macro_f1": 0.496547,
+          "f1_explanation": 0.569275,
+          "f1_non_monetary": 0.633589,
+          "f1_monetary": 0.286776,
+          "accuracy": 0.586345,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.705447,
+              "recall": 0.477168,
+              "f1": 0.569275,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.565182,
+              "recall": 0.720835,
+              "f1": 0.633589,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.171035,
+              "recall": 0.887055,
+              "f1": 0.286776,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              346720,
+              301018,
+              78883
+            ],
+            [
+              143335,
+              392390,
+              8630
+            ],
+            [
+              1435,
+              864,
+              18056
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.380607,
+            "Closed with non-monetary relief": 0.537641,
+            "Closed with monetary relief": 0.081752
+          },
+          "fit_seconds": 35.099,
+          "predict_seconds": 11.79,
+          "peak_memory_mb": 876.5,
+          "memory_delta_mb": 382.0,
+          "delta_vs_control": 0.0,
+          "relative_change_vs_control": 0.0,
+          "notes": "T3.2 选定配置在 validation 上的复现；A4 的对照行即本表基准",
+          "unseen_rate": {
+            "Product": {
+              "n_unseen_rows": 478,
+              "unseen_rate": 0.00037
+            },
+            "Issue": {
+              "n_unseen_rows": 91659,
+              "unseen_rate": 0.07098
+            },
+            "Company": {
+              "n_unseen_rows": 1499,
+              "unseen_rate": 0.001161
+            },
+            "State": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            },
+            "Submitted via": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            }
+          },
+          "n_categories": {
+            "Product": 14,
+            "Issue": 166,
+            "Company": 6318,
+            "State": 64,
+            "Submitted via": 6
+          }
+        },
+        {
+          "key": "a4_lightgbm_127",
+          "group": "A4_hyperparameter",
+          "model": "lightgbm",
+          "name": "LightGBM",
+          "label": "127 叶",
+          "is_control": false,
+          "features": [
+            "Product",
+            "Issue",
+            "Company",
+            "State",
+            "Submitted via"
+          ],
+          "n_features": 5,
+          "n_features_one_hot": 6568,
+          "n_train_rows": 3164780,
+          "train_fraction": 1.0,
+          "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+          "config": {
+            "num_leaves": 127,
+            "learning_rate": 0.1,
+            "n_estimators": 94,
+            "objective": "multiclass",
+            "metric": "multi_logloss",
+            "class_weight": "balanced",
+            "categorical_features": [
+              "Product",
+              "Issue",
+              "Company",
+              "State",
+              "Submitted via"
+            ],
+            "deterministic": true,
+            "force_col_wise": true,
+            "num_threads": -1,
+            "seed": 42
+          },
+          "status": "OK",
+          "macro_f1": 0.498803,
+          "f1_explanation": 0.572463,
+          "f1_non_monetary": 0.633663,
+          "f1_monetary": 0.290285,
+          "accuracy": 0.588336,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.706513,
+              "recall": 0.481168,
+              "f1": 0.572463,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.565487,
+              "recall": 0.720532,
+              "f1": 0.633663,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.173864,
+              "recall": 0.878605,
+              "f1": 0.290285,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              349627,
+              300513,
+              76481
+            ],
+            [
+              143633,
+              392225,
+              8497
+            ],
+            [
+              1603,
+              868,
+              17884
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.383219,
+            "Closed with non-monetary relief": 0.537125,
+            "Closed with monetary relief": 0.079656
+          },
+          "fit_seconds": 42.318,
+          "predict_seconds": 16.702,
+          "peak_memory_mb": 898.2,
+          "memory_delta_mb": 393.5,
+          "delta_vs_control": 0.002256,
+          "relative_change_vs_control": 0.004543,
+          "notes": "树容量补充：num_leaves 63 → 127，轮数仍固定 94（不跟着重跑早停），因此差值只反映「单棵树能切多细」这一项",
+          "unseen_rate": {
+            "Product": {
+              "n_unseen_rows": 478,
+              "unseen_rate": 0.00037
+            },
+            "Issue": {
+              "n_unseen_rows": 91659,
+              "unseen_rate": 0.07098
+            },
+            "Company": {
+              "n_unseen_rows": 1499,
+              "unseen_rate": 0.001161
+            },
+            "State": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            },
+            "Submitted via": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            }
+          },
+          "n_categories": {
+            "Product": 14,
+            "Issue": 166,
+            "Company": 6318,
+            "State": 64,
+            "Submitted via": 6
+          }
+        }
+      ],
+      "status": "OK"
+    }
+  },
+  "seed_sensitivity": {
+    "seeds": [
+      0,
+      1,
+      42
+    ],
+    "runs": [
+      {
+        "key": "seed_0",
+        "group": "seed_sensitivity",
+        "model": "lightgbm",
+        "name": "LightGBM",
+        "label": "seed=0",
+        "is_control": false,
+        "features": [
+          "Product",
+          "Issue",
+          "Company",
+          "State",
+          "Submitted via"
+        ],
+        "n_features": 5,
+        "n_features_one_hot": 6568,
+        "n_train_rows": 3164780,
+        "train_fraction": 1.0,
+        "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+        "config": {
+          "num_leaves": 63,
+          "learning_rate": 0.1,
+          "n_estimators": 94,
+          "objective": "multiclass",
+          "metric": "multi_logloss",
+          "class_weight": "balanced",
+          "categorical_features": [
+            "Product",
+            "Issue",
+            "Company",
+            "State",
+            "Submitted via"
+          ],
+          "deterministic": true,
+          "force_col_wise": true,
+          "num_threads": -1,
+          "seed": 0
+        },
+        "status": "OK",
+        "macro_f1": 0.49648,
+        "f1_explanation": 0.569338,
+        "f1_non_monetary": 0.633807,
+        "f1_monetary": 0.286296,
+        "accuracy": 0.586429,
+        "per_class": {
+          "Closed with explanation": {
+            "precision": 0.705555,
+            "recall": 0.477206,
+            "f1": 0.569338,
+            "support": 726621
+          },
+          "Closed with non-monetary relief": {
+            "precision": 0.56544,
+            "recall": 0.720982,
+            "f1": 0.633807,
+            "support": 544355
+          },
+          "Closed with monetary relief": {
+            "precision": 0.170694,
+            "recall": 0.887055,
+            "f1": 0.286296,
+            "support": 20355
+          }
+        },
+        "confusion_matrix": [
+          [
+            346748,
+            300768,
+            79105
+          ],
+          [
+            143266,
+            392470,
+            8619
+          ],
+          [
+            1440,
+            859,
+            18056
+          ]
+        ],
+        "predicted_share": {
+          "Closed with explanation": 0.380579,
+          "Closed with non-monetary relief": 0.537505,
+          "Closed with monetary relief": 0.081915
+        },
+        "fit_seconds": 34.394,
+        "predict_seconds": 11.686,
+        "peak_memory_mb": 877.8,
+        "memory_delta_mb": 381.5,
+        "delta_vs_control": -6.7e-05,
+        "relative_change_vs_control": -0.000135,
+        "notes": "种子敏感性：仅 random_state 变化，其余配置逐项相同（测试钉住「三次配置除种子外完全一致」）",
+        "unseen_rate": {
+          "Product": {
+            "n_unseen_rows": 478,
+            "unseen_rate": 0.00037
+          },
+          "Issue": {
+            "n_unseen_rows": 91659,
+            "unseen_rate": 0.07098
+          },
+          "Company": {
+            "n_unseen_rows": 1499,
+            "unseen_rate": 0.001161
+          },
+          "State": {
+            "n_unseen_rows": 0,
+            "unseen_rate": 0.0
+          },
+          "Submitted via": {
+            "n_unseen_rows": 0,
+            "unseen_rate": 0.0
+          }
+        },
+        "n_categories": {
+          "Product": 14,
+          "Issue": 166,
+          "Company": 6318,
+          "State": 64,
+          "Submitted via": 6
+        }
+      },
+      {
+        "key": "seed_1",
+        "group": "seed_sensitivity",
+        "model": "lightgbm",
+        "name": "LightGBM",
+        "label": "seed=1",
+        "is_control": false,
+        "features": [
+          "Product",
+          "Issue",
+          "Company",
+          "State",
+          "Submitted via"
+        ],
+        "n_features": 5,
+        "n_features_one_hot": 6568,
+        "n_train_rows": 3164780,
+        "train_fraction": 1.0,
+        "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+        "config": {
+          "num_leaves": 63,
+          "learning_rate": 0.1,
+          "n_estimators": 94,
+          "objective": "multiclass",
+          "metric": "multi_logloss",
+          "class_weight": "balanced",
+          "categorical_features": [
+            "Product",
+            "Issue",
+            "Company",
+            "State",
+            "Submitted via"
+          ],
+          "deterministic": true,
+          "force_col_wise": true,
+          "num_threads": -1,
+          "seed": 1
+        },
+        "status": "OK",
+        "macro_f1": 0.495726,
+        "f1_explanation": 0.568982,
+        "f1_non_monetary": 0.633835,
+        "f1_monetary": 0.28436,
+        "accuracy": 0.586042,
+        "per_class": {
+          "Closed with explanation": {
+            "precision": 0.705371,
+            "recall": 0.476791,
+            "f1": 0.568982,
+            "support": 726621
+          },
+          "Closed with non-monetary relief": {
+            "precision": 0.565743,
+            "recall": 0.720561,
+            "f1": 0.633835,
+            "support": 544355
+          },
+          "Closed with monetary relief": {
+            "precision": 0.169264,
+            "recall": 0.888578,
+            "f1": 0.28436,
+            "support": 20355
+          }
+        },
+        "confusion_matrix": [
+          [
+            346446,
+            300232,
+            79943
+          ],
+          [
+            143287,
+            392241,
+            8827
+          ],
+          [
+            1421,
+            847,
+            18087
+          ]
+        ],
+        "predicted_share": {
+          "Closed with explanation": 0.380347,
+          "Closed with non-monetary relief": 0.536903,
+          "Closed with monetary relief": 0.08275
+        },
+        "fit_seconds": 34.225,
+        "predict_seconds": 11.369,
+        "peak_memory_mb": 877.8,
+        "memory_delta_mb": 380.6,
+        "delta_vs_control": -0.000821,
+        "relative_change_vs_control": -0.001653,
+        "notes": "种子敏感性：仅 random_state 变化，其余配置逐项相同（测试钉住「三次配置除种子外完全一致」）",
+        "unseen_rate": {
+          "Product": {
+            "n_unseen_rows": 478,
+            "unseen_rate": 0.00037
+          },
+          "Issue": {
+            "n_unseen_rows": 91659,
+            "unseen_rate": 0.07098
+          },
+          "Company": {
+            "n_unseen_rows": 1499,
+            "unseen_rate": 0.001161
+          },
+          "State": {
+            "n_unseen_rows": 0,
+            "unseen_rate": 0.0
+          },
+          "Submitted via": {
+            "n_unseen_rows": 0,
+            "unseen_rate": 0.0
+          }
+        },
+        "n_categories": {
+          "Product": 14,
+          "Issue": 166,
+          "Company": 6318,
+          "State": 64,
+          "Submitted via": 6
+        }
+      },
+      {
+        "key": "seed_42",
+        "group": "seed_sensitivity",
+        "model": "lightgbm",
+        "name": "LightGBM",
+        "label": "seed=42（= 对照点）",
+        "is_control": true,
+        "features": [
+          "Product",
+          "Issue",
+          "Company",
+          "State",
+          "Submitted via"
+        ],
+        "n_features": 5,
+        "n_features_one_hot": 6568,
+        "n_train_rows": 3164780,
+        "train_fraction": 1.0,
+        "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+        "config": {
+          "num_leaves": 63,
+          "learning_rate": 0.1,
+          "n_estimators": 94,
+          "objective": "multiclass",
+          "metric": "multi_logloss",
+          "class_weight": "balanced",
+          "categorical_features": [
+            "Product",
+            "Issue",
+            "Company",
+            "State",
+            "Submitted via"
+          ],
+          "deterministic": true,
+          "force_col_wise": true,
+          "num_threads": -1,
+          "seed": 42
+        },
+        "status": "OK",
+        "macro_f1": 0.496547,
+        "f1_explanation": 0.569275,
+        "f1_non_monetary": 0.633589,
+        "f1_monetary": 0.286776,
+        "accuracy": 0.586345,
+        "per_class": {
+          "Closed with explanation": {
+            "precision": 0.705447,
+            "recall": 0.477168,
+            "f1": 0.569275,
+            "support": 726621
+          },
+          "Closed with non-monetary relief": {
+            "precision": 0.565182,
+            "recall": 0.720835,
+            "f1": 0.633589,
+            "support": 544355
+          },
+          "Closed with monetary relief": {
+            "precision": 0.171035,
+            "recall": 0.887055,
+            "f1": 0.286776,
+            "support": 20355
+          }
+        },
+        "confusion_matrix": [
+          [
+            346720,
+            301018,
+            78883
+          ],
+          [
+            143335,
+            392390,
+            8630
+          ],
+          [
+            1435,
+            864,
+            18056
+          ]
+        ],
+        "predicted_share": {
+          "Closed with explanation": 0.380607,
+          "Closed with non-monetary relief": 0.537641,
+          "Closed with monetary relief": 0.081752
+        },
+        "fit_seconds": 35.099,
+        "predict_seconds": 11.79,
+        "peak_memory_mb": 876.5,
+        "memory_delta_mb": 382.0,
+        "delta_vs_control": 0.0,
+        "relative_change_vs_control": 0.0,
+        "notes": "T3.2 选定配置在 validation 上的复现；seed=42 与对照点同一次运行",
+        "unseen_rate": {
+          "Product": {
+            "n_unseen_rows": 478,
+            "unseen_rate": 0.00037
+          },
+          "Issue": {
+            "n_unseen_rows": 91659,
+            "unseen_rate": 0.07098
+          },
+          "Company": {
+            "n_unseen_rows": 1499,
+            "unseen_rate": 0.001161
+          },
+          "State": {
+            "n_unseen_rows": 0,
+            "unseen_rate": 0.0
+          },
+          "Submitted via": {
+            "n_unseen_rows": 0,
+            "unseen_rate": 0.0
+          }
+        },
+        "n_categories": {
+          "Product": 14,
+          "Issue": 166,
+          "Company": 6318,
+          "State": 64,
+          "Submitted via": 6
+        }
+      }
+    ],
+    "summary": {
+      "n_runs": 3,
+      "mean": 0.496251,
+      "std": 0.000372,
+      "min": 0.495726,
+      "max": 0.496547,
+      "range": 0.000821,
+      "std_ddof": 0
+    },
+    "deterministic_models": {
+      "logistic_regression": "lbfgs 解凸优化，给定数据/超参/初始点唯一；random_state 只用于打乱，全批量求解下不影响结果",
+      "naive_bayes": "闭式解析解（类先验 + 类内特征频次），无随机数"
+    },
+    "status": "OK"
+  },
+  "random_forest": {
+    "config": {
+      "n_estimators": 50,
+      "max_depth": 20,
+      "class_weight": "balanced",
+      "n_jobs": -1,
+      "random_state": 42,
+      "max_features": "sqrt",
+      "criterion": "gini"
+    },
+    "run": {
+      "key": "rf",
+      "group": "RF",
+      "model": "random_forest",
+      "name": "受限随机森林",
+      "label": "受限 RF @50%",
+      "is_control": false,
+      "features": [
+        "Product",
+        "Issue",
+        "Company",
+        "State",
+        "Submitted via"
+      ],
+      "n_features": 5,
+      "n_features_one_hot": 5643,
+      "n_train_rows": 1582390,
+      "train_fraction": 0.5,
+      "vocabulary": "训练帧实际观测到的类别（observed_categories）",
+      "config": {
+        "n_estimators": 50,
+        "max_depth": 20,
+        "class_weight": "balanced",
+        "n_jobs": -1,
+        "random_state": 42,
+        "max_features": "sqrt",
+        "criterion": "gini"
+      },
+      "status": "OK",
+      "macro_f1": 0.457987,
+      "f1_explanation": 0.516813,
+      "f1_non_monetary": 0.616371,
+      "f1_monetary": 0.240776,
+      "accuracy": 0.548751,
+      "per_class": {
+        "Closed with explanation": {
+          "precision": 0.678388,
+          "recall": 0.417399,
+          "f1": 0.516813,
+          "support": 726621
+        },
+        "Closed with non-monetary relief": {
+          "precision": 0.544222,
+          "recall": 0.710575,
+          "f1": 0.616371,
+          "support": 544355
+        },
+        "Closed with monetary relief": {
+          "precision": 0.138743,
+          "recall": 0.909998,
+          "f1": 0.240776,
+          "support": 20355
+        }
+      },
+      "confusion_matrix": [
+        [
+          303291,
+          323232,
+          100098
+        ],
+        [
+          142665,
+          386805,
+          14885
+        ],
+        [
+          1120,
+          712,
+          18523
+        ]
+      ],
+      "predicted_share": {
+        "Closed with explanation": 0.346213,
+        "Closed with non-monetary relief": 0.5504,
+        "Closed with monetary relief": 0.103386
+      },
+      "fit_seconds": 38.757,
+      "predict_seconds": 4.392,
+      "peak_memory_mb": 2165.3,
+      "memory_delta_mb": 1689.1,
+      "delta_vs_control": -0.03856,
+      "relative_change_vs_control": -0.077656,
+      "notes": "受限 RF 在 50% 嵌套样本（与 A3 的 50% 点同一批行）上运行，原因见 scale_decision：全量外推内存约 3.6 GB，会顶破 4 GB 预算",
+      "tree_stats": {
+        "node_count_mean": 2349.3,
+        "node_count_max": 3219,
+        "leaf_count_mean": 1175.2,
+        "max_depth_observed": 20,
+        "node_count_total": 117466
+      }
+    },
+    "comparison": {
+      "rows": [
+        {
+          "key": "rf",
+          "name": "受限随机森林",
+          "label": "受限 RF @50%",
+          "n_train_rows": 1582390,
+          "macro_f1": 0.457987,
+          "fit_seconds": 38.757,
+          "predict_seconds": 4.392,
+          "peak_memory_mb": 2165.3,
+          "memory_delta_mb": 1689.1
+        },
+        {
+          "key": "a3_lightgbm_50",
+          "name": "LightGBM",
+          "label": "50% 数据（同规模对照）",
+          "n_train_rows": 1582390,
+          "macro_f1": 0.497425,
+          "fit_seconds": 18.288,
+          "predict_seconds": 10.499,
+          "peak_memory_mb": 727.9,
+          "memory_delta_mb": 193.0
+        },
+        {
+          "key": "control_lgbm",
+          "name": "LightGBM",
+          "label": "100%（全量参考）",
+          "n_train_rows": 3164780,
+          "macro_f1": 0.496547,
+          "fit_seconds": 35.099,
+          "predict_seconds": 11.79,
+          "peak_memory_mb": 876.5,
+          "memory_delta_mb": 382.0
+        }
+      ],
+      "matched_scale": 1582390,
+      "f1_gap_vs_lgbm_matched": 0.039438,
+      "rf_over_lgbm_time_ratio": 2.119,
+      "rf_over_lgbm_memory_ratio": 8.752,
+      "text": "同在 1,582,390 行上：受限 RF（50 棵 / 深度 20 / balanced）macro F1 0.4580，LightGBM 0.4974，差（LightGBM − RF）+0.0394；训练耗时 38.8s vs 18.3s（RF 是 LightGBM 的 2.1 倍），峰值内存增量 1,689 MB vs 193 MB（8.8 倍）。100% 全量的 LightGBM 为 0.4965。结论：非线性家族内部，装袋（RF）在同一批行上分数更低、训练更慢、内存更贵，三个维度同时劣于提升（LightGBM）——T3.1 把 RF 排除出正式名单的判断在成本维度上同样成立。"
+    },
+    "scale_decision": {
+      "measured_fraction": 0.5,
+      "measured_rows": 1582390,
+      "measured_memory_delta_mb": 1689.1,
+      "measured_fit_seconds": 38.757,
+      "projected_full_delta_mb": 3614.3,
+      "projected_full_fit_seconds": 85.1,
+      "budget_mb": 4096.0,
+      "projection_method": "按训练行数线性外推；标定点为同一机器、同一 RF 配置下实测的 20 万 / 100 万 / 158 万行（增量 215 / 1073 / 1806 MB）",
+      "calibration_points": [
+        {
+          "rows": 200000,
+          "memory_delta_mb": 215.0,
+          "fit_seconds": 2.1
+        },
+        {
+          "rows": 1000000,
+          "memory_delta_mb": 1073.0,
+          "fit_seconds": 17.5
+        },
+        {
+          "rows": 1581390,
+          "memory_delta_mb": 1806.0,
+          "fit_seconds": 42.5
+        }
+      ],
+      "decision": "全量 3,164,780 行的内存增量外推 3,614 MB，叠加训练/验证数据与编码器后会顶破 4 GB 预算；因此 RF 改在 50% 嵌套样本（1,582,390 行）上运行，并与同一批行的 LightGBM 对照",
+      "note": "标定点是本机预实验的实测值（同一进程内、one-hot 输入、同一 RF 配置），不是本次运行的产物，因此单列；本次运行的真实数字在 random_forest.run 里"
+    }
+  },
+  "decision_log_suggestion": {
+    "id": 25,
+    "title": "消融与敏感性：每个设计选择各值多少分",
+    "status": "suggested",
+    "text": "选 A（四组消融 + 种子敏感性 + 受限 RF 全部在 validation 2023 上完成，test.parquet 全程未读）。对照点（T3.2 选定配置）复现：LR 0.4968、LightGBM 0.4965、NB 0.5354，与 T3.2 记录的最大偏差 +0.000266（容差 0.001），PASS。A1 特征消融：逻辑回归 去 Company -0.1096、去 State+Via +0.0001；LightGBM 去 Company -0.1414、去 State+Via -0.0003；MultinomialNB 去 Company -0.1957、去 State+Via -0.0002。Company 的单项贡献远大于其余特征之和——去掉 State+Via 几乎不动分，去掉 Company 三个模型全崩（NB 最惨）。其中 NB 去 Company 后完全不预测 non-monetary 类（该类 F1 归零、预测占比 0%）：它的非金钱救济判别几乎全靠 Company 一个维度，-0.1957 里有相当一部分是「退化」而不只是「变弱」。但 validation 上多数公司已见，这块分数含「记住公司」成分，与 T3.3「跨公司时查表掉 33.8%」是同一现象的两面，不能直接相加当「可迁移信息」。A2 权重消融：balanced 不是「免费的分」——逻辑回归 macro F1 0.4968→0.3413（-0.1555），多数类 precision 0.7056→0.5900、recall 0.4764→0.9810；LightGBM macro F1 0.4965→0.3589（-0.1377），多数类 precision 0.7054→0.6027、recall 0.4772→0.9748。方向要说清：balanced 的作用是「多预测少数类」，关掉它之后模型倒向多数类——多数类 recall 0.4764→0.9810、precision 0.7056→0.5900（LR；LightGBM 同向），少数类 F1 随之崩塌；macro F1 三类等权，对少数类崩塌极其敏感，掉分因此远大于 accuracy 的变化。这条与常见预期相反：balanced 的代价落在多数类的 recall，而不是多数类的 precision——本数据上 balanced 反而把多数类precision 抬高了（不再把多数类当垃圾桶）。A3 学习曲线：逻辑回归 1%/10%/50%/100% = 0.5007/0.4979/0.4972/0.4968，50%→100% 仅 -0.0004；LightGBM 1%/10%/50%/100% = 0.5192/0.5069/0.4974/0.4965，50%→100% 仅 -0.0009。两条曲线从 1% 到 100% 都基本走平、甚至略有下降，说明在百万行量级上继续加数据买不到分，当前瓶颈不在数据量；1% 的数据就能达到全量水平，小样本快速迭代在这份数据上是可行的。（sub-train 的 explanation 占比 79.5%，validation 仅 56.3%：2023 年救济类占比显著更高）这条口径必须一起写进报告：曲线衡量的是「拟合 2023 的能力」，而 2023 与训练年份的类别分布不同，多加数据等于更多拟合旧制度，所以小幅负斜率更可能是时间漂移的表现，不能读成「数据越多越差」。A4 树容量：63 叶 0.4965 → 127 叶 0.4988（+0.0023），容量仍有剩余，但收益小于权重与特征带来的差异，不值得为此加成本。种子敏感性：LightGBM random_state∈{0,1,42} 的 macro F1 = 0.4963±0.0004（极差 0.0008）。三次极差 0.0008，来自 LightGBM 的直方图分箱抽样（bin_construct_sample_cnt 默认 20 万行，抽样由 seed 决定）——分箱边界微变导致树结构微调，与 bagging / 特征子采样无关；波动量级比消融主效应小两个数量级，不改变任何结论。LR（lbfgs 凸解）与 NB（闭式解）无随机性，按要求只单次运行。受限随机森林：同在 1,582,390 行上：受限 RF（50 棵 / 深度 20 / balanced）macro F1 0.4580，LightGBM 0.4974，差（LightGBM − RF）+0.0394；训练耗时 38.8s vs 18.3s（RF 是 LightGBM 的 2.1 倍），峰值内存增量 1,689 MB vs 193 MB（8.8 倍）。100% 全量的 LightGBM 为 0.4965。结论：非线性家族内部，装袋（RF）在同一批行上分数更低、训练更慢、内存更贵，三个维度同时劣于提升（LightGBM）——T3.1 把 RF 排除出正式名单的判断在成本维度上同样成立。（口径偏离：RF 在 50% 嵌套样本上运行，原因是全量外推内存约 3,614 MB，会顶破 4 GB 预算；对照的 LightGBM 取同一批行，同口径可比。）",
+    "evidence": {
+      "json": "data/ablation_results.json",
+      "figure": "fig9_learning_curve.png",
+      "script": "src/model_ablation.py",
+      "test_used": false,
+      "evaluation_split": "validation 2023 全年（1,291,331 行）"
+    }
+  }
+}

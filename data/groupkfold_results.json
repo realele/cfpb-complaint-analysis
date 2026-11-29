@@ -1,0 +1,1374 @@
+{
+  "meta": {
+    "generated_at": "2026-11-29T17:40:29+08:00",
+    "script": "src/model_groupkfold.py",
+    "task": "T3.3 GroupKFold by Company 对照：拆分公司记忆与真泛化",
+    "train_path": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\data\\train.parquet",
+    "test_path": null,
+    "test_used": false,
+    "test_read_count": 0,
+    "n_splits": 3,
+    "group_key": "Company",
+    "n_train_rows": 4456111,
+    "n_companies": 6767,
+    "n_val_rows_total": 4456111,
+    "seed": 42,
+    "protocol": {
+      "splitter": "sklearn.model_selection.GroupKFold",
+      "deterministic": "GroupKFold 按组大小降序做贪心分配，内部无随机数，因此不涉及随机种子；同输入必同输出（比固定种子更强）",
+      "seed_usage": "seed 仅用于逻辑回归 random_state 与 LightGBM 的 seed/deterministic，与折的划分无关",
+      "config_source": "沿用 T3.2 最终配置，折内不重新调参（配置一致性由运行时核对）",
+      "why_no_retune": "折内再调参会让轮数/超参来自折内验证集，与时间划分那组（来自 2023 validation 的 early stopping）来源不一致，差值会混入「配置不同」这一变量",
+      "config_check": {
+        "checked": true,
+        "checked_models": [
+          "lightgbm",
+          "logistic_regression",
+          "naive_bayes"
+        ],
+        "mismatches": []
+      },
+      "fallback_chain": [
+        "P×I×C",
+        "P×I",
+        "global_majority"
+      ],
+      "assertions": {
+        "company_zero_overlap": "逐折硬断言 set(train)∩set(val)=∅，失败抛错",
+        "pic_hit_must_be_zero": "验证折公司全未见 → P×I×C 命中行数必须为 0",
+        "fold_partition": "验证折并集=全集、两两交集为空",
+        "encoder_no_val_company": "编码器的 Company 类别表不得含验证折公司",
+        "lightgbm_company_unseen_rate": "必须为 1.0"
+      },
+      "evaluation": {
+        "metric": "macro F1（+ 三类 F1、混淆矩阵、accuracy）",
+        "bootstrap": "每折不报 CI：行级 bootstrap 忽略公司聚类会把 CI 压窄到虚假精度；折间 mean±std(ddof=1) 与 3 折区间是本任务的离散度度量",
+        "predict_chunk_rows": 1000000
+      },
+      "test_discipline": "test.parquet 全程不读；GroupKFold 是 train 内部对照"
+    },
+    "features": [
+      "Product",
+      "Issue",
+      "Company",
+      "State",
+      "Submitted via"
+    ],
+    "target": "Company response to consumer",
+    "target_classes": [
+      "Closed with explanation",
+      "Closed with non-monetary relief",
+      "Closed with monetary relief"
+    ],
+    "environment": {
+      "python": "3.13.9",
+      "pandas": "2.3.3",
+      "numpy": "2.3.5",
+      "sklearn": "1.7.2",
+      "lightgbm": "4.7.0",
+      "psutil": "7.0.0"
+    },
+    "peak_rss_mb": 1574.3,
+    "memory_budget_gb": 4.0,
+    "elapsed_seconds": 431.0
+  },
+  "folds": [
+    {
+      "fold": 1,
+      "n_train_rows": 2970740,
+      "n_val_rows": 1485371,
+      "n_train_companies": 4511,
+      "n_val_companies": 2256,
+      "company_overlap": {
+        "n_train_companies": 4511,
+        "n_val_companies": 2256,
+        "n_overlap": 0,
+        "check": "PASS"
+      },
+      "train_class_distribution": {
+        "Closed with explanation": {
+          "n": 2010997,
+          "share": 0.676935
+        },
+        "Closed with non-monetary relief": {
+          "n": 851222,
+          "share": 0.286535
+        },
+        "Closed with monetary relief": {
+          "n": 108521,
+          "share": 0.03653
+        }
+      },
+      "val_class_distribution": {
+        "Closed with explanation": {
+          "n": 1230590,
+          "share": 0.828473
+        },
+        "Closed with non-monetary relief": {
+          "n": 216653,
+          "share": 0.145858
+        },
+        "Closed with monetary relief": {
+          "n": 38128,
+          "share": 0.025669
+        }
+      },
+      "pi_coverage": {
+        "n_unique_val_pi_combos": 272,
+        "n_pi_hit_combos": 265,
+        "combo_hit_rate": 0.974265,
+        "row_covered_rows": 1485364,
+        "row_covered_share": 0.999995,
+        "note": "组合命中率与行覆盖率分开看：少数高频 P×I 组合能覆盖大量行。公司未见（必然）与 P×I 未见（level3）在此区分"
+      },
+      "models": {
+        "lookup_pic": {
+          "key": "lookup_pic",
+          "name": "P×I×C 查表",
+          "family": "查表",
+          "status": "OK",
+          "macro_f1": 0.376868,
+          "f1_explanation": 0.838919,
+          "f1_non_monetary": 0.245247,
+          "f1_monetary": 0.046438,
+          "accuracy": 0.733463,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.840557,
+              "recall": 0.837287,
+              "f1": 0.838919,
+              "support": 1230590
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.225669,
+              "recall": 0.268545,
+              "f1": 0.245247,
+              "support": 216653
+            },
+            "Closed with monetary relief": {
+              "precision": 0.528237,
+              "recall": 0.024287,
+              "f1": 0.046438,
+              "support": 38128
+            }
+          },
+          "confusion_matrix": [
+            [
+              1030357,
+              199479,
+              754
+            ],
+            [
+              158399,
+              58181,
+              73
+            ],
+            [
+              37046,
+              156,
+              926
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.82525,
+            "Closed with non-monetary relief": 0.17357,
+            "Closed with monetary relief": 0.00118
+          },
+          "fit_seconds": 8.881,
+          "predict_seconds": 0.917,
+          "peak_memory_mb": 797.5,
+          "memory_delta_mb": 371.9,
+          "fit_rows": 2970740,
+          "hyperparameters": {
+            "key_columns": [
+              "Product",
+              "Issue",
+              "Company"
+            ],
+            "fallback_chain": [
+              "P×I×C",
+              "P×I",
+              "global_majority"
+            ],
+            "n_pic_combos": 40979,
+            "n_pi_combos": 281,
+            "global_majority": "Closed with explanation"
+          },
+          "notes": "验证折公司全部未见 → P×I×C 键全未命中（断言 level1=0），只能回退 P×I 与全局多数类；fallback 字段给出各级行占比",
+          "fallback": {
+            "n_total": 1485371,
+            "n_unique_val_pic_combos": 20121,
+            "n_unique_val_pi_combos": 272,
+            "n_pic_combos_train": 40979,
+            "n_pi_combos_train": 281,
+            "n_pic_hit_combos": 0,
+            "n_pi_hit_combos": 265,
+            "level1_pic_rows": 0,
+            "level2_pi_rows": 1485364,
+            "level3_majority_rows": 7,
+            "level1_share": 0.0,
+            "level2_share": 0.999995,
+            "level3_share": 5e-06,
+            "pi_covered_rows": 1485364,
+            "pi_covered_share": 0.999995,
+            "global_majority": "Closed with explanation",
+            "n_unique_val_pi_hit_share": 0.974265
+          }
+        },
+        "logistic_regression": {
+          "key": "logistic_regression",
+          "name": "逻辑回归",
+          "family": "线性",
+          "status": "OK",
+          "macro_f1": 0.402034,
+          "f1_explanation": 0.888982,
+          "f1_non_monetary": 0.0,
+          "f1_monetary": 0.31712,
+          "accuracy": 0.798674,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.837678,
+              "recall": 0.946979,
+              "f1": 0.888982,
+              "support": 1230590
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 216653
+            },
+            "Closed with monetary relief": {
+              "precision": 0.222729,
+              "recall": 0.550357,
+              "f1": 0.31712,
+              "support": 38128
+            }
+          },
+          "confusion_matrix": [
+            [
+              1165343,
+              0,
+              65247
+            ],
+            [
+              208671,
+              0,
+              7982
+            ],
+            [
+              17144,
+              0,
+              20984
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.936573,
+            "Closed with non-monetary relief": 0.0,
+            "Closed with monetary relief": 0.063427
+          },
+          "fit_seconds": 99.702,
+          "predict_seconds": 1.781,
+          "peak_memory_mb": 1574.3,
+          "memory_delta_mb": 1136.3,
+          "fit_rows": 2970740,
+          "hyperparameters": {
+            "C": 0.1,
+            "solver": "lbfgs",
+            "max_iter": 1000,
+            "class_weight": "balanced",
+            "n_iter": 235,
+            "converged": true,
+            "n_features_one_hot": 4774,
+            "nnz": 14853700
+          },
+          "notes": "编码器只在本折训练折拟合；验证折公司全部未见 → handle_unknown='ignore' 使 Company 维度全 0，模型拿不到公司信息",
+          "encoder_leak_check": {
+            "n_known_categories": 4511,
+            "n_leaked": 0,
+            "check": "PASS"
+          }
+        },
+        "naive_bayes": {
+          "key": "naive_bayes",
+          "name": "MultinomialNB",
+          "family": "概率",
+          "status": "OK",
+          "macro_f1": 0.378418,
+          "f1_explanation": 0.504927,
+          "f1_non_monetary": 0.291187,
+          "f1_monetary": 0.33914,
+          "accuracy": 0.417877,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.873392,
+              "recall": 0.355113,
+              "f1": 0.504927,
+              "support": 1230590
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.181043,
+              "recall": 0.743558,
+              "f1": 0.291187,
+              "support": 216653
+            },
+            "Closed with monetary relief": {
+              "precision": 0.237473,
+              "recall": 0.593029,
+              "f1": 0.33914,
+              "support": 38128
+            }
+          },
+          "confusion_matrix": [
+            [
+              436998,
+              727759,
+              65833
+            ],
+            [
+              48788,
+              161094,
+              6771
+            ],
+            [
+              14560,
+              957,
+              22611
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.336849,
+            "Closed with non-monetary relief": 0.599049,
+            "Closed with monetary relief": 0.064102
+          },
+          "fit_seconds": 0.268,
+          "predict_seconds": 2.06,
+          "peak_memory_mb": 1574.3,
+          "memory_delta_mb": 1136.3,
+          "fit_rows": 2970740,
+          "hyperparameters": {
+            "alpha": 0.1,
+            "n_features_one_hot": 4774,
+            "shared_matrix_with": "logistic_regression"
+          },
+          "notes": "与逻辑回归共用同一份本折 one-hot 矩阵（fit 耗时不含矩阵构建，见 encode_seconds）"
+        },
+        "lightgbm": {
+          "key": "lightgbm",
+          "name": "LightGBM",
+          "family": "提升集成",
+          "status": "OK",
+          "macro_f1": 0.367603,
+          "f1_explanation": 0.848732,
+          "f1_non_monetary": 0.0,
+          "f1_monetary": 0.254077,
+          "accuracy": 0.736015,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.835688,
+              "recall": 0.86219,
+              "f1": 0.848732,
+              "support": 1230590
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 216653
+            },
+            "Closed with monetary relief": {
+              "precision": 0.149488,
+              "recall": 0.845914,
+              "f1": 0.254077,
+              "support": 38128
+            }
+          },
+          "confusion_matrix": [
+            [
+              1061002,
+              0,
+              169588
+            ],
+            [
+              202738,
+              0,
+              13915
+            ],
+            [
+              5875,
+              0,
+              32253
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.854746,
+            "Closed with non-monetary relief": 0.0,
+            "Closed with monetary relief": 0.145254
+          },
+          "fit_seconds": 17.159,
+          "predict_seconds": 3.812,
+          "peak_memory_mb": 770.7,
+          "memory_delta_mb": 324.8,
+          "fit_rows": 2970740,
+          "hyperparameters": {
+            "num_leaves": 63,
+            "learning_rate": 0.1,
+            "n_estimators": 94,
+            "objective": "multiclass",
+            "class_weight": "balanced",
+            "categorical_features": [
+              "Product",
+              "Issue",
+              "Company",
+              "State",
+              "Submitted via"
+            ]
+          },
+          "notes": "轮数固定为 T3.2 best_iteration（折内不 early stopping，保证与时间划分那组配置同源）；验证折公司全部未见（unseen_rate=100%）→ 走缺失分支",
+          "unseen_rate": {
+            "Product": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            },
+            "Issue": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            },
+            "Company": {
+              "n_unseen_rows": 1485371,
+              "unseen_rate": 1.0
+            },
+            "State": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            },
+            "Submitted via": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            }
+          },
+          "encoder_leak_check": {
+            "n_known_categories": 4511,
+            "n_leaked": 0,
+            "check": "PASS"
+          }
+        }
+      }
+    },
+    {
+      "fold": 2,
+      "n_train_rows": 2970741,
+      "n_val_rows": 1485370,
+      "n_train_companies": 4512,
+      "n_val_companies": 2255,
+      "company_overlap": {
+        "n_train_companies": 4512,
+        "n_val_companies": 2255,
+        "n_overlap": 0,
+        "check": "PASS"
+      },
+      "train_class_distribution": {
+        "Closed with explanation": {
+          "n": 2366725,
+          "share": 0.796678
+        },
+        "Closed with non-monetary relief": {
+          "n": 503990,
+          "share": 0.169651
+        },
+        "Closed with monetary relief": {
+          "n": 100026,
+          "share": 0.03367
+        }
+      },
+      "val_class_distribution": {
+        "Closed with explanation": {
+          "n": 874862,
+          "share": 0.588986
+        },
+        "Closed with non-monetary relief": {
+          "n": 563885,
+          "share": 0.379626
+        },
+        "Closed with monetary relief": {
+          "n": 46623,
+          "share": 0.031388
+        }
+      },
+      "pi_coverage": {
+        "n_unique_val_pi_combos": 267,
+        "n_pi_hit_combos": 263,
+        "combo_hit_rate": 0.985019,
+        "row_covered_rows": 1485364,
+        "row_covered_share": 0.999996,
+        "note": "组合命中率与行覆盖率分开看：少数高频 P×I 组合能覆盖大量行。公司未见（必然）与 P×I 未见（level3）在此区分"
+      },
+      "models": {
+        "lookup_pic": {
+          "key": "lookup_pic",
+          "name": "P×I×C 查表",
+          "family": "查表",
+          "status": "OK",
+          "macro_f1": 0.274333,
+          "f1_explanation": 0.740465,
+          "f1_non_monetary": 0.0,
+          "f1_monetary": 0.082535,
+          "accuracy": 0.588409,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.58908,
+              "recall": 0.99657,
+              "f1": 0.740465,
+              "support": 874862
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 563885
+            },
+            "Closed with monetary relief": {
+              "precision": 0.402176,
+              "recall": 0.045986,
+              "f1": 0.082535,
+              "support": 46623
+            }
+          },
+          "confusion_matrix": [
+            [
+              871861,
+              0,
+              3001
+            ],
+            [
+              563699,
+              0,
+              186
+            ],
+            [
+              44479,
+              0,
+              2144
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.996411,
+            "Closed with non-monetary relief": 0.0,
+            "Closed with monetary relief": 0.003589
+          },
+          "fit_seconds": 4.524,
+          "predict_seconds": 0.461,
+          "peak_memory_mb": 745.6,
+          "memory_delta_mb": 306.3,
+          "fit_rows": 2970741,
+          "hyperparameters": {
+            "key_columns": [
+              "Product",
+              "Issue",
+              "Company"
+            ],
+            "fallback_chain": [
+              "P×I×C",
+              "P×I",
+              "global_majority"
+            ],
+            "n_pic_combos": 40700,
+            "n_pi_combos": 284,
+            "global_majority": "Closed with explanation"
+          },
+          "notes": "验证折公司全部未见 → P×I×C 键全未命中（断言 level1=0），只能回退 P×I 与全局多数类；fallback 字段给出各级行占比",
+          "fallback": {
+            "n_total": 1485370,
+            "n_unique_val_pic_combos": 20400,
+            "n_unique_val_pi_combos": 267,
+            "n_pic_combos_train": 40700,
+            "n_pi_combos_train": 284,
+            "n_pic_hit_combos": 0,
+            "n_pi_hit_combos": 263,
+            "level1_pic_rows": 0,
+            "level2_pi_rows": 1485364,
+            "level3_majority_rows": 6,
+            "level1_share": 0.0,
+            "level2_share": 0.999996,
+            "level3_share": 4e-06,
+            "pi_covered_rows": 1485364,
+            "pi_covered_share": 0.999996,
+            "global_majority": "Closed with explanation",
+            "n_unique_val_pi_hit_share": 0.985019
+          }
+        },
+        "logistic_regression": {
+          "key": "logistic_regression",
+          "name": "逻辑回归",
+          "family": "线性",
+          "status": "OK",
+          "macro_f1": 0.321063,
+          "f1_explanation": 0.683742,
+          "f1_non_monetary": 0.0,
+          "f1_monetary": 0.279446,
+          "accuracy": 0.523695,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.570251,
+              "recall": 0.853632,
+              "f1": 0.683742,
+              "support": 874862
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 563885
+            },
+            "Closed with monetary relief": {
+              "precision": 0.176788,
+              "recall": 0.666431,
+              "f1": 0.279446,
+              "support": 46623
+            }
+          },
+          "confusion_matrix": [
+            [
+              746810,
+              0,
+              128052
+            ],
+            [
+              547255,
+              0,
+              16630
+            ],
+            [
+              15552,
+              0,
+              31071
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.881677,
+            "Closed with non-monetary relief": 0.0,
+            "Closed with monetary relief": 0.118323
+          },
+          "fit_seconds": 86.442,
+          "predict_seconds": 1.796,
+          "peak_memory_mb": 1552.6,
+          "memory_delta_mb": 1102.7,
+          "fit_rows": 2970741,
+          "hyperparameters": {
+            "C": 0.1,
+            "solver": "lbfgs",
+            "max_iter": 1000,
+            "class_weight": "balanced",
+            "n_iter": 256,
+            "converged": true,
+            "n_features_one_hot": 4775,
+            "nnz": 14853705
+          },
+          "notes": "编码器只在本折训练折拟合；验证折公司全部未见 → handle_unknown='ignore' 使 Company 维度全 0，模型拿不到公司信息",
+          "encoder_leak_check": {
+            "n_known_categories": 4512,
+            "n_leaked": 0,
+            "check": "PASS"
+          }
+        },
+        "naive_bayes": {
+          "key": "naive_bayes",
+          "name": "MultinomialNB",
+          "family": "概率",
+          "status": "OK",
+          "macro_f1": 0.341591,
+          "f1_explanation": 0.693085,
+          "f1_non_monetary": 0.043255,
+          "f1_monetary": 0.288434,
+          "accuracy": 0.538941,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.577059,
+              "recall": 0.867511,
+              "f1": 0.693085,
+              "support": 874862
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.814829,
+              "recall": 0.022217,
+              "f1": 0.043255,
+              "support": 563885
+            },
+            "Closed with monetary relief": {
+              "precision": 0.187655,
+              "recall": 0.623019,
+              "f1": 0.288434,
+              "support": 46623
+            }
+          },
+          "confusion_matrix": [
+            [
+              758952,
+              2813,
+              113097
+            ],
+            [
+              538712,
+              12528,
+              12645
+            ],
+            [
+              17542,
+              34,
+              29047
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.88544,
+            "Closed with non-monetary relief": 0.010351,
+            "Closed with monetary relief": 0.104209
+          },
+          "fit_seconds": 0.27,
+          "predict_seconds": 2.018,
+          "peak_memory_mb": 1552.6,
+          "memory_delta_mb": 1102.7,
+          "fit_rows": 2970741,
+          "hyperparameters": {
+            "alpha": 0.1,
+            "n_features_one_hot": 4775,
+            "shared_matrix_with": "logistic_regression"
+          },
+          "notes": "与逻辑回归共用同一份本折 one-hot 矩阵（fit 耗时不含矩阵构建，见 encode_seconds）"
+        },
+        "lightgbm": {
+          "key": "lightgbm",
+          "name": "LightGBM",
+          "family": "提升集成",
+          "status": "OK",
+          "macro_f1": 0.279479,
+          "f1_explanation": 0.611427,
+          "f1_non_monetary": 0.0,
+          "f1_monetary": 0.227011,
+          "accuracy": 0.447915,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.535238,
+              "recall": 0.712904,
+              "f1": 0.611427,
+              "support": 874862
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 563885
+            },
+            "Closed with monetary relief": {
+              "precision": 0.130037,
+              "recall": 0.892821,
+              "f1": 0.227011,
+              "support": 46623
+            }
+          },
+          "confusion_matrix": [
+            [
+              623693,
+              0,
+              251169
+            ],
+            [
+              536572,
+              0,
+              27313
+            ],
+            [
+              4997,
+              0,
+              41626
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.784493,
+            "Closed with non-monetary relief": 0.0,
+            "Closed with monetary relief": 0.215507
+          },
+          "fit_seconds": 17.104,
+          "predict_seconds": 3.819,
+          "peak_memory_mb": 782.2,
+          "memory_delta_mb": 335.5,
+          "fit_rows": 2970741,
+          "hyperparameters": {
+            "num_leaves": 63,
+            "learning_rate": 0.1,
+            "n_estimators": 94,
+            "objective": "multiclass",
+            "class_weight": "balanced",
+            "categorical_features": [
+              "Product",
+              "Issue",
+              "Company",
+              "State",
+              "Submitted via"
+            ]
+          },
+          "notes": "轮数固定为 T3.2 best_iteration（折内不 early stopping，保证与时间划分那组配置同源）；验证折公司全部未见（unseen_rate=100%）→ 走缺失分支",
+          "unseen_rate": {
+            "Product": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            },
+            "Issue": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            },
+            "Company": {
+              "n_unseen_rows": 1485370,
+              "unseen_rate": 1.0
+            },
+            "State": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            },
+            "Submitted via": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            }
+          },
+          "encoder_leak_check": {
+            "n_known_categories": 4512,
+            "n_leaked": 0,
+            "check": "PASS"
+          }
+        }
+      }
+    },
+    {
+      "fold": 3,
+      "n_train_rows": 2970741,
+      "n_val_rows": 1485370,
+      "n_train_companies": 4511,
+      "n_val_companies": 2256,
+      "company_overlap": {
+        "n_train_companies": 4511,
+        "n_val_companies": 2256,
+        "n_overlap": 0,
+        "check": "PASS"
+      },
+      "train_class_distribution": {
+        "Closed with explanation": {
+          "n": 2105452,
+          "share": 0.70873
+        },
+        "Closed with non-monetary relief": {
+          "n": 780538,
+          "share": 0.262742
+        },
+        "Closed with monetary relief": {
+          "n": 84751,
+          "share": 0.028529
+        }
+      },
+      "val_class_distribution": {
+        "Closed with explanation": {
+          "n": 1136135,
+          "share": 0.764883
+        },
+        "Closed with non-monetary relief": {
+          "n": 287337,
+          "share": 0.193445
+        },
+        "Closed with monetary relief": {
+          "n": 61898,
+          "share": 0.041672
+        }
+      },
+      "pi_coverage": {
+        "n_unique_val_pi_combos": 273,
+        "n_pi_hit_combos": 266,
+        "combo_hit_rate": 0.974359,
+        "row_covered_rows": 1485359,
+        "row_covered_share": 0.999993,
+        "note": "组合命中率与行覆盖率分开看：少数高频 P×I 组合能覆盖大量行。公司未见（必然）与 P×I 未见（level3）在此区分"
+      },
+      "models": {
+        "lookup_pic": {
+          "key": "lookup_pic",
+          "name": "P×I×C 查表",
+          "family": "查表",
+          "status": "OK",
+          "macro_f1": 0.30132,
+          "f1_explanation": 0.856666,
+          "f1_non_monetary": 0.023968,
+          "f1_monetary": 0.023327,
+          "accuracy": 0.749986,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.763013,
+              "recall": 0.976527,
+              "f1": 0.856666,
+              "support": 1136135
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.128345,
+              "recall": 0.013218,
+              "f1": 0.023968,
+              "support": 287337
+            },
+            "Closed with monetary relief": {
+              "precision": 0.431646,
+              "recall": 0.011987,
+              "f1": 0.023327,
+              "support": 61898
+            }
+          },
+          "confusion_matrix": [
+            [
+              1109466,
+              25776,
+              893
+            ],
+            [
+              283455,
+              3798,
+              84
+            ],
+            [
+              61138,
+              18,
+              742
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.97892,
+            "Closed with non-monetary relief": 0.019922,
+            "Closed with monetary relief": 0.001157
+          },
+          "fit_seconds": 4.474,
+          "predict_seconds": 0.459,
+          "peak_memory_mb": 742.9,
+          "memory_delta_mb": 302.7,
+          "fit_rows": 2970741,
+          "hyperparameters": {
+            "key_columns": [
+              "Product",
+              "Issue",
+              "Company"
+            ],
+            "fallback_chain": [
+              "P×I×C",
+              "P×I",
+              "global_majority"
+            ],
+            "n_pic_combos": 40521,
+            "n_pi_combos": 281,
+            "global_majority": "Closed with explanation"
+          },
+          "notes": "验证折公司全部未见 → P×I×C 键全未命中（断言 level1=0），只能回退 P×I 与全局多数类；fallback 字段给出各级行占比",
+          "fallback": {
+            "n_total": 1485370,
+            "n_unique_val_pic_combos": 20579,
+            "n_unique_val_pi_combos": 273,
+            "n_pic_combos_train": 40521,
+            "n_pi_combos_train": 281,
+            "n_pic_hit_combos": 0,
+            "n_pi_hit_combos": 266,
+            "level1_pic_rows": 0,
+            "level2_pi_rows": 1485359,
+            "level3_majority_rows": 11,
+            "level1_share": 0.0,
+            "level2_share": 0.999993,
+            "level3_share": 7e-06,
+            "pi_covered_rows": 1485359,
+            "pi_covered_share": 0.999993,
+            "global_majority": "Closed with explanation",
+            "n_unique_val_pi_hit_share": 0.974359
+          }
+        },
+        "logistic_regression": {
+          "key": "logistic_regression",
+          "name": "逻辑回归",
+          "family": "线性",
+          "status": "OK",
+          "macro_f1": 0.393082,
+          "f1_explanation": 0.823595,
+          "f1_non_monetary": 0.022914,
+          "f1_monetary": 0.332735,
+          "accuracy": 0.702819,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.770912,
+              "recall": 0.884007,
+              "f1": 0.823595,
+              "support": 1136135
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.12826,
+              "recall": 0.012581,
+              "f1": 0.022914,
+              "support": 287337
+            },
+            "Closed with monetary relief": {
+              "precision": 0.233074,
+              "recall": 0.581295,
+              "f1": 0.332735,
+              "support": 61898
+            }
+          },
+          "confusion_matrix": [
+            [
+              1004351,
+              24550,
+              107234
+            ],
+            [
+              272561,
+              3615,
+              11161
+            ],
+            [
+              25897,
+              20,
+              35981
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.877094,
+            "Closed with non-monetary relief": 0.018975,
+            "Closed with monetary relief": 0.103931
+          },
+          "fit_seconds": 96.78,
+          "predict_seconds": 3.001,
+          "peak_memory_mb": 1520.2,
+          "memory_delta_mb": 1069.9,
+          "fit_rows": 2970741,
+          "hyperparameters": {
+            "C": 0.1,
+            "solver": "lbfgs",
+            "max_iter": 1000,
+            "class_weight": "balanced",
+            "n_iter": 229,
+            "converged": true,
+            "n_features_one_hot": 4772,
+            "nnz": 14853705
+          },
+          "notes": "编码器只在本折训练折拟合；验证折公司全部未见 → handle_unknown='ignore' 使 Company 维度全 0，模型拿不到公司信息",
+          "encoder_leak_check": {
+            "n_known_categories": 4511,
+            "n_leaked": 0,
+            "check": "PASS"
+          }
+        },
+        "naive_bayes": {
+          "key": "naive_bayes",
+          "name": "MultinomialNB",
+          "family": "概率",
+          "status": "OK",
+          "macro_f1": 0.460862,
+          "f1_explanation": 0.788844,
+          "f1_non_monetary": 0.249248,
+          "f1_monetary": 0.344494,
+          "accuracy": 0.670492,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.784445,
+              "recall": 0.793292,
+              "f1": 0.788844,
+              "support": 1136135
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.299056,
+              "recall": 0.213662,
+              "f1": 0.249248,
+              "support": 287337
+            },
+            "Closed with monetary relief": {
+              "precision": 0.253552,
+              "recall": 0.537158,
+              "f1": 0.344494,
+              "support": 61898
+            }
+          },
+          "confusion_matrix": [
+            [
+              901287,
+              143783,
+              91065
+            ],
+            [
+              219125,
+              61393,
+              6819
+            ],
+            [
+              28536,
+              113,
+              33249
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.77351,
+            "Closed with non-monetary relief": 0.138207,
+            "Closed with monetary relief": 0.088283
+          },
+          "fit_seconds": 0.538,
+          "predict_seconds": 2.569,
+          "peak_memory_mb": 1520.2,
+          "memory_delta_mb": 1069.9,
+          "fit_rows": 2970741,
+          "hyperparameters": {
+            "alpha": 0.1,
+            "n_features_one_hot": 4772,
+            "shared_matrix_with": "logistic_regression"
+          },
+          "notes": "与逻辑回归共用同一份本折 one-hot 矩阵（fit 耗时不含矩阵构建，见 encode_seconds）"
+        },
+        "lightgbm": {
+          "key": "lightgbm",
+          "name": "LightGBM",
+          "family": "提升集成",
+          "status": "OK",
+          "macro_f1": 0.338446,
+          "f1_explanation": 0.748544,
+          "f1_non_monetary": 0.0,
+          "f1_monetary": 0.266793,
+          "accuracy": 0.605765,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.756229,
+              "recall": 0.741014,
+              "f1": 0.748544,
+              "support": 1136135
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 287337
+            },
+            "Closed with monetary relief": {
+              "precision": 0.155587,
+              "recall": 0.935297,
+              "f1": 0.266793,
+              "support": 61898
+            }
+          },
+          "confusion_matrix": [
+            [
+              841892,
+              0,
+              294243
+            ],
+            [
+              267379,
+              0,
+              19958
+            ],
+            [
+              4005,
+              0,
+              57893
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.749494,
+            "Closed with non-monetary relief": 0.0,
+            "Closed with monetary relief": 0.250506
+          },
+          "fit_seconds": 28.294,
+          "predict_seconds": 12.784,
+          "peak_memory_mb": 786.3,
+          "memory_delta_mb": 331.9,
+          "fit_rows": 2970741,
+          "hyperparameters": {
+            "num_leaves": 63,
+            "learning_rate": 0.1,
+            "n_estimators": 94,
+            "objective": "multiclass",
+            "class_weight": "balanced",
+            "categorical_features": [
+              "Product",
+              "Issue",
+              "Company",
+              "State",
+              "Submitted via"
+            ]
+          },
+          "notes": "轮数固定为 T3.2 best_iteration（折内不 early stopping，保证与时间划分那组配置同源）；验证折公司全部未见（unseen_rate=100%）→ 走缺失分支",
+          "unseen_rate": {
+            "Product": {
+              "n_unseen_rows": 1,
+              "unseen_rate": 1e-06
+            },
+            "Issue": {
+              "n_unseen_rows": 1,
+              "unseen_rate": 1e-06
+            },
+            "Company": {
+              "n_unseen_rows": 1485370,
+              "unseen_rate": 1.0
+            },
+            "State": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            },
+            "Submitted via": {
+              "n_unseen_rows": 0,
+              "unseen_rate": 0.0
+            }
+          },
+          "encoder_leak_check": {
+            "n_known_categories": 4511,
+            "n_leaked": 0,
+            "check": "PASS"
+          }
+        }
+      }
+    }
+  ],
+  "summary": {
+    "models": {
+      "lookup_pic": {
+        "key": "lookup_pic",
+        "name": "P×I×C 查表",
+        "family": "查表",
+        "status": "OK",
+        "n_folds": 3,
+        "macro_f1_mean": 0.317507,
+        "macro_f1_std": 0.05315,
+        "macro_f1_min": 0.274333,
+        "macro_f1_max": 0.376868,
+        "per_fold": [
+          0.376868,
+          0.274333,
+          0.30132
+        ],
+        "f1_explanation_mean": 0.812017,
+        "f1_non_monetary_mean": 0.089738,
+        "f1_monetary_mean": 0.050767,
+        "temporal_macro_f1": 0.479672,
+        "delta_vs_temporal": -0.162165,
+        "relative_change_vs_temporal": -0.338075
+      },
+      "logistic_regression": {
+        "key": "logistic_regression",
+        "name": "逻辑回归",
+        "family": "线性",
+        "status": "OK",
+        "n_folds": 3,
+        "macro_f1_mean": 0.37206,
+        "macro_f1_std": 0.044391,
+        "macro_f1_min": 0.321063,
+        "macro_f1_max": 0.402034,
+        "per_fold": [
+          0.402034,
+          0.321063,
+          0.393082
+        ],
+        "f1_explanation_mean": 0.798773,
+        "f1_non_monetary_mean": 0.007638,
+        "f1_monetary_mean": 0.309767,
+        "temporal_macro_f1": 0.37962,
+        "delta_vs_temporal": -0.00756,
+        "relative_change_vs_temporal": -0.019915
+      },
+      "lightgbm": {
+        "key": "lightgbm",
+        "name": "LightGBM",
+        "family": "提升集成",
+        "status": "OK",
+        "n_folds": 3,
+        "macro_f1_mean": 0.328509,
+        "macro_f1_std": 0.044894,
+        "macro_f1_min": 0.279479,
+        "macro_f1_max": 0.367603,
+        "per_fold": [
+          0.367603,
+          0.279479,
+          0.338446
+        ],
+        "f1_explanation_mean": 0.736234,
+        "f1_non_monetary_mean": 0.0,
+        "f1_monetary_mean": 0.249294,
+        "temporal_macro_f1": 0.40682,
+        "delta_vs_temporal": -0.078311,
+        "relative_change_vs_temporal": -0.192495
+      },
+      "naive_bayes": {
+        "key": "naive_bayes",
+        "name": "MultinomialNB",
+        "family": "概率",
+        "status": "OK",
+        "n_folds": 3,
+        "macro_f1_mean": 0.393624,
+        "macro_f1_std": 0.061072,
+        "macro_f1_min": 0.341591,
+        "macro_f1_max": 0.460862,
+        "per_fold": [
+          0.378418,
+          0.341591,
+          0.460862
+        ],
+        "f1_explanation_mean": 0.662285,
+        "f1_non_monetary_mean": 0.194563,
+        "f1_monetary_mean": 0.324023,
+        "temporal_macro_f1": 0.41674,
+        "delta_vs_temporal": -0.023116,
+        "relative_change_vs_temporal": -0.055469
+      }
+    },
+    "n_folds": 3
+  },
+  "temporal_comparison": {
+    "source": "model_comparison.json（T3.2 时间划分测试集）",
+    "from_json": true,
+    "rows": [
+      {
+        "key": "lookup_pic",
+        "name": "P×I×C 查表",
+        "gkfold_mean": 0.317507,
+        "gkfold_std": 0.05315,
+        "gkfold_min": 0.274333,
+        "gkfold_max": 0.376868,
+        "temporal_macro_f1": 0.479672,
+        "delta_vs_temporal": -0.162165,
+        "relative_change_vs_temporal": -0.338075
+      },
+      {
+        "key": "logistic_regression",
+        "name": "逻辑回归",
+        "gkfold_mean": 0.37206,
+        "gkfold_std": 0.044391,
+        "gkfold_min": 0.321063,
+        "gkfold_max": 0.402034,
+        "temporal_macro_f1": 0.37962,
+        "delta_vs_temporal": -0.00756,
+        "relative_change_vs_temporal": -0.019915
+      },
+      {
+        "key": "lightgbm",
+        "name": "LightGBM",
+        "gkfold_mean": 0.328509,
+        "gkfold_std": 0.044894,
+        "gkfold_min": 0.279479,
+        "gkfold_max": 0.367603,
+        "temporal_macro_f1": 0.40682,
+        "delta_vs_temporal": -0.078311,
+        "relative_change_vs_temporal": -0.192495
+      },
+      {
+        "key": "naive_bayes",
+        "name": "MultinomialNB",
+        "gkfold_mean": 0.393624,
+        "gkfold_std": 0.061072,
+        "gkfold_min": 0.341591,
+        "gkfold_max": 0.460862,
+        "temporal_macro_f1": 0.41674,
+        "delta_vs_temporal": -0.023116,
+        "relative_change_vs_temporal": -0.055469
+      }
+    ],
+    "note": "差值 = GroupKFold 3 折均值 − 时间划分测试集 F1。前者测跨公司泛化（验证折公司一个未见），后者测时间稳健性（99.85% 的行来自已见公司、但完全晚于训练集）。两者回答不同问题，且 GroupKFold 每折混合 2011–2023 全部年份、把 2024+ 的分布漂移移出了评估，所以差值同时混入「公司身份」与「时间漂移」两个维度，只能作量级估计，不是严格的公司记忆因果分解"
+  },
+  "decision_log_suggestions": {
+    "24": {
+      "id": 24,
+      "title": "T3.3 GroupKFold by Company 对照：设计与结果解读",
+      "text": "选 B（新增 GroupKFold by Company 作为互补维度，不替代时间划分主评估）。n_splits=3、分组键 Company，用 sklearn GroupKFold 按组大小降序贪心分配，切分过程无随机数，因此不依赖随机种子（seed 只用于模型自身的 random_state）。四模型沿用 T3.2 最终配置（LR C=0.1、NB alpha=0.1、LightGBM num_leaves=63 / lr=0.1 / 固定 94 轮），折内不重新调参——否则两组评估的配置来源不一致，差值里会混进「配置不同」这个第三变量。每折硬断言训练折与验证折公司交集为空，3 折全部 PASS；P×I×C 键在验证折命中行数为 0（同为硬断言）。结果（3 折 macro F1 mean±std，括号内为 3 折区间）：P×I×C 查表 0.3175±0.0532（0.2743~0.3769），较时间划分 0.4797 -0.1622（-33.8%）；逻辑回归 0.3721±0.0444（0.3211~0.4020），较时间划分 0.3796 -0.0076（-2.0%）；LightGBM 0.3285±0.0449（0.2795~0.3676），较时间划分 0.4068 -0.0783（-19.2%）；MultinomialNB 0.3936±0.0611（0.3416~0.4609），较时间划分 0.4167 -0.0231（-5.5%）。最直观的结论是排名翻转：时间划分下查表第一，跨公司评估下查表掉到最后（MultinomialNB 0.3936 > 逻辑回归 0.3721 > LightGBM 0.3285 > P×I×C 查表 0.3175）。机制证据：验证折公司全部未见，P×I×C 键全未命中（level1 行数 3 折均为 0），但 P×I 查表几乎全覆盖（三折 1,485,364/1,485,371、1,485,364/1,485,370、1,485,359/1,485,370，退回全局多数类的只有 7、6、11 行）——也就是说查表并没有彻底失灵，它结构性退化成了 P×I 查表。0.4797 → 0.3175 的落差，内容上主要是「同一 Product×Issue 下不同公司的处理差异」这块信息，即公司记忆；但折间类别分布不同也会改变 P×I 查表自身的准确率，两部分无法完全分开，所以这个数字仍只作量级。ML 三模型一致低于时间划分（变化 -0.0783 ~ -0.0076），且降幅差异很大：逻辑回归与 NB 在验证折上 Company 维度被整列忽略（handle_unknown='ignore'），它们本来几乎没用到公司信息，所以掉得少；LightGBM 走原生类别分裂、训练折上大量使用公司级分裂，公司键失效后掉得最多。这个排序与「模型对公司维度的依赖程度」一致，但 LightGBM 同时对折间分布漂移更敏感，两点无法完全分开，只能说方向相符。另外，差值仍不能当纯效应读：GroupKFold 在关掉公司身份的同时也打乱了时间——每折的训练与验证都混合 2011–2023 全部年份，2024+ 的分布漂移（explanation 占比 72.7%→59.9% 等）被移出了评估。「时间划分 − GroupKFold」是两个方向相反的力的叠加，只能作量级参考；GroupKFold 无法单独隔离公司维度，这一点必须在报告里写明。两点方法学限制必须一并记录：① 折间类别分布漂移明显（验证折 explanation 占比 58.9%~82.8%，因为三大征信局等超大公司整块落入某一折），折 2 的验证折与其他两折几乎相反，所有模型在折 2 上都最低——折间 std 里有相当一部分是「验证折难度不同」而非模型不稳定，因此不该把 std 直接当模型方差写；② n=3 的 std 本身不稳定，报告里应写 mean±std 并附 3 折区间，不单独引用 ±。全程峰值 RSS 1,574 MB（预算 4 GB），总用时 7.2 分钟。"
+    }
+  }
+}

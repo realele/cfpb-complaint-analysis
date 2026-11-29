@@ -1,0 +1,113 @@
+{
+  "meta": {
+    "generated_at": "2026-11-07T22:16:25+08:00",
+    "train_path": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\data\\train.parquet",
+    "test_path": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\data\\test.parquet",
+    "n_bootstrap": 1000,
+    "seed": 42,
+    "ci_percentiles": [
+      2.5,
+      97.5
+    ],
+    "phase1_random_f1": {
+      "majority": 0.2592,
+      "product_issue": 0.2679,
+      "product_issue_company": 0.5226
+    },
+    "peak_rss_mb": 1389.9,
+    "elapsed_seconds": 97.81
+  },
+  "train_distribution": {
+    "Closed with explanation": {
+      "count": 3241587,
+      "share": 0.727448
+    },
+    "Closed with non-monetary relief": {
+      "count": 1067875,
+      "share": 0.239643
+    },
+    "Closed with monetary relief": {
+      "count": 146649,
+      "share": 0.03291
+    }
+  },
+  "test_distribution": {
+    "Closed with explanation": {
+      "count": 6680816,
+      "share": 0.598588
+    },
+    "Closed with non-monetary relief": {
+      "count": 4415598,
+      "share": 0.395629
+    },
+    "Closed with monetary relief": {
+      "count": 64544,
+      "share": 0.005783
+    }
+  },
+  "lookup_stats": {
+    "product_issue": {
+      "n_combos": 288,
+      "n_hit": 11160934,
+      "n_fallback": 24,
+      "n_total": 11160958,
+      "hit_rate": 0.999998,
+      "n_unique_test_combos": 144
+    },
+    "product_issue_company": {
+      "n_combos": 61100,
+      "n_hit": 11111950,
+      "n_fallback": 49008,
+      "n_total": 11160958,
+      "hit_rate": 0.995609,
+      "n_unique_test_combos": 34503
+    }
+  },
+  "results": [
+    {
+      "baseline": "多数类",
+      "macro_f1": 0.249632,
+      "ci_lo": 0.249556,
+      "ci_hi": 0.249708,
+      "ci_width": 0.000152,
+      "phase1_random_f1": 0.2592,
+      "decline_abs": -0.009568,
+      "decline_rel_pct": -3.6914,
+      "n_bootstrap": 1000,
+      "seed": 42,
+      "boot_seconds": 0.13,
+      "boot_f1_mean": 0.24963,
+      "boot_f1_std": 3.8e-05
+    },
+    {
+      "baseline": "Product × Issue 查表",
+      "macro_f1": 0.336056,
+      "ci_lo": 0.335245,
+      "ci_hi": 0.336882,
+      "ci_width": 0.001638,
+      "phase1_random_f1": 0.2679,
+      "decline_abs": 0.068156,
+      "decline_rel_pct": 25.4409,
+      "n_bootstrap": 1000,
+      "seed": 42,
+      "boot_seconds": 0.13,
+      "boot_f1_mean": 0.336056,
+      "boot_f1_std": 0.000401
+    },
+    {
+      "baseline": "Product × Issue × Company 查表",
+      "macro_f1": 0.479672,
+      "ci_lo": 0.478639,
+      "ci_hi": 0.480713,
+      "ci_width": 0.002074,
+      "phase1_random_f1": 0.5226,
+      "decline_abs": -0.042928,
+      "decline_rel_pct": -8.2143,
+      "n_bootstrap": 1000,
+      "seed": 42,
+      "boot_seconds": 0.13,
+      "boot_f1_mean": 0.479658,
+      "boot_f1_std": 0.000541
+    }
+  ]
+}

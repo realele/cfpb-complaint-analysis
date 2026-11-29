@@ -1,0 +1,21 @@
+[1/5] 读训练集（与 model_full.py 同一 load_parquet）
+  读入 训练集：train.parquet，4,456,111 行 × 7 列，0.2s，内存 242 MB
+      4,456,111 行
+[2/5] 全量 train 上拟合 one-hot 编码器（fit_final_one_hot 的同一步）
+  one-hot 编码器：5 个特征 → 7,030 列（Product:15 / Issue:178 / Company:6767 / State:64 / Submitted via:6）
+      4,456,111 × 7,030，22.3M 非零元，float32，4.2s
+[3/5] MultinomialNB(alpha=0.1) 全量拟合
+      0.44s，classes_=[np.int8(0), np.int8(1), np.int8(2)]
+[4/5] 读测试集并分块预测（predict_codes_one_hot，chunk=1,000,000）
+  读入 测试集：test.parquet，11,160,958 行 × 7 列，0.3s，内存 411 MB
+      11,160,958 行，16.8s
+[5/5] metrics_from_codes（与脚本同一函数，Bootstrap 1000 / 种子 42）
+      macro F1 0.416740 [0.416049, 0.417451]  accuracy 0.472682
+
+  复跑 macro F1 = 0.416740
+  JSON 记录     = 0.416740（data/model_comparison.json:results[key=naive_bayes]）
+  差值          = +0.00e+00（容差 ±1e-3）→ PASS
+  逐位相同      = True
+  accuracy 复跑 0.472682 vs JSON 0.472682（差 +0.00e+00）
+  混淆矩阵一致  = True
+  总用时        22.4s

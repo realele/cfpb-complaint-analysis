@@ -1,0 +1,1650 @@
+{
+  "meta": {
+    "generated_at": "2026-11-29T19:49:42+08:00",
+    "script": "src/model_hybrid.py",
+    "task": "T3.5 阶段 A：混合方案验证",
+    "protocol": "只读 train.parquet；口径一 = sub-train ≤2022 / validation 2023；口径二 = GroupKFold by Company 3 折（复用 T3.3 折结构）",
+    "test_used": false,
+    "test_read_count": 0,
+    "test_note": "阶段 B（src/model_error_analysis.py）才读 test.parquet，本脚本不读",
+    "smoke": false,
+    "seed": 42,
+    "features": [
+      "Product",
+      "Issue",
+      "Company",
+      "State",
+      "Submitted via"
+    ],
+    "target": "Company response to consumer",
+    "target_classes": [
+      "Closed with explanation",
+      "Closed with non-monetary relief",
+      "Closed with monetary relief"
+    ],
+    "n_train_rows": 4456111,
+    "environment": {
+      "python": "3.13.9",
+      "pandas": "2.3.3",
+      "numpy": "2.3.5",
+      "sklearn": "1.7.2"
+    },
+    "peak_rss_mb": 1612.0,
+    "memory_budget_gb": 4.0,
+    "elapsed_seconds": 109.4,
+    "control_verification": {
+      "nb_validation": 0.535363,
+      "reference": 0.5354,
+      "abs_diff": 3.7e-05,
+      "tolerance": 0.001,
+      "status": "PASS",
+      "note": "正式运行硬门禁"
+    },
+    "seen_company_share_check": {
+      "validation_seen_row_share": 0.998839,
+      "lower_bound": 0.5,
+      "status": "PASS"
+    }
+  },
+  "routing_rules": {
+    "hybrid_v1": {
+      "name": "组合级混合",
+      "lookup_when": "训练集见过 Product × Issue × Company 组合（查表 level == 1）",
+      "ml_when": "否则",
+      "ml_model": "MultinomialNB(alpha=0.1)",
+      "keys_maintained": [
+        "Product",
+        "Issue",
+        "Company"
+      ]
+    },
+    "hybrid_v2": {
+      "name": "公司级混合",
+      "lookup_when": "训练集见过 Company（走 P×I×C → P×I → 全局多数类 回退链）",
+      "ml_when": "否则（Company 未见）",
+      "ml_model": "MultinomialNB(alpha=0.1)",
+      "keys_maintained": [
+        "Product",
+        "Issue",
+        "Company (公司集合)"
+      ]
+    },
+    "note": "两个变体只在「已见公司 + 未见组合」这一块行上分歧：V1 判给 NB，V2 判给 P×I 查表或多数类"
+  },
+  "protocols": {
+    "validation": {
+      "label": "validation_2023",
+      "n_train_rows": 3164780,
+      "n_eval_rows": 1291331,
+      "class_distribution": {
+        "Closed with explanation": {
+          "n": 726621,
+          "share": 0.562692
+        },
+        "Closed with non-monetary relief": {
+          "n": 544355,
+          "share": 0.421546
+        },
+        "Closed with monetary relief": {
+          "n": 20355,
+          "share": 0.015763
+        }
+      },
+      "chain": {
+        "n_pic_combos_train": 55337,
+        "n_pi_combos_train": 255,
+        "global_majority": "Closed with explanation",
+        "build_seconds": 9.141
+      },
+      "lookup_levels": {
+        "n_rows": 1291331,
+        "level1_pic_rows": 1190603,
+        "level2_pi_rows": 6548,
+        "level3_majority_rows": 94180,
+        "level1_share": 0.921997,
+        "level2_share": 0.005071,
+        "level3_share": 0.072933,
+        "pic": {
+          "keys": [
+            "Product",
+            "Issue",
+            "Company"
+          ],
+          "n_rows": 1291331,
+          "n_unique_combos": 19791,
+          "n_hit_combos": 14028,
+          "combo_hit_share": 0.708807,
+          "n_hit_rows": 1190603,
+          "row_hit_share": 0.921997
+        },
+        "pi": {
+          "keys": [
+            "Product",
+            "Issue"
+          ],
+          "n_rows": 1291331,
+          "n_unique_combos": 159,
+          "n_hit_combos": 126,
+          "combo_hit_share": 0.792453,
+          "n_hit_rows": 1197151,
+          "row_hit_share": 0.927067
+        },
+        "cross_check_vs_apply_lookup_chain": "PASS"
+      },
+      "companies": {
+        "n_train_companies": 6318,
+        "column": "Company",
+        "n_known_values": 6318,
+        "n_rows": 1291331,
+        "n_seen_rows": 1289832,
+        "seen_row_share": 0.998839
+      },
+      "routing": {
+        "hybrid_v1": {
+          "rule": "P×I×C 已见 → 查表，未见 → NB",
+          "n_rows": 1291331,
+          "n_lookup_rows": 1190603,
+          "n_ml_rows": 100728,
+          "lookup_share": 0.921997,
+          "ml_share": 0.078003,
+          "ml_model": "MultinomialNB",
+          "lookup_side_levels": {
+            "level1_pic_rows": 1190603,
+            "level2_pi_rows": 0,
+            "level3_majority_rows": 0,
+            "level1_share_of_lookup": 1.0,
+            "level2_share_of_lookup": 0.0,
+            "level3_share_of_lookup": 0.0
+          },
+          "mask_source": "lookup_levels: level == 1"
+        },
+        "hybrid_v2": {
+          "rule": "公司已见 → 查表链，未见 → NB",
+          "n_rows": 1291331,
+          "n_lookup_rows": 1289832,
+          "n_ml_rows": 1499,
+          "lookup_share": 0.998839,
+          "ml_share": 0.001161,
+          "ml_model": "MultinomialNB",
+          "lookup_side_levels": {
+            "level1_pic_rows": 1190603,
+            "level2_pi_rows": 5133,
+            "level3_majority_rows": 94096,
+            "level1_share_of_lookup": 0.923068,
+            "level2_share_of_lookup": 0.00398,
+            "level3_share_of_lookup": 0.072952
+          },
+          "mask_source": "Company ∈ 训练集公司集合"
+        }
+      },
+      "schemes": [
+        {
+          "key": "hybrid_v1",
+          "name": "V1 组合级混合",
+          "n_rows": 1291331,
+          "macro_f1": 0.403196,
+          "accuracy": 0.633214,
+          "f1_explanation": 0.747691,
+          "f1_non_monetary": 0.336442,
+          "f1_monetary": 0.125456,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.610132,
+              "recall": 0.965331,
+              "f1": 0.747691,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.833429,
+              "recall": 0.210761,
+              "f1": 0.336442,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.379088,
+              "recall": 0.075166,
+              "f1": 0.125456,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              701430,
+              22856,
+              2335
+            ],
+            [
+              429455,
+              114729,
+              171
+            ],
+            [
+              18751,
+              74,
+              1530
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.890272,
+            "Closed with non-monetary relief": 0.106602,
+            "Closed with monetary relief": 0.003125
+          },
+          "delta_vs_lookup": 0.039813,
+          "delta_vs_nb": -0.132167
+        },
+        {
+          "key": "hybrid_v2",
+          "name": "V2 公司级混合",
+          "n_rows": 1291331,
+          "macro_f1": 0.363742,
+          "accuracy": 0.621597,
+          "f1_explanation": 0.743355,
+          "f1_non_monetary": 0.287802,
+          "f1_monetary": 0.06007,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.601154,
+              "recall": 0.973675,
+              "f1": 0.743355,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.840073,
+              "recall": 0.173646,
+              "f1": 0.287802,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.348619,
+              "recall": 0.032867,
+              "f1": 0.06007,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              707493,
+              17923,
+              1205
+            ],
+            [
+              449785,
+              94525,
+              45
+            ],
+            [
+              19614,
+              72,
+              669
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.911379,
+            "Closed with non-monetary relief": 0.087135,
+            "Closed with monetary relief": 0.001486
+          },
+          "delta_vs_lookup": 0.000359,
+          "delta_vs_nb": -0.171621
+        },
+        {
+          "key": "lookup_pic",
+          "name": "纯 P×I×C 查表",
+          "n_rows": 1291331,
+          "macro_f1": 0.363383,
+          "accuracy": 0.621659,
+          "f1_explanation": 0.743411,
+          "f1_non_monetary": 0.287802,
+          "f1_monetary": 0.058935,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.601177,
+              "recall": 0.973808,
+              "f1": 0.743411,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.840073,
+              "recall": 0.173646,
+              "f1": 0.287802,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.361773,
+              "recall": 0.032081,
+              "f1": 0.058935,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              707589,
+              17923,
+              1109
+            ],
+            [
+              449787,
+              94525,
+              43
+            ],
+            [
+              19630,
+              72,
+              653
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.911467,
+            "Closed with non-monetary relief": 0.087135,
+            "Closed with monetary relief": 0.001398
+          },
+          "delta_vs_lookup": 0.0,
+          "delta_vs_nb": -0.17198
+        },
+        {
+          "key": "naive_bayes",
+          "name": "纯 MultinomialNB",
+          "n_rows": 1291331,
+          "macro_f1": 0.535363,
+          "accuracy": 0.628086,
+          "f1_explanation": 0.646286,
+          "f1_non_monetary": 0.633391,
+          "f1_monetary": 0.326412,
+          "per_class": {
+            "Closed with explanation": {
+              "precision": 0.706288,
+              "recall": 0.595681,
+              "f1": 0.646286,
+              "support": 726621
+            },
+            "Closed with non-monetary relief": {
+              "precision": 0.605,
+              "recall": 0.664577,
+              "f1": 0.633391,
+              "support": 544355
+            },
+            "Closed with monetary relief": {
+              "precision": 0.204452,
+              "recall": 0.80899,
+              "f1": 0.326412,
+              "support": 20355
+            }
+          },
+          "confusion_matrix": [
+            [
+              432834,
+              236082,
+              57705
+            ],
+            [
+              176219,
+              361766,
+              6370
+            ],
+            [
+              3776,
+              112,
+              16467
+            ]
+          ],
+          "predicted_share": {
+            "Closed with explanation": 0.474572,
+            "Closed with non-monetary relief": 0.463057,
+            "Closed with monetary relief": 0.062371
+          },
+          "delta_vs_lookup": 0.17198,
+          "delta_vs_nb": 0.0
+        }
+      ],
+      "degenerate_routing": {
+        "is_degenerate": false
+      },
+      "nb_fit": {
+        "fit_seconds": 0.55,
+        "predict_seconds": 4.09,
+        "hyperparameters": {
+          "alpha": 0.1,
+          "n_features_one_hot": 6568,
+          "nnz": 15823900,
+          "class_weight": null
+        },
+        "encoder_leak_check": {
+          "n_train_companies": 6318,
+          "n_val_companies": 3143,
+          "n_overlap": 2694,
+          "val_company_seen_share": 0.857143,
+          "check": "SKIPPED",
+          "policy": "时间划分：2023 出现新公司属正常，不作泄漏断言"
+        }
+      },
+      "elapsed_seconds": 21.8,
+      "date_range": {
+        "train_max": "2022-12-31",
+        "eval_min": "2023-01-01",
+        "eval_max": "2023-12-31"
+      },
+      "train_class_distribution": {
+        "Closed with explanation": {
+          "n": 2514966,
+          "share": 0.794673
+        },
+        "Closed with non-monetary relief": {
+          "n": 523520,
+          "share": 0.165421
+        },
+        "Closed with monetary relief": {
+          "n": 126294,
+          "share": 0.039906
+        }
+      }
+    },
+    "group_kfold": {
+      "n_splits": 3,
+      "group_key": "Company",
+      "splitter": "sklearn GroupKFold（按组大小降序贪心分配，无随机数）",
+      "folds": [
+        {
+          "label": "groupkfold_fold1",
+          "n_train_rows": 2970740,
+          "n_eval_rows": 1485371,
+          "class_distribution": {
+            "Closed with explanation": {
+              "n": 1230590,
+              "share": 0.828473
+            },
+            "Closed with non-monetary relief": {
+              "n": 216653,
+              "share": 0.145858
+            },
+            "Closed with monetary relief": {
+              "n": 38128,
+              "share": 0.025669
+            }
+          },
+          "chain": {
+            "n_pic_combos_train": 40979,
+            "n_pi_combos_train": 281,
+            "global_majority": "Closed with explanation",
+            "build_seconds": 8.638
+          },
+          "lookup_levels": {
+            "n_rows": 1485371,
+            "level1_pic_rows": 0,
+            "level2_pi_rows": 1485364,
+            "level3_majority_rows": 7,
+            "level1_share": 0.0,
+            "level2_share": 0.999995,
+            "level3_share": 5e-06,
+            "pic": {
+              "keys": [
+                "Product",
+                "Issue",
+                "Company"
+              ],
+              "n_rows": 1485371,
+              "n_unique_combos": 20121,
+              "n_hit_combos": 0,
+              "combo_hit_share": 0.0,
+              "n_hit_rows": 0,
+              "row_hit_share": 0.0
+            },
+            "pi": {
+              "keys": [
+                "Product",
+                "Issue"
+              ],
+              "n_rows": 1485371,
+              "n_unique_combos": 272,
+              "n_hit_combos": 265,
+              "combo_hit_share": 0.974265,
+              "n_hit_rows": 1485364,
+              "row_hit_share": 0.999995
+            },
+            "cross_check_vs_apply_lookup_chain": "PASS"
+          },
+          "companies": {
+            "n_train_companies": 4511,
+            "column": "Company",
+            "n_known_values": 4511,
+            "n_rows": 1485371,
+            "n_seen_rows": 0,
+            "seen_row_share": 0.0
+          },
+          "routing": {
+            "hybrid_v1": {
+              "rule": "P×I×C 已见 → 查表，未见 → NB",
+              "n_rows": 1485371,
+              "n_lookup_rows": 0,
+              "n_ml_rows": 1485371,
+              "lookup_share": 0.0,
+              "ml_share": 1.0,
+              "ml_model": "MultinomialNB",
+              "lookup_side_levels": {
+                "level1_pic_rows": 0,
+                "level2_pi_rows": 0,
+                "level3_majority_rows": 0,
+                "level1_share_of_lookup": null,
+                "level2_share_of_lookup": null,
+                "level3_share_of_lookup": null
+              },
+              "mask_source": "lookup_levels: level == 1"
+            },
+            "hybrid_v2": {
+              "rule": "公司已见 → 查表链，未见 → NB",
+              "n_rows": 1485371,
+              "n_lookup_rows": 0,
+              "n_ml_rows": 1485371,
+              "lookup_share": 0.0,
+              "ml_share": 1.0,
+              "ml_model": "MultinomialNB",
+              "lookup_side_levels": {
+                "level1_pic_rows": 0,
+                "level2_pi_rows": 0,
+                "level3_majority_rows": 0,
+                "level1_share_of_lookup": null,
+                "level2_share_of_lookup": null,
+                "level3_share_of_lookup": null
+              },
+              "mask_source": "Company ∈ 训练集公司集合"
+            }
+          },
+          "schemes": [
+            {
+              "key": "hybrid_v1",
+              "name": "V1 组合级混合",
+              "n_rows": 1485371,
+              "macro_f1": 0.378418,
+              "accuracy": 0.417877,
+              "f1_explanation": 0.504927,
+              "f1_non_monetary": 0.291187,
+              "f1_monetary": 0.33914,
+              "per_class": {
+                "Closed with explanation": {
+                  "precision": 0.873392,
+                  "recall": 0.355113,
+                  "f1": 0.504927,
+                  "support": 1230590
+                },
+                "Closed with non-monetary relief": {
+                  "precision": 0.181043,
+                  "recall": 0.743558,
+                  "f1": 0.291187,
+                  "support": 216653
+                },
+                "Closed with monetary relief": {
+                  "precision": 0.237473,
+                  "recall": 0.593029,
+                  "f1": 0.33914,
+                  "support": 38128
+                }
+              },
+              "confusion_matrix": [
+                [
+                  436998,
+                  727759,
+                  65833
+                ],
+                [
+                  48788,
+                  161094,
+                  6771
+                ],
+                [
+                  14560,
+                  957,
+                  22611
+                ]
+              ],
+              "predicted_share": {
+                "Closed with explanation": 0.336849,
+                "Closed with non-monetary relief": 0.599049,
+                "Closed with monetary relief": 0.064102
+              },
+              "delta_vs_lookup": 0.00155,
+              "delta_vs_nb": 0.0
+            },
+            {
+              "key": "hybrid_v2",
+              "name": "V2 公司级混合",
+              "n_rows": 1485371,
+              "macro_f1": 0.378418,
+              "accuracy": 0.417877,
+              "f1_explanation": 0.504927,
+              "f1_non_monetary": 0.291187,
+              "f1_monetary": 0.33914,
+              "per_class": {
+                "Closed with explanation": {
+                  "precision": 0.873392,
+                  "recall": 0.355113,
+                  "f1": 0.504927,
+                  "support": 1230590
+                },
+                "Closed with non-monetary relief": {
+                  "precision": 0.181043,
+                  "recall": 0.743558,
+                  "f1": 0.291187,
+                  "support": 216653
+                },
+                "Closed with monetary relief": {
+                  "precision": 0.237473,
+                  "recall": 0.593029,
+                  "f1": 0.33914,
+                  "support": 38128
+                }
+              },
+              "confusion_matrix": [
+                [
+                  436998,
+                  727759,
+                  65833
+                ],
+                [
+                  48788,
+                  161094,
+                  6771
+                ],
+                [
+                  14560,
+                  957,
+                  22611
+                ]
+              ],
+              "predicted_share": {
+                "Closed with explanation": 0.336849,
+                "Closed with non-monetary relief": 0.599049,
+                "Closed with monetary relief": 0.064102
+              },
+              "delta_vs_lookup": 0.00155,
+              "delta_vs_nb": 0.0
+            },
+            {
+              "key": "lookup_pic",
+              "name": "纯 P×I×C 查表",
+              "n_rows": 1485371,
+              "macro_f1": 0.376868,
+              "accuracy": 0.733463,
+              "f1_explanation": 0.838919,
+              "f1_non_monetary": 0.245247,
+              "f1_monetary": 0.046438,
+              "per_class": {
+                "Closed with explanation": {
+                  "precision": 0.840557,
+                  "recall": 0.837287,
+                  "f1": 0.838919,
+                  "support": 1230590
+                },
+                "Closed with non-monetary relief": {
+                  "precision": 0.225669,
+                  "recall": 0.268545,
+                  "f1": 0.245247,
+                  "support": 216653
+                },
+                "Closed with monetary relief": {
+                  "precision": 0.528237,
+                  "recall": 0.024287,
+                  "f1": 0.046438,
+                  "support": 38128
+                }
+              },
+              "confusion_matrix": [
+                [
+                  1030357,
+                  199479,
+                  754
+                ],
+                [
+                  158399,
+                  58181,
+                  73
+                ],
+                [
+                  37046,
+                  156,
+                  926
+                ]
+              ],
+              "predicted_share": {
+                "Closed with explanation": 0.82525,
+                "Closed with non-monetary relief": 0.17357,
+                "Closed with monetary relief": 0.00118
+              },
+              "delta_vs_lookup": 0.0,
+              "delta_vs_nb": -0.00155
+            },
+            {
+              "key": "naive_bayes",
+              "name": "纯 MultinomialNB",
+              "n_rows": 1485371,
+              "macro_f1": 0.378418,
+              "accuracy": 0.417877,
+              "f1_explanation": 0.504927,
+              "f1_non_monetary": 0.291187,
+              "f1_monetary": 0.33914,
+              "per_class": {
+                "Closed with explanation": {
+                  "precision": 0.873392,
+                  "recall": 0.355113,
+                  "f1": 0.504927,
+                  "support": 1230590
+                },
+                "Closed with non-monetary relief": {
+                  "precision": 0.181043,
+                  "recall": 0.743558,
+                  "f1": 0.291187,
+                  "support": 216653
+                },
+                "Closed with monetary relief": {
+                  "precision": 0.237473,
+                  "recall": 0.593029,
+                  "f1": 0.33914,
+                  "support": 38128
+                }
+              },
+              "confusion_matrix": [
+                [
+                  436998,
+                  727759,
+                  65833
+                ],
+                [
+                  48788,
+                  161094,
+                  6771
+                ],
+                [
+                  14560,
+                  957,
+                  22611
+                ]
+              ],
+              "predicted_share": {
+                "Closed with explanation": 0.336849,
+                "Closed with non-monetary relief": 0.599049,
+                "Closed with monetary relief": 0.064102
+              },
+              "delta_vs_lookup": 0.00155,
+              "delta_vs_nb": 0.0
+            }
+          ],
+          "degenerate_routing": {
+            "is_degenerate": true,
+            "reason": "验证集公司全部未见 ⇒ P×I×C 键与公司键都不可能命中 ⇒ 两变体全路由到 NB",
+            "checks": {
+              "company_mask_all_false": true,
+              "pic_mask_all_false": true,
+              "v1_equals_nb": true,
+              "v2_equals_nb": true
+            }
+          },
+          "nb_fit": {
+            "fit_seconds": 0.52,
+            "predict_seconds": 4.05,
+            "hyperparameters": {
+              "alpha": 0.1,
+              "n_features_one_hot": 4774,
+              "nnz": 14853700,
+              "class_weight": null
+            },
+            "encoder_leak_check": {
+              "n_known_categories": 4511,
+              "n_leaked": 0,
+              "check": "PASS",
+              "policy": "GroupKFold：公司交集必须为 0（硬断言）"
+            }
+          },
+          "fold": 1,
+          "company_overlap": {
+            "n_train_companies": 4511,
+            "n_val_companies": 2256,
+            "n_overlap": 0,
+            "check": "PASS"
+          },
+          "elapsed_seconds": 22.2
+        },
+        {
+          "label": "groupkfold_fold2",
+          "n_train_rows": 2970741,
+          "n_eval_rows": 1485370,
+          "class_distribution": {
+            "Closed with explanation": {
+              "n": 874862,
+              "share": 0.588986
+            },
+            "Closed with non-monetary relief": {
+              "n": 563885,
+              "share": 0.379626
+            },
+            "Closed with monetary relief": {
+              "n": 46623,
+              "share": 0.031388
+            }
+          },
+          "chain": {
+            "n_pic_combos_train": 40700,
+            "n_pi_combos_train": 284,
+            "global_majority": "Closed with explanation",
+            "build_seconds": 8.813
+          },
+          "lookup_levels": {
+            "n_rows": 1485370,
+            "level1_pic_rows": 0,
+            "level2_pi_rows": 1485364,
+            "level3_majority_rows": 6,
+            "level1_share": 0.0,
+            "level2_share": 0.999996,
+            "level3_share": 4e-06,
+            "pic": {
+              "keys": [
+                "Product",
+                "Issue",
+                "Company"
+              ],
+              "n_rows": 1485370,
+              "n_unique_combos": 20400,
+              "n_hit_combos": 0,
+              "combo_hit_share": 0.0,
+              "n_hit_rows": 0,
+              "row_hit_share": 0.0
+            },
+            "pi": {
+              "keys": [
+                "Product",
+                "Issue"
+              ],
+              "n_rows": 1485370,
+              "n_unique_combos": 267,
+              "n_hit_combos": 263,
+              "combo_hit_share": 0.985019,
+              "n_hit_rows": 1485364,
+              "row_hit_share": 0.999996
+            },
+            "cross_check_vs_apply_lookup_chain": "PASS"
+          },
+          "companies": {
+            "n_train_companies": 4512,
+            "column": "Company",
+            "n_known_values": 4512,
+            "n_rows": 1485370,
+            "n_seen_rows": 0,
+            "seen_row_share": 0.0
+          },
+          "routing": {
+            "hybrid_v1": {
+              "rule": "P×I×C 已见 → 查表，未见 → NB",
+              "n_rows": 1485370,
+              "n_lookup_rows": 0,
+              "n_ml_rows": 1485370,
+              "lookup_share": 0.0,
+              "ml_share": 1.0,
+              "ml_model": "MultinomialNB",
+              "lookup_side_levels": {
+                "level1_pic_rows": 0,
+                "level2_pi_rows": 0,
+                "level3_majority_rows": 0,
+                "level1_share_of_lookup": null,
+                "level2_share_of_lookup": null,
+                "level3_share_of_lookup": null
+              },
+              "mask_source": "lookup_levels: level == 1"
+            },
+            "hybrid_v2": {
+              "rule": "公司已见 → 查表链，未见 → NB",
+              "n_rows": 1485370,
+              "n_lookup_rows": 0,
+              "n_ml_rows": 1485370,
+              "lookup_share": 0.0,
+              "ml_share": 1.0,
+              "ml_model": "MultinomialNB",
+              "lookup_side_levels": {
+                "level1_pic_rows": 0,
+                "level2_pi_rows": 0,
+                "level3_majority_rows": 0,
+                "level1_share_of_lookup": null,
+                "level2_share_of_lookup": null,
+                "level3_share_of_lookup": null
+              },
+              "mask_source": "Company ∈ 训练集公司集合"
+            }
+          },
+          "schemes": [
+            {
+              "key": "hybrid_v1",
+              "name": "V1 组合级混合",
+              "n_rows": 1485370,
+              "macro_f1": 0.341591,
+              "accuracy": 0.538941,
+              "f1_explanation": 0.693085,
+              "f1_non_monetary": 0.043255,
+              "f1_monetary": 0.288434,
+              "per_class": {
+                "Closed with explanation": {
+                  "precision": 0.577059,
+                  "recall": 0.867511,
+                  "f1": 0.693085,
+                  "support": 874862
+                },
+                "Closed with non-monetary relief": {
+                  "precision": 0.814829,
+                  "recall": 0.022217,
+                  "f1": 0.043255,
+                  "support": 563885
+                },
+                "Closed with monetary relief": {
+                  "precision": 0.187655,
+                  "recall": 0.623019,
+                  "f1": 0.288434,
+                  "support": 46623
+                }
+              },
+              "confusion_matrix": [
+                [
+                  758952,
+                  2813,
+                  113097
+                ],
+                [
+                  538712,
+                  12528,
+                  12645
+                ],
+                [
+                  17542,
+                  34,
+                  29047
+                ]
+              ],
+              "predicted_share": {
+                "Closed with explanation": 0.88544,
+                "Closed with non-monetary relief": 0.010351,
+                "Closed with monetary relief": 0.104209
+              },
+              "delta_vs_lookup": 0.067258,
+              "delta_vs_nb": 0.0
+            },
+            {
+              "key": "hybrid_v2",
+              "name": "V2 公司级混合",
+              "n_rows": 1485370,
+              "macro_f1": 0.341591,
+              "accuracy": 0.538941,
+              "f1_explanation": 0.693085,
+              "f1_non_monetary": 0.043255,
+              "f1_monetary": 0.288434,
+              "per_class": {
+                "Closed with explanation": {
+                  "precision": 0.577059,
+                  "recall": 0.867511,
+                  "f1": 0.693085,
+                  "support": 874862
+                },
+                "Closed with non-monetary relief": {
+                  "precision": 0.814829,
+                  "recall": 0.022217,
+                  "f1": 0.043255,
+                  "support": 563885
+                },
+                "Closed with monetary relief": {
+                  "precision": 0.187655,
+                  "recall": 0.623019,
+                  "f1": 0.288434,
+                  "support": 46623
+                }
+              },
+              "confusion_matrix": [
+                [
+                  758952,
+                  2813,
+                  113097
+                ],
+                [
+                  538712,
+                  12528,
+                  12645
+                ],
+                [
+                  17542,
+                  34,
+                  29047
+                ]
+              ],
+              "predicted_share": {
+                "Closed with explanation": 0.88544,
+                "Closed with non-monetary relief": 0.010351,
+                "Closed with monetary relief": 0.104209
+              },
+              "delta_vs_lookup": 0.067258,
+              "delta_vs_nb": 0.0
+            },
+            {
+              "key": "lookup_pic",
+              "name": "纯 P×I×C 查表",
+              "n_rows": 1485370,
+              "macro_f1": 0.274333,
+              "accuracy": 0.588409,
+              "f1_explanation": 0.740465,
+              "f1_non_monetary": 0.0,
+              "f1_monetary": 0.082535,
+              "per_class": {
+                "Closed with explanation": {
+                  "precision": 0.58908,
+                  "recall": 0.99657,
+                  "f1": 0.740465,
+                  "support": 874862
+                },
+                "Closed with non-monetary relief": {
+                  "precision": 0.0,
+                  "recall": 0.0,
+                  "f1": 0.0,
+                  "support": 563885
+                },
+                "Closed with monetary relief": {
+                  "precision": 0.402176,
+                  "recall": 0.045986,
+                  "f1": 0.082535,
+                  "support": 46623
+                }
+              },
+              "confusion_matrix": [
+                [
+                  871861,
+                  0,
+                  3001
+                ],
+                [
+                  563699,
+                  0,
+                  186
+                ],
+                [
+                  44479,
+                  0,
+                  2144
+                ]
+              ],
+              "predicted_share": {
+                "Closed with explanation": 0.996411,
+                "Closed with non-monetary relief": 0.0,
+                "Closed with monetary relief": 0.003589
+              },
+              "delta_vs_lookup": 0.0,
+              "delta_vs_nb": -0.067258
+            },
+            {
+              "key": "naive_bayes",
+              "name": "纯 MultinomialNB",
+              "n_rows": 1485370,
+              "macro_f1": 0.341591,
+              "accuracy": 0.538941,
+              "f1_explanation": 0.693085,
+              "f1_non_monetary": 0.043255,
+              "f1_monetary": 0.288434,
+              "per_class": {
+                "Closed with explanation": {
+                  "precision": 0.577059,
+                  "recall": 0.867511,
+                  "f1": 0.693085,
+                  "support": 874862
+                },
+                "Closed with non-monetary relief": {
+                  "precision": 0.814829,
+                  "recall": 0.022217,
+                  "f1": 0.043255,
+                  "support": 563885
+                },
+                "Closed with monetary relief": {
+                  "precision": 0.187655,
+                  "recall": 0.623019,
+                  "f1": 0.288434,
+                  "support": 46623
+                }
+              },
+              "confusion_matrix": [
+                [
+                  758952,
+                  2813,
+                  113097
+                ],
+                [
+                  538712,
+                  12528,
+                  12645
+                ],
+                [
+                  17542,
+                  34,
+                  29047
+                ]
+              ],
+              "predicted_share": {
+                "Closed with explanation": 0.88544,
+                "Closed with non-monetary relief": 0.010351,
+                "Closed with monetary relief": 0.104209
+              },
+              "delta_vs_lookup": 0.067258,
+              "delta_vs_nb": 0.0
+            }
+          ],
+          "degenerate_routing": {
+            "is_degenerate": true,
+            "reason": "验证集公司全部未见 ⇒ P×I×C 键与公司键都不可能命中 ⇒ 两变体全路由到 NB",
+            "checks": {
+              "company_mask_all_false": true,
+              "pic_mask_all_false": true,
+              "v1_equals_nb": true,
+              "v2_equals_nb": true
+            }
+          },
+          "nb_fit": {
+            "fit_seconds": 0.51,
+            "predict_seconds": 3.97,
+            "hyperparameters": {
+              "alpha": 0.1,
+              "n_features_one_hot": 4775,
+              "nnz": 14853705,
+              "class_weight": null
+            },
+            "encoder_leak_check": {
+              "n_known_categories": 4512,
+              "n_leaked": 0,
+              "check": "PASS",
+              "policy": "GroupKFold：公司交集必须为 0（硬断言）"
+            }
+          },
+          "fold": 2,
+          "company_overlap": {
+            "n_train_companies": 4512,
+            "n_val_companies": 2255,
+            "n_overlap": 0,
+            "check": "PASS"
+          },
+          "elapsed_seconds": 22.4
+        },
+        {
+          "label": "groupkfold_fold3",
+          "n_train_rows": 2970741,
+          "n_eval_rows": 1485370,
+          "class_distribution": {
+            "Closed with explanation": {
+              "n": 1136135,
+              "share": 0.764883
+            },
+            "Closed with non-monetary relief": {
+              "n": 287337,
+              "share": 0.193445
+            },
+            "Closed with monetary relief": {
+              "n": 61898,
+              "share": 0.041672
+            }
+          },
+          "chain": {
+            "n_pic_combos_train": 40521,
+            "n_pi_combos_train": 281,
+            "global_majority": "Closed with explanation",
+            "build_seconds": 8.807
+          },
+          "lookup_levels": {
+            "n_rows": 1485370,
+            "level1_pic_rows": 0,
+            "level2_pi_rows": 1485359,
+            "level3_majority_rows": 11,
+            "level1_share": 0.0,
+            "level2_share": 0.999993,
+            "level3_share": 7e-06,
+            "pic": {
+              "keys": [
+                "Product",
+                "Issue",
+                "Company"
+              ],
+              "n_rows": 1485370,
+              "n_unique_combos": 20579,
+              "n_hit_combos": 0,
+              "combo_hit_share": 0.0,
+              "n_hit_rows": 0,
+              "row_hit_share": 0.0
+            },
+            "pi": {
+              "keys": [
+                "Product",
+                "Issue"
+              ],
+              "n_rows": 1485370,
+              "n_unique_combos": 273,
+              "n_hit_combos": 266,
+              "combo_hit_share": 0.974359,
+              "n_hit_rows": 1485359,
+              "row_hit_share": 0.999993
+            },
+            "cross_check_vs_apply_lookup_chain": "PASS"
+          },
+          "companies": {
+            "n_train_companies": 4511,
+            "column": "Company",
+            "n_known_values": 4511,
+            "n_rows": 1485370,
+            "n_seen_rows": 0,
+            "seen_row_share": 0.0
+          },
+          "routing": {
+            "hybrid_v1": {
+              "rule": "P×I×C 已见 → 查表，未见 → NB",
+              "n_rows": 1485370,
+              "n_lookup_rows": 0,
+              "n_ml_rows": 1485370,
+              "lookup_share": 0.0,
+              "ml_share": 1.0,
+              "ml_model": "MultinomialNB",
+              "lookup_side_levels": {
+                "level1_pic_rows": 0,
+                "level2_pi_rows": 0,
+                "level3_majority_rows": 0,
+                "level1_share_of_lookup": null,
+                "level2_share_of_lookup": null,
+                "level3_share_of_lookup": null
+              },
+              "mask_source": "lookup_levels: level == 1"
+            },
+            "hybrid_v2": {
+              "rule": "公司已见 → 查表链，未见 → NB",
+              "n_rows": 1485370,
+              "n_lookup_rows": 0,
+              "n_ml_rows": 1485370,
+              "lookup_share": 0.0,
+              "ml_share": 1.0,
+              "ml_model": "MultinomialNB",
+              "lookup_side_levels": {
+                "level1_pic_rows": 0,
+                "level2_pi_rows": 0,
+                "level3_majority_rows": 0,
+                "level1_share_of_lookup": null,
+                "level2_share_of_lookup": null,
+                "level3_share_of_lookup": null
+              },
+              "mask_source": "Company ∈ 训练集公司集合"
+            }
+          },
+          "schemes": [
+            {
+              "key": "hybrid_v1",
+              "name": "V1 组合级混合",
+              "n_rows": 1485370,
+              "macro_f1": 0.460862,
+              "accuracy": 0.670492,
+              "f1_explanation": 0.788844,
+              "f1_non_monetary": 0.249248,
+              "f1_monetary": 0.344494,
+              "per_class": {
+                "Closed with explanation": {
+                  "precision": 0.784445,
+                  "recall": 0.793292,
+                  "f1": 0.788844,
+                  "support": 1136135
+                },
+                "Closed with non-monetary relief": {
+                  "precision": 0.299056,
+                  "recall": 0.213662,
+                  "f1": 0.249248,
+                  "support": 287337
+                },
+                "Closed with monetary relief": {
+                  "precision": 0.253552,
+                  "recall": 0.537158,
+                  "f1": 0.344494,
+                  "support": 61898
+                }
+              },
+              "confusion_matrix": [
+                [
+                  901287,
+                  143783,
+                  91065
+                ],
+                [
+                  219125,
+                  61393,
+                  6819
+                ],
+                [
+                  28536,
+                  113,
+                  33249
+                ]
+              ],
+              "predicted_share": {
+                "Closed with explanation": 0.77351,
+                "Closed with non-monetary relief": 0.138207,
+                "Closed with monetary relief": 0.088283
+              },
+              "delta_vs_lookup": 0.159542,
+              "delta_vs_nb": 0.0
+            },
+            {
+              "key": "hybrid_v2",
+              "name": "V2 公司级混合",
+              "n_rows": 1485370,
+              "macro_f1": 0.460862,
+              "accuracy": 0.670492,
+              "f1_explanation": 0.788844,
+              "f1_non_monetary": 0.249248,
+              "f1_monetary": 0.344494,
+              "per_class": {
+                "Closed with explanation": {
+                  "precision": 0.784445,
+                  "recall": 0.793292,
+                  "f1": 0.788844,
+                  "support": 1136135
+                },
+                "Closed with non-monetary relief": {
+                  "precision": 0.299056,
+                  "recall": 0.213662,
+                  "f1": 0.249248,
+                  "support": 287337
+                },
+                "Closed with monetary relief": {
+                  "precision": 0.253552,
+                  "recall": 0.537158,
+                  "f1": 0.344494,
+                  "support": 61898
+                }
+              },
+              "confusion_matrix": [
+                [
+                  901287,
+                  143783,
+                  91065
+                ],
+                [
+                  219125,
+                  61393,
+                  6819
+                ],
+                [
+                  28536,
+                  113,
+                  33249
+                ]
+              ],
+              "predicted_share": {
+                "Closed with explanation": 0.77351,
+                "Closed with non-monetary relief": 0.138207,
+                "Closed with monetary relief": 0.088283
+              },
+              "delta_vs_lookup": 0.159542,
+              "delta_vs_nb": 0.0
+            },
+            {
+              "key": "lookup_pic",
+              "name": "纯 P×I×C 查表",
+              "n_rows": 1485370,
+              "macro_f1": 0.30132,
+              "accuracy": 0.749986,
+              "f1_explanation": 0.856666,
+              "f1_non_monetary": 0.023968,
+              "f1_monetary": 0.023327,
+              "per_class": {
+                "Closed with explanation": {
+                  "precision": 0.763013,
+                  "recall": 0.976527,
+                  "f1": 0.856666,
+                  "support": 1136135
+                },
+                "Closed with non-monetary relief": {
+                  "precision": 0.128345,
+                  "recall": 0.013218,
+                  "f1": 0.023968,
+                  "support": 287337
+                },
+                "Closed with monetary relief": {
+                  "precision": 0.431646,
+                  "recall": 0.011987,
+                  "f1": 0.023327,
+                  "support": 61898
+                }
+              },
+              "confusion_matrix": [
+                [
+                  1109466,
+                  25776,
+                  893
+                ],
+                [
+                  283455,
+                  3798,
+                  84
+                ],
+                [
+                  61138,
+                  18,
+                  742
+                ]
+              ],
+              "predicted_share": {
+                "Closed with explanation": 0.97892,
+                "Closed with non-monetary relief": 0.019922,
+                "Closed with monetary relief": 0.001157
+              },
+              "delta_vs_lookup": 0.0,
+              "delta_vs_nb": -0.159542
+            },
+            {
+              "key": "naive_bayes",
+              "name": "纯 MultinomialNB",
+              "n_rows": 1485370,
+              "macro_f1": 0.460862,
+              "accuracy": 0.670492,
+              "f1_explanation": 0.788844,
+              "f1_non_monetary": 0.249248,
+              "f1_monetary": 0.344494,
+              "per_class": {
+                "Closed with explanation": {
+                  "precision": 0.784445,
+                  "recall": 0.793292,
+                  "f1": 0.788844,
+                  "support": 1136135
+                },
+                "Closed with non-monetary relief": {
+                  "precision": 0.299056,
+                  "recall": 0.213662,
+                  "f1": 0.249248,
+                  "support": 287337
+                },
+                "Closed with monetary relief": {
+                  "precision": 0.253552,
+                  "recall": 0.537158,
+                  "f1": 0.344494,
+                  "support": 61898
+                }
+              },
+              "confusion_matrix": [
+                [
+                  901287,
+                  143783,
+                  91065
+                ],
+                [
+                  219125,
+                  61393,
+                  6819
+                ],
+                [
+                  28536,
+                  113,
+                  33249
+                ]
+              ],
+              "predicted_share": {
+                "Closed with explanation": 0.77351,
+                "Closed with non-monetary relief": 0.138207,
+                "Closed with monetary relief": 0.088283
+              },
+              "delta_vs_lookup": 0.159542,
+              "delta_vs_nb": 0.0
+            }
+          ],
+          "degenerate_routing": {
+            "is_degenerate": true,
+            "reason": "验证集公司全部未见 ⇒ P×I×C 键与公司键都不可能命中 ⇒ 两变体全路由到 NB",
+            "checks": {
+              "company_mask_all_false": true,
+              "pic_mask_all_false": true,
+              "v1_equals_nb": true,
+              "v2_equals_nb": true
+            }
+          },
+          "nb_fit": {
+            "fit_seconds": 0.49,
+            "predict_seconds": 4.43,
+            "hyperparameters": {
+              "alpha": 0.1,
+              "n_features_one_hot": 4772,
+              "nnz": 14853705,
+              "class_weight": null
+            },
+            "encoder_leak_check": {
+              "n_known_categories": 4511,
+              "n_leaked": 0,
+              "check": "PASS",
+              "policy": "GroupKFold：公司交集必须为 0（硬断言）"
+            }
+          },
+          "fold": 3,
+          "company_overlap": {
+            "n_train_companies": 4511,
+            "n_val_companies": 2256,
+            "n_overlap": 0,
+            "check": "PASS"
+          },
+          "elapsed_seconds": 22.4
+        }
+      ],
+      "summary": {
+        "hybrid_v1": {
+          "name": "V1 组合级混合",
+          "macro_f1_mean": 0.393624,
+          "macro_f1_std": 0.049865,
+          "per_fold": [
+            0.378418,
+            0.341591,
+            0.460862
+          ],
+          "min": 0.341591,
+          "max": 0.460862
+        },
+        "hybrid_v2": {
+          "name": "V2 公司级混合",
+          "macro_f1_mean": 0.393624,
+          "macro_f1_std": 0.049865,
+          "per_fold": [
+            0.378418,
+            0.341591,
+            0.460862
+          ],
+          "min": 0.341591,
+          "max": 0.460862
+        },
+        "lookup_pic": {
+          "name": "纯 P×I×C 查表",
+          "macro_f1_mean": 0.317507,
+          "macro_f1_std": 0.043396,
+          "per_fold": [
+            0.376868,
+            0.274333,
+            0.30132
+          ],
+          "min": 0.274333,
+          "max": 0.376868
+        },
+        "naive_bayes": {
+          "name": "纯 MultinomialNB",
+          "macro_f1_mean": 0.393624,
+          "macro_f1_std": 0.049865,
+          "per_fold": [
+            0.378418,
+            0.341591,
+            0.460862
+          ],
+          "min": 0.341591,
+          "max": 0.460862
+        }
+      }
+    }
+  },
+  "selection": {
+    "rule": "混合在 validation 上 ≥ 纯查表，且在 GroupKFold 上 ≥ 纯 NB（容差 0.002）→ 建议混合；否则建议纯方案",
+    "selected": "hybrid_v1",
+    "selected_variant": "hybrid_v1",
+    "decision": "hybrid",
+    "variant_comparison_validation": {
+      "hybrid_v1": 0.403196,
+      "hybrid_v2": 0.363742,
+      "winner": "hybrid_v1",
+      "margin": 0.039454
+    },
+    "checks": {
+      "validation_hybrid_ge_lookup": {
+        "hybrid": 0.403196,
+        "lookup": 0.363383,
+        "margin": 0.039813,
+        "threshold": 0.0,
+        "pass": true
+      },
+      "groupkfold_hybrid_ge_nb": {
+        "hybrid": 0.393624,
+        "nb": 0.393624,
+        "margin": 0.0,
+        "threshold": -0.002,
+        "pass": true
+      }
+    },
+    "validation_ranking": [
+      "naive_bayes",
+      "hybrid_v1",
+      "hybrid_v2",
+      "lookup_pic"
+    ],
+    "groupkfold_ranking": [
+      "hybrid_v1",
+      "hybrid_v2",
+      "naive_bayes",
+      "lookup_pic"
+    ],
+    "dominated_by_pure_scheme": [
+      {
+        "key": "naive_bayes",
+        "validation": 0.535363,
+        "group_kfold": 0.393624,
+        "validation_margin": 0.132167,
+        "groupkfold_margin": 0.0
+      }
+    ],
+    "groupkfold_check_is_degenerate": true,
+    "note": "GroupKFold 一栏中两个变体与纯 NB 逐位相同（掩码全 False，路由规则决定），差值恒为 0，因此这条检查只能证明「混合不会低于 NB」，不能证明「混合在跨公司场景同样有效」；变体之间的真实区分力只来自 validation，而 validation 天然偏查表。混合方案的外部效度由阶段 B 的测试集确认。"
+  },
+  "decision_log_suggestions": {
+    "26": {
+      "id": 26,
+      "title": "混合方案（查表 + NB 路由）选型结论",
+      "options": "A. 纯查表（测试集分数最高）；B. 纯 NB（GroupKFold 最强）；C. 混合，两个变体：V1 组合级 / V2 公司级",
+      "decision": "选 V1 组合级混合进阶段四。",
+      "text": "选 V1 组合级混合进阶段四。判定按下述规则逐条执行：混合在 validation 上 ≥ 纯查表、且在 GroupKFold 上 ≥ 纯 NB（容差 0.002）；变体取 validation 更高者（打平取 V1）。阶段 A 全程只读 train.parquet（sub-train/validation 时间切分 + GroupKFold by Company 3 折），test.parquet 未读。口径一（validation 2023，1,291,331 行，公司与组合大多已见）：V1 0.4032、V2 0.3637、纯查表 0.3634、纯 NB 0.5354。混合相对查表的差值 +0.0398；V1 与 V2 相差 0.0395，原因是两者的回退对象不同：V1 把 7.80% 的行交给 NB，V2 只交 0.12%、其余 99.88% 仍走查表链；而查表链在「公司已见、组合未见」时只能落到 P×I 或全局多数类，V2 的查表侧有 7.30% 的行最终是多数类猜测。validation 的 explanation 占比 56.3%、训练期 79.5%，多数类猜测在这一年格外吃亏——这正是 V2 相对纯查表几乎没改善（+0.0004）、而 V1 有 +0.0398 的原因。但必须同时指出一件对结论强度不利的事实：validation 排行榜是 纯 MultinomialNB 0.5354、V1 组合级混合 0.4032、V2 公司级混合 0.3637、纯 P×I×C 查表 0.3634，混合并没有排在第一位。纯 MultinomialNB 在两个口径上都不劣于混合（validation 差 +0.1322，GroupKFold 差 +0.0000），也就是说混合被一个更简单的纯方案支配。规则之所以仍判定为混合，是因为它比的是「各口径对应的那个纯方案」（validation 比查表、GroupKFold 比 NB），而不是「最强的纯方案」——这个差别必须写明，否则结论会比证据支持的更强。口径二（GroupKFold 3 折）：V1 0.3936±0.0499、V2 0.3936±0.0499、查表 0.3175±0.0434、NB 0.3936±0.0499。这里的两个 0.0000 差值不是巧合：每折验证集公司全部未见，P×I×C 键含公司键、公司级路由键就是公司本身，两套掩码必然全 False，混合结构性退化为纯 NB（脚本内用 np.array_equal 逐位断言）。所以这一栏只能证明「混合不会低于 NB」，不能证明「混合在跨公司场景有效」，也不能用来区分 V1/V2。必须同时记录三点：① validation 天然偏查表（绝大多数公司已在训练集里），它的优势不能外推到 2024+ 的新公司；② V2 比 V1 多维护一张 P×I 表，若两者分数差距小于 0.002，工程上应选 V1；③ 混合的复杂度成本是「两套模型 + 一套路由键表」，最终是否值得由阶段 B 的测试集确认结果决定。",
+      "selected": "hybrid_v1",
+      "rule": "混合在 validation 上 ≥ 纯查表，且在 GroupKFold 上 ≥ 纯 NB（容差 0.002）→ 建议混合；否则建议纯方案",
+      "checks": {
+        "validation_hybrid_ge_lookup": {
+          "hybrid": 0.403196,
+          "lookup": 0.363383,
+          "margin": 0.039813,
+          "threshold": 0.0,
+          "pass": true
+        },
+        "groupkfold_hybrid_ge_nb": {
+          "hybrid": 0.393624,
+          "nb": 0.393624,
+          "margin": 0.0,
+          "threshold": -0.002,
+          "pass": true
+        }
+      }
+    }
+  }
+}

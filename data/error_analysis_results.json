@@ -1,0 +1,1331 @@
+{
+  "meta": {
+    "generated_at": "2026-11-29T19:45:37+08:00",
+    "script": "src/model_error_analysis.py",
+    "task": "T3.5 阶段 B：测试集最终确认 + 错误分析",
+    "test_used": true,
+    "test_use_count": 2,
+    "purpose": "确认阶段 A 选定方案的测试集表现 + 错误分析；未用于任何调参或选型，配置与 T3.2 完全一致",
+    "test_rows": 11160958,
+    "train_rows": 4456111,
+    "smoke": false,
+    "seed": 42,
+    "n_bootstrap": 1000,
+    "features": [
+      "Product",
+      "Issue",
+      "Company",
+      "State",
+      "Submitted via"
+    ],
+    "target_classes": [
+      "Closed with explanation",
+      "Closed with non-monetary relief",
+      "Closed with monetary relief"
+    ],
+    "config_check": {
+      "status": "PASS",
+      "checked": {
+        "num_leaves": 63,
+        "learning_rate": 0.1,
+        "n_rounds": 94,
+        "nb_alpha": 0.1
+      },
+      "source": "data/model_comparison.json"
+    },
+    "train_guard": {
+      "n_fit_rows": 4456111,
+      "fit_date_min": "2011-12-01",
+      "fit_date_max": "2023-12-31",
+      "train_cutoff": "2023-12-31",
+      "leakage_check": "PASS"
+    },
+    "test_guard": {
+      "test_date_min": "2024-01-01",
+      "test_date_max": "2026-07-03",
+      "train_date_max": "2023-12-31",
+      "leakage_check": "PASS"
+    },
+    "train_class_distribution": {
+      "Closed with explanation": {
+        "n": 3241587,
+        "share": 0.727448
+      },
+      "Closed with non-monetary relief": {
+        "n": 1067875,
+        "share": 0.239643
+      },
+      "Closed with monetary relief": {
+        "n": 146649,
+        "share": 0.03291
+      }
+    },
+    "test_class_distribution": {
+      "Closed with explanation": {
+        "n": 6680816,
+        "share": 0.598588
+      },
+      "Closed with non-monetary relief": {
+        "n": 4415598,
+        "share": 0.395629
+      },
+      "Closed with monetary relief": {
+        "n": 64544,
+        "share": 0.005783
+      }
+    },
+    "environment": {
+      "python": "3.13.9",
+      "pandas": "2.3.3",
+      "numpy": "2.3.5",
+      "sklearn": "1.7.2"
+    },
+    "peak_rss_mb": 1291.1,
+    "memory_budget_gb": 4.0,
+    "elapsed_seconds": 206.7
+  },
+  "final_confirmation": {
+    "n_test_rows": 11160958,
+    "selected_scheme": "hybrid_v1",
+    "selection_source": "data/hybrid_results.json",
+    "rows": [
+      {
+        "key": "lookup_pic",
+        "name": "纯 P×I×C 查表",
+        "macro_f1": 0.479672,
+        "ci_lo": 0.478639,
+        "ci_hi": 0.480713,
+        "ci_width": 0.002074,
+        "accuracy": 0.679218,
+        "f1_explanation": 0.74102,
+        "f1_non_monetary": 0.582879,
+        "f1_monetary": 0.115116,
+        "per_class": {
+          "Closed with explanation": {
+            "precision": 0.717115,
+            "recall": 0.766575,
+            "f1": 0.74102,
+            "support": 6680816
+          },
+          "Closed with non-monetary relief": {
+            "precision": 0.612502,
+            "recall": 0.555989,
+            "f1": 0.582879,
+            "support": 4415598
+          },
+          "Closed with monetary relief": {
+            "precision": 0.390117,
+            "recall": 0.06752,
+            "f1": 0.115116,
+            "support": 64544
+          }
+        },
+        "predicted_share": {
+          "Closed with explanation": 0.639873,
+          "Closed with non-monetary relief": 0.359126,
+          "Closed with monetary relief": 0.001001
+        },
+        "confusion_matrix": [
+          [
+            5121346,
+            1552941,
+            6529
+          ],
+          [
+            1960289,
+            2455025,
+            284
+          ],
+          [
+            59964,
+            222,
+            4358
+          ]
+        ],
+        "n_rows": 11160958,
+        "train_seconds": 13.0,
+        "predict_seconds": 8.4,
+        "bootstrap": {
+          "n_boot": 1000,
+          "seed": 42,
+          "mean": 0.479658,
+          "std": 0.000541,
+          "ci_percentiles": [
+            2.5,
+            97.5
+          ]
+        },
+        "lookup_stats": {
+          "hit_rows": 11111950,
+          "hit_rate": 0.995609,
+          "fallback_rows": 49008,
+          "n_combos_train": 61100,
+          "n_pi_combos_train": 288,
+          "global_majority": "Closed with explanation",
+          "chain_levels": {
+            "level1_pic_rows": 11111950,
+            "level2_pi_rows": 48984,
+            "level3_majority_rows": 24
+          },
+          "pic_unique_combos": 34503,
+          "seconds": 8.4,
+          "cross_check": "PASS"
+        }
+      },
+      {
+        "key": "naive_bayes",
+        "name": "MultinomialNB",
+        "macro_f1": 0.41674,
+        "ci_lo": 0.416049,
+        "ci_hi": 0.417451,
+        "ci_width": 0.001402,
+        "accuracy": 0.472682,
+        "f1_explanation": 0.475395,
+        "f1_non_monetary": 0.475583,
+        "f1_monetary": 0.299242,
+        "per_class": {
+          "Closed with explanation": {
+            "precision": 0.591013,
+            "recall": 0.397611,
+            "f1": 0.475395,
+            "support": 6680816
+          },
+          "Closed with non-monetary relief": {
+            "precision": 0.402478,
+            "recall": 0.581139,
+            "f1": 0.475583,
+            "support": 4415598
+          },
+          "Closed with monetary relief": {
+            "precision": 0.182845,
+            "recall": 0.823423,
+            "f1": 0.299242,
+            "support": 64544
+          }
+        },
+        "predicted_share": {
+          "Closed with explanation": 0.402707,
+          "Closed with non-monetary relief": 0.57125,
+          "Closed with monetary relief": 0.026043
+        },
+        "confusion_matrix": [
+          [
+            2656364,
+            3809102,
+            215350
+          ],
+          [
+            1827352,
+            2566076,
+            22170
+          ],
+          [
+            10877,
+            520,
+            53147
+          ]
+        ],
+        "n_rows": 11160958,
+        "train_seconds": 0.8,
+        "predict_seconds": 32.5,
+        "bootstrap": {
+          "n_boot": 1000,
+          "seed": 42,
+          "mean": 0.416738,
+          "std": 0.000363,
+          "ci_percentiles": [
+            2.5,
+            97.5
+          ]
+        }
+      },
+      {
+        "key": "lightgbm",
+        "name": "LightGBM",
+        "macro_f1": 0.40682,
+        "ci_lo": 0.406245,
+        "ci_hi": 0.407405,
+        "ci_width": 0.00116,
+        "accuracy": 0.477939,
+        "f1_explanation": 0.475254,
+        "f1_non_monetary": 0.490336,
+        "f1_monetary": 0.254871,
+        "per_class": {
+          "Closed with explanation": {
+            "precision": 0.602693,
+            "recall": 0.392301,
+            "f1": 0.475254,
+            "support": 6680816
+          },
+          "Closed with non-monetary relief": {
+            "precision": 0.414106,
+            "recall": 0.600965,
+            "f1": 0.490336,
+            "support": 4415598
+          },
+          "Closed with monetary relief": {
+            "precision": 0.147782,
+            "recall": 0.925586,
+            "f1": 0.254871,
+            "support": 64544
+          }
+        },
+        "predicted_share": {
+          "Closed with explanation": 0.389629,
+          "Closed with non-monetary relief": 0.574151,
+          "Closed with monetary relief": 0.03622
+        },
+        "confusion_matrix": [
+          [
+            2620894,
+            3753619,
+            306303
+          ],
+          [
+            1723774,
+            2653618,
+            38206
+          ],
+          [
+            3970,
+            833,
+            59741
+          ]
+        ],
+        "n_rows": 11160958,
+        "train_seconds": 43.85,
+        "predict_seconds": 92.3,
+        "bootstrap": {
+          "n_boot": 1000,
+          "seed": 42,
+          "mean": 0.406814,
+          "std": 0.000306,
+          "ci_percentiles": [
+            2.5,
+            97.5
+          ]
+        },
+        "unseen_rate": {
+          "Product": {
+            "n_unseen_rows": 0,
+            "unseen_rate": 0.0
+          },
+          "Issue": {
+            "n_unseen_rows": 18,
+            "unseen_rate": 2e-06
+          },
+          "Company": {
+            "n_unseen_rows": 16830,
+            "unseen_rate": 0.001508
+          },
+          "State": {
+            "n_unseen_rows": 0,
+            "unseen_rate": 0.0
+          },
+          "Submitted via": {
+            "n_unseen_rows": 0,
+            "unseen_rate": 0.0
+          }
+        }
+      },
+      {
+        "key": "selected",
+        "name": "选定方案（V1 组合级混合）",
+        "macro_f1": 0.480687,
+        "ci_lo": 0.479663,
+        "ci_hi": 0.481729,
+        "ci_width": 0.002066,
+        "accuracy": 0.678722,
+        "f1_explanation": 0.740497,
+        "f1_non_monetary": 0.582807,
+        "f1_monetary": 0.118756,
+        "per_class": {
+          "Closed with explanation": {
+            "precision": 0.716941,
+            "recall": 0.765654,
+            "f1": 0.740497,
+            "support": 6680816
+          },
+          "Closed with non-monetary relief": {
+            "precision": 0.612299,
+            "recall": 0.556025,
+            "f1": 0.582807,
+            "support": 4415598
+          },
+          "Closed with monetary relief": {
+            "precision": 0.292653,
+            "recall": 0.074492,
+            "f1": 0.118756,
+            "support": 64544
+          }
+        },
+        "predicted_share": {
+          "Closed with explanation": 0.63926,
+          "Closed with non-monetary relief": 0.359268,
+          "Closed with monetary relief": 0.001472
+        },
+        "confusion_matrix": [
+          [
+            5115195,
+            1554363,
+            11258
+          ],
+          [
+            1960050,
+            2455185,
+            363
+          ],
+          [
+            59506,
+            230,
+            4808
+          ]
+        ],
+        "n_rows": 11160958,
+        "train_seconds": null,
+        "predict_seconds": null,
+        "bootstrap": {
+          "n_boot": 1000,
+          "seed": 42,
+          "mean": 0.480682,
+          "std": 0.000533,
+          "ci_percentiles": [
+            2.5,
+            97.5
+          ]
+        },
+        "selected_scheme": "hybrid_v1",
+        "routing": {
+          "routed_to_lookup": 11111950,
+          "routed_to_nb": 49008,
+          "lookup_share": 0.995609
+        }
+      }
+    ],
+    "paired_change_vs_lookup": {
+      "base": "纯 P×I×C 查表",
+      "new": "选定方案（V1 组合级混合）",
+      "n_changed": 6848,
+      "changed_share": 0.000614,
+      "n_new_better": 610,
+      "n_base_better": 6151,
+      "n_both_wrong": 87,
+      "net_gain_rows": -5541,
+      "accuracy_delta": -0.000496,
+      "per_class_changed": {
+        "0": {
+          "n_changed": 6151,
+          "new_better": 0,
+          "base_better": 6151,
+          "net_gain_rows": -6151
+        },
+        "1": {
+          "n_changed": 239,
+          "new_better": 160,
+          "base_better": 0,
+          "net_gain_rows": 160
+        },
+        "2": {
+          "n_changed": 458,
+          "new_better": 450,
+          "base_better": 0,
+          "net_gain_rows": 450
+        }
+      },
+      "mcnemar_exact_p": 0.0,
+      "test": "精确二项检验（H0：改对与改错概率相等，双侧）",
+      "note": "只在两条预测不一致的行上统计；这些行里两方不可能同时对，因此三个计数之和等于不一致行数"
+    },
+    "repro_check": {
+      "items": {
+        "lookup_pic": {
+          "current": 0.479672,
+          "t32": 0.479672,
+          "abs_diff": 0.0,
+          "tolerance": 0.001,
+          "status": "PASS"
+        },
+        "naive_bayes": {
+          "current": 0.41674,
+          "t32": 0.41674,
+          "abs_diff": 0.0,
+          "tolerance": 0.001,
+          "status": "PASS"
+        },
+        "lightgbm": {
+          "current": 0.40682,
+          "t32": 0.40682,
+          "abs_diff": 0.0,
+          "tolerance": 0.001,
+          "status": "PASS"
+        }
+      },
+      "status": "PASS",
+      "note": "同一份 train/test、同一套配置、确定性算法；差异只应来自浮点求和顺序"
+    }
+  },
+  "cross_protocol": {
+    "rows": [
+      {
+        "key": "hybrid_v1",
+        "name": "V1 组合级混合",
+        "validation": 0.403196,
+        "group_kfold": 0.393624,
+        "test": 0.480687,
+        "span_validation_to_test": 0.087063
+      },
+      {
+        "key": "hybrid_v2",
+        "name": "V2 公司级混合",
+        "validation": 0.363742,
+        "group_kfold": 0.393624,
+        "test": null,
+        "span_validation_to_test": 0.029882
+      },
+      {
+        "key": "lookup_pic",
+        "name": "纯 P×I×C 查表",
+        "validation": 0.363383,
+        "group_kfold": 0.317507,
+        "test": 0.479672,
+        "span_validation_to_test": 0.162165
+      },
+      {
+        "key": "naive_bayes",
+        "name": "纯 MultinomialNB",
+        "validation": 0.535363,
+        "group_kfold": 0.393624,
+        "test": 0.41674,
+        "span_validation_to_test": 0.141739
+      }
+    ],
+    "note": "GroupKFold 一栏的 V1/V2 与 NB 必然相等（路由结构性退化）；validation 与测试集对'最优方案'的判断相反，说明单口径不足以选型"
+  },
+  "failure_taxonomy": {
+    "by_scheme": {
+      "lookup_pic": {
+        "cells": {
+          "exp_to_nonmon": {
+            "true": "explanation",
+            "predicted": "non-monetary",
+            "description": "把无赔偿判成非金钱救济",
+            "n": 1552941,
+            "share_of_true_class": 0.232448,
+            "share_of_all_rows": 0.13914
+          },
+          "nonmon_to_exp": {
+            "true": "non-monetary",
+            "predicted": "explanation",
+            "description": "把非金钱救济判成无赔偿",
+            "n": 1960289,
+            "share_of_true_class": 0.443946,
+            "share_of_all_rows": 0.175638
+          },
+          "exp_to_mon": {
+            "true": "explanation",
+            "predicted": "monetary",
+            "description": "误报金钱救济（无赔偿→金钱）",
+            "n": 6529,
+            "share_of_true_class": 0.000977,
+            "share_of_all_rows": 0.000585
+          },
+          "mon_to_exp": {
+            "true": "monetary",
+            "predicted": "explanation",
+            "description": "漏报金钱救济（金钱→无赔偿）",
+            "n": 59964,
+            "share_of_true_class": 0.929041,
+            "share_of_all_rows": 0.005373
+          },
+          "mon_to_nonmon": {
+            "true": "monetary",
+            "predicted": "non-monetary",
+            "description": "漏报金钱救济（金钱→非金钱）",
+            "n": 222,
+            "share_of_true_class": 0.00344,
+            "share_of_all_rows": 2e-05
+          },
+          "nonmon_to_mon": {
+            "true": "non-monetary",
+            "predicted": "monetary",
+            "description": "误报金钱救济（非金钱→金钱）",
+            "n": 284,
+            "share_of_true_class": 6.4e-05,
+            "share_of_all_rows": 2.5e-05
+          }
+        },
+        "n_wrong": 3580229,
+        "n_total": 11160958,
+        "error_rate": 0.320782,
+        "supports": {
+          "Closed with explanation": 6680816,
+          "Closed with non-monetary relief": 4415598,
+          "Closed with monetary relief": 64544
+        }
+      },
+      "naive_bayes": {
+        "cells": {
+          "exp_to_nonmon": {
+            "true": "explanation",
+            "predicted": "non-monetary",
+            "description": "把无赔偿判成非金钱救济",
+            "n": 3809102,
+            "share_of_true_class": 0.570155,
+            "share_of_all_rows": 0.341288
+          },
+          "nonmon_to_exp": {
+            "true": "non-monetary",
+            "predicted": "explanation",
+            "description": "把非金钱救济判成无赔偿",
+            "n": 1827352,
+            "share_of_true_class": 0.41384,
+            "share_of_all_rows": 0.163727
+          },
+          "exp_to_mon": {
+            "true": "explanation",
+            "predicted": "monetary",
+            "description": "误报金钱救济（无赔偿→金钱）",
+            "n": 215350,
+            "share_of_true_class": 0.032234,
+            "share_of_all_rows": 0.019295
+          },
+          "mon_to_exp": {
+            "true": "monetary",
+            "predicted": "explanation",
+            "description": "漏报金钱救济（金钱→无赔偿）",
+            "n": 10877,
+            "share_of_true_class": 0.168521,
+            "share_of_all_rows": 0.000975
+          },
+          "mon_to_nonmon": {
+            "true": "monetary",
+            "predicted": "non-monetary",
+            "description": "漏报金钱救济（金钱→非金钱）",
+            "n": 520,
+            "share_of_true_class": 0.008057,
+            "share_of_all_rows": 4.7e-05
+          },
+          "nonmon_to_mon": {
+            "true": "non-monetary",
+            "predicted": "monetary",
+            "description": "误报金钱救济（非金钱→金钱）",
+            "n": 22170,
+            "share_of_true_class": 0.005021,
+            "share_of_all_rows": 0.001986
+          }
+        },
+        "n_wrong": 5885371,
+        "n_total": 11160958,
+        "error_rate": 0.527318,
+        "supports": {
+          "Closed with explanation": 6680816,
+          "Closed with non-monetary relief": 4415598,
+          "Closed with monetary relief": 64544
+        }
+      },
+      "lightgbm": {
+        "cells": {
+          "exp_to_nonmon": {
+            "true": "explanation",
+            "predicted": "non-monetary",
+            "description": "把无赔偿判成非金钱救济",
+            "n": 3753619,
+            "share_of_true_class": 0.56185,
+            "share_of_all_rows": 0.336317
+          },
+          "nonmon_to_exp": {
+            "true": "non-monetary",
+            "predicted": "explanation",
+            "description": "把非金钱救济判成无赔偿",
+            "n": 1723774,
+            "share_of_true_class": 0.390383,
+            "share_of_all_rows": 0.154447
+          },
+          "exp_to_mon": {
+            "true": "explanation",
+            "predicted": "monetary",
+            "description": "误报金钱救济（无赔偿→金钱）",
+            "n": 306303,
+            "share_of_true_class": 0.045848,
+            "share_of_all_rows": 0.027444
+          },
+          "mon_to_exp": {
+            "true": "monetary",
+            "predicted": "explanation",
+            "description": "漏报金钱救济（金钱→无赔偿）",
+            "n": 3970,
+            "share_of_true_class": 0.061508,
+            "share_of_all_rows": 0.000356
+          },
+          "mon_to_nonmon": {
+            "true": "monetary",
+            "predicted": "non-monetary",
+            "description": "漏报金钱救济（金钱→非金钱）",
+            "n": 833,
+            "share_of_true_class": 0.012906,
+            "share_of_all_rows": 7.5e-05
+          },
+          "nonmon_to_mon": {
+            "true": "non-monetary",
+            "predicted": "monetary",
+            "description": "误报金钱救济（非金钱→金钱）",
+            "n": 38206,
+            "share_of_true_class": 0.008653,
+            "share_of_all_rows": 0.003423
+          }
+        },
+        "n_wrong": 5826705,
+        "n_total": 11160958,
+        "error_rate": 0.522061,
+        "supports": {
+          "Closed with explanation": 6680816,
+          "Closed with non-monetary relief": 4415598,
+          "Closed with monetary relief": 64544
+        }
+      },
+      "selected": {
+        "cells": {
+          "exp_to_nonmon": {
+            "true": "explanation",
+            "predicted": "non-monetary",
+            "description": "把无赔偿判成非金钱救济",
+            "n": 1554363,
+            "share_of_true_class": 0.232661,
+            "share_of_all_rows": 0.139268
+          },
+          "nonmon_to_exp": {
+            "true": "non-monetary",
+            "predicted": "explanation",
+            "description": "把非金钱救济判成无赔偿",
+            "n": 1960050,
+            "share_of_true_class": 0.443892,
+            "share_of_all_rows": 0.175617
+          },
+          "exp_to_mon": {
+            "true": "explanation",
+            "predicted": "monetary",
+            "description": "误报金钱救济（无赔偿→金钱）",
+            "n": 11258,
+            "share_of_true_class": 0.001685,
+            "share_of_all_rows": 0.001009
+          },
+          "mon_to_exp": {
+            "true": "monetary",
+            "predicted": "explanation",
+            "description": "漏报金钱救济（金钱→无赔偿）",
+            "n": 59506,
+            "share_of_true_class": 0.921945,
+            "share_of_all_rows": 0.005332
+          },
+          "mon_to_nonmon": {
+            "true": "monetary",
+            "predicted": "non-monetary",
+            "description": "漏报金钱救济（金钱→非金钱）",
+            "n": 230,
+            "share_of_true_class": 0.003563,
+            "share_of_all_rows": 2.1e-05
+          },
+          "nonmon_to_mon": {
+            "true": "non-monetary",
+            "predicted": "monetary",
+            "description": "误报金钱救济（非金钱→金钱）",
+            "n": 363,
+            "share_of_true_class": 8.2e-05,
+            "share_of_all_rows": 3.3e-05
+          }
+        },
+        "n_wrong": 3585770,
+        "n_total": 11160958,
+        "error_rate": 0.321278,
+        "supports": {
+          "Closed with explanation": 6680816,
+          "Closed with non-monetary relief": 4415598,
+          "Closed with monetary relief": 64544
+        }
+      }
+    },
+    "ranking_by_cell": {
+      "exp_to_nonmon": [
+        "naive_bayes",
+        "lightgbm",
+        "selected",
+        "lookup_pic"
+      ],
+      "nonmon_to_exp": [
+        "lookup_pic",
+        "selected",
+        "naive_bayes",
+        "lightgbm"
+      ],
+      "exp_to_mon": [
+        "lightgbm",
+        "naive_bayes",
+        "selected",
+        "lookup_pic"
+      ],
+      "mon_to_exp": [
+        "lookup_pic",
+        "selected",
+        "naive_bayes",
+        "lightgbm"
+      ],
+      "mon_to_nonmon": [
+        "lightgbm",
+        "naive_bayes",
+        "selected",
+        "lookup_pic"
+      ],
+      "nonmon_to_mon": [
+        "lightgbm",
+        "naive_bayes",
+        "selected",
+        "lookup_pic"
+      ]
+    },
+    "dominant_cell": {
+      "lookup_pic": {
+        "cell": "nonmon_to_exp",
+        "n": 1960289,
+        "share_of_true_class": 0.443946,
+        "share_of_errors": 0.547532
+      },
+      "naive_bayes": {
+        "cell": "exp_to_nonmon",
+        "n": 3809102,
+        "share_of_true_class": 0.570155,
+        "share_of_errors": 0.647215
+      },
+      "lightgbm": {
+        "cell": "exp_to_nonmon",
+        "n": 3753619,
+        "share_of_true_class": 0.56185,
+        "share_of_errors": 0.64421
+      },
+      "selected": {
+        "cell": "nonmon_to_exp",
+        "n": 1960050,
+        "share_of_true_class": 0.443892,
+        "share_of_errors": 0.546619
+      }
+    },
+    "no_relief_boundary_share": {
+      "lookup_pic": 0.981286,
+      "naive_bayes": 0.957706,
+      "lightgbm": 0.94005,
+      "selected": 0.9801
+    },
+    "note": "no_relief_boundary_share = (exp→nonmon + nonmon→exp) / 该序列的全部错误；它衡量'两个无赔偿类之间的混淆'在错误里的占比",
+    "cell_definitions": [
+      {
+        "code": "exp_to_nonmon",
+        "true": "explanation",
+        "predicted": "non-monetary",
+        "description": "把无赔偿判成非金钱救济"
+      },
+      {
+        "code": "nonmon_to_exp",
+        "true": "non-monetary",
+        "predicted": "explanation",
+        "description": "把非金钱救济判成无赔偿"
+      },
+      {
+        "code": "exp_to_mon",
+        "true": "explanation",
+        "predicted": "monetary",
+        "description": "误报金钱救济（无赔偿→金钱）"
+      },
+      {
+        "code": "mon_to_exp",
+        "true": "monetary",
+        "predicted": "explanation",
+        "description": "漏报金钱救济（金钱→无赔偿）"
+      },
+      {
+        "code": "mon_to_nonmon",
+        "true": "monetary",
+        "predicted": "non-monetary",
+        "description": "漏报金钱救济（金钱→非金钱）"
+      },
+      {
+        "code": "nonmon_to_mon",
+        "true": "non-monetary",
+        "predicted": "monetary",
+        "description": "误报金钱救济（非金钱→金钱）"
+      }
+    ]
+  },
+  "subgroups": {
+    "groups": {
+      "product": [
+        {
+          "label": "Credit reporting or other personal consumer reports",
+          "n_rows": 9866145,
+          "share_of_test": 0.883987,
+          "macro_f1": 0.434436,
+          "macro_f1_present_classes": 0.434436,
+          "macro_f1_three_classes": 0.434436,
+          "n_classes_present": 3,
+          "classes_present": [
+            "explanation",
+            "non-monetary",
+            "monetary"
+          ],
+          "accuracy": 0.661722,
+          "per_class_f1": {
+            "explanation": 0.711948,
+            "non-monetary": 0.590442,
+            "monetary": 0.000917
+          },
+          "monetary_support": 2155
+        },
+        {
+          "label": "Debt collection",
+          "n_rows": 593000,
+          "share_of_test": 0.053132,
+          "macro_f1": 0.404986,
+          "macro_f1_present_classes": 0.404986,
+          "macro_f1_three_classes": 0.404986,
+          "n_classes_present": 3,
+          "classes_present": [
+            "explanation",
+            "non-monetary",
+            "monetary"
+          ],
+          "accuracy": 0.783727,
+          "per_class_f1": {
+            "explanation": 0.870734,
+            "non-monetary": 0.342385,
+            "monetary": 0.00184
+          },
+          "monetary_support": 1016
+        },
+        {
+          "label": "Credit card",
+          "n_rows": 208892,
+          "share_of_test": 0.018716,
+          "macro_f1": 0.475761,
+          "macro_f1_present_classes": 0.475761,
+          "macro_f1_three_classes": 0.475761,
+          "n_classes_present": 3,
+          "classes_present": [
+            "explanation",
+            "non-monetary",
+            "monetary"
+          ],
+          "accuracy": 0.706461,
+          "per_class_f1": {
+            "explanation": 0.808126,
+            "non-monetary": 0.526925,
+            "monetary": 0.092232
+          },
+          "monetary_support": 28112
+        },
+        {
+          "label": "Checking or savings account",
+          "n_rows": 175880,
+          "share_of_test": 0.015759,
+          "macro_f1": 0.321101,
+          "macro_f1_present_classes": 0.321101,
+          "macro_f1_three_classes": 0.321101,
+          "n_classes_present": 3,
+          "classes_present": [
+            "explanation",
+            "non-monetary",
+            "monetary"
+          ],
+          "accuracy": 0.801763,
+          "per_class_f1": {
+            "explanation": 0.889685,
+            "non-monetary": 0.009659,
+            "monetary": 0.063959
+          },
+          "monetary_support": 21702
+        },
+        {
+          "label": "Money transfer, virtual currency, or money service",
+          "n_rows": 118448,
+          "share_of_test": 0.010613,
+          "macro_f1": 0.329363,
+          "macro_f1_present_classes": 0.329363,
+          "macro_f1_three_classes": 0.329363,
+          "n_classes_present": 3,
+          "classes_present": [
+            "explanation",
+            "non-monetary",
+            "monetary"
+          ],
+          "accuracy": 0.929083,
+          "per_class_f1": {
+            "explanation": 0.963252,
+            "non-monetary": 0.005038,
+            "monetary": 0.019798
+          },
+          "monetary_support": 4893
+        },
+        {
+          "label": "Mortgage",
+          "n_rows": 60508,
+          "share_of_test": 0.005421,
+          "macro_f1": 0.331342,
+          "macro_f1_present_classes": 0.331342,
+          "macro_f1_three_classes": 0.331342,
+          "n_classes_present": 3,
+          "classes_present": [
+            "explanation",
+            "non-monetary",
+            "monetary"
+          ],
+          "accuracy": 0.951825,
+          "per_class_f1": {
+            "explanation": 0.975369,
+            "non-monetary": 0.013605,
+            "monetary": 0.005051
+          },
+          "monetary_support": 1104
+        },
+        {
+          "label": "Vehicle loan or lease",
+          "n_rows": 45438,
+          "share_of_test": 0.004071,
+          "macro_f1": 0.375499,
+          "macro_f1_present_classes": 0.375499,
+          "macro_f1_three_classes": 0.375499,
+          "n_classes_present": 3,
+          "classes_present": [
+            "explanation",
+            "non-monetary",
+            "monetary"
+          ],
+          "accuracy": 0.912232,
+          "per_class_f1": {
+            "explanation": 0.953825,
+            "non-monetary": 0.165418,
+            "monetary": 0.007253
+          },
+          "monetary_support": 1069
+        },
+        {
+          "label": "Student loan",
+          "n_rows": 38975,
+          "share_of_test": 0.003492,
+          "macro_f1": 0.367588,
+          "macro_f1_present_classes": 0.367588,
+          "macro_f1_three_classes": 0.367588,
+          "n_classes_present": 3,
+          "classes_present": [
+            "explanation",
+            "non-monetary",
+            "monetary"
+          ],
+          "accuracy": 0.978679,
+          "per_class_f1": {
+            "explanation": 0.989226,
+            "non-monetary": 0.113537,
+            "monetary": 0.0
+          },
+          "monetary_support": 223
+        },
+        {
+          "label": "其他 3 类",
+          "n_rows": 53672,
+          "share_of_test": 0.004809,
+          "macro_f1": 0.515501,
+          "macro_f1_present_classes": 0.515501,
+          "macro_f1_three_classes": 0.515501,
+          "n_classes_present": 3,
+          "classes_present": [
+            "explanation",
+            "non-monetary",
+            "monetary"
+          ],
+          "accuracy": 0.856461,
+          "per_class_f1": {
+            "explanation": 0.92012,
+            "non-monetary": 0.134473,
+            "monetary": 0.49191
+          },
+          "monetary_support": 4270
+        }
+      ],
+      "company_seen": [
+        {
+          "label": "公司已见",
+          "n_rows": 11144128,
+          "share_of_test": 0.998492,
+          "macro_f1": 0.480735,
+          "macro_f1_present_classes": 0.480735,
+          "macro_f1_three_classes": 0.480735,
+          "n_classes_present": 3,
+          "classes_present": [
+            "explanation",
+            "non-monetary",
+            "monetary"
+          ],
+          "accuracy": 0.678679,
+          "per_class_f1": {
+            "explanation": 0.740322,
+            "non-monetary": 0.582889,
+            "monetary": 0.118993
+          },
+          "monetary_support": 63850
+        },
+        {
+          "label": "公司未见",
+          "n_rows": 16830,
+          "share_of_test": 0.001508,
+          "macro_f1": 0.320053,
+          "macro_f1_present_classes": 0.320053,
+          "macro_f1_three_classes": 0.320053,
+          "n_classes_present": 3,
+          "classes_present": [
+            "explanation",
+            "non-monetary",
+            "monetary"
+          ],
+          "accuracy": 0.707308,
+          "per_class_f1": {
+            "explanation": 0.826183,
+            "non-monetary": 0.019528,
+            "monetary": 0.114448
+          },
+          "monetary_support": 694
+        }
+      ],
+      "year": [
+        {
+          "label": "2024 年",
+          "n_rows": 2732753,
+          "share_of_test": 0.244849,
+          "macro_f1": 0.530993,
+          "macro_f1_present_classes": 0.530993,
+          "macro_f1_three_classes": 0.530993,
+          "n_classes_present": 3,
+          "classes_present": [
+            "explanation",
+            "non-monetary",
+            "monetary"
+          ],
+          "accuracy": 0.724417,
+          "per_class_f1": {
+            "explanation": 0.759765,
+            "non-monetary": 0.683708,
+            "monetary": 0.149506
+          },
+          "monetary_support": 23745
+        },
+        {
+          "label": "2025 年",
+          "n_rows": 5432735,
+          "share_of_test": 0.486762,
+          "macro_f1": 0.483074,
+          "macro_f1_present_classes": 0.483074,
+          "macro_f1_three_classes": 0.483074,
+          "n_classes_present": 3,
+          "classes_present": [
+            "explanation",
+            "non-monetary",
+            "monetary"
+          ],
+          "accuracy": 0.68652,
+          "per_class_f1": {
+            "explanation": 0.746831,
+            "non-monetary": 0.592353,
+            "monetary": 0.110038
+          },
+          "monetary_support": 26114
+        },
+        {
+          "label": "2026 年",
+          "n_rows": 2995470,
+          "share_of_test": 0.268388,
+          "macro_f1": 0.415803,
+          "macro_f1_present_classes": 0.415803,
+          "macro_f1_three_classes": 0.415803,
+          "n_classes_present": 3,
+          "classes_present": [
+            "explanation",
+            "non-monetary",
+            "monetary"
+          ],
+          "accuracy": 0.622893,
+          "per_class_f1": {
+            "explanation": 0.714463,
+            "non-monetary": 0.448207,
+            "monetary": 0.084738
+          },
+          "monetary_support": 14685
+        }
+      ]
+    },
+    "totals": {
+      "product": 11160958,
+      "company_seen": 11160958,
+      "year": 11160958
+    },
+    "check": "每组行数加总等于测试集总行数 → PASS"
+  },
+  "disagreement_cases": {
+    "n_candidates": 2756862,
+    "candidate_share": 0.247009,
+    "cell_sizes": {
+      "explanation|lookup": 2485696,
+      "explanation|nb": 20714,
+      "non-monetary|lookup": 45246,
+      "non-monetary|nb": 156297,
+      "monetary|lookup": 60,
+      "monetary|nb": 48849
+    },
+    "quotas": {
+      "explanation|lookup": 5,
+      "explanation|nb": 5,
+      "non-monetary|lookup": 5,
+      "non-monetary|nb": 5,
+      "monetary|lookup": 5,
+      "monetary|nb": 5
+    },
+    "row_indices": [
+      1678308,
+      2043713,
+      2240938,
+      3549658,
+      7671811,
+      1328652,
+      1560251,
+      5008671,
+      6564238,
+      10559734,
+      11831,
+      493071,
+      1079924,
+      5539392,
+      5911874,
+      1238959,
+      1699716,
+      1802373,
+      3098393,
+      8881921,
+      3634759,
+      4891263,
+      6348694,
+      9144646,
+      9744444,
+      4096945,
+      6799645,
+      8541118,
+      8855227,
+      9056014
+    ],
+    "n_picked": 30,
+    "seed": 42,
+    "definition": "候选 = 查表预测 ≠ NB 预测 且 恰好一个正确；分层 = (真实类别 × 谁预测正确)，轮转配额，每层内无放回抽样",
+    "csv_path": "data\\disagreement_cases.csv"
+  },
+  "monetary": {
+    "support": 64544,
+    "support_share": 0.005783,
+    "by_scheme": {
+      "lookup_pic": {
+        "precision": 0.390117,
+        "recall": 0.06752,
+        "f1": 0.115116,
+        "support": 64544,
+        "predicted_share": 0.001001,
+        "predicted_rows": 11172
+      },
+      "naive_bayes": {
+        "precision": 0.182845,
+        "recall": 0.823423,
+        "f1": 0.299242,
+        "support": 64544,
+        "predicted_share": 0.026043,
+        "predicted_rows": 290665
+      },
+      "lightgbm": {
+        "precision": 0.147782,
+        "recall": 0.925586,
+        "f1": 0.254871,
+        "support": 64544,
+        "predicted_share": 0.03622,
+        "predicted_rows": 404250
+      },
+      "selected": {
+        "precision": 0.292653,
+        "recall": 0.074492,
+        "f1": 0.118756,
+        "support": 64544,
+        "predicted_share": 0.001472,
+        "predicted_rows": 16429
+      }
+    },
+    "text": "monetary 在测试集只有 64,544 行（0.58%），是另两类的零头。四条序列的 monetary F1 分别为 纯 P×I×C 查表 0.1151、MultinomialNB 0.2992、LightGBM 0.2549、选定方案 0.1188，最好的是 MultinomialNB（0.2992）。精度最高的是 纯 P×I×C 查表（precision 0.3901）。难在三点，每点都有数字：① **稀有**——支持 0.58%，Bootstrap 重抽样时这类样本的计数波动极大，同一模型的 monetary F1 置信区间宽度明显大于另两类，单点数值本身就不稳。② **误报与漏报不对称**——balanced 权重让模型倾向于「宁可多报」，查表把 monetary 的预测占比压到 0.10%（低于真实的 0.58%，说明它在保守地漏报），而 NB 把它推到 2.60%（远高于真实占比，precision 因此掉到 0.1828）。③ **被无赔偿类的边界挤占**——约 98.0% 的错误发生在 explanation 与 non-monetary 之间，monetary 相关的四个格子加起来只占 2.0% 里的一部分；也就是说模型的主要困难不是「认不出金钱救济」，而是「先要把两个无赔偿类分对」。"
+  },
+  "attribution": {
+    "data": [
+      "类别分布极不均衡，且跨期明显漂移：train（拟合集）为 72.7% / 24.0% / 3.29%（explanation / non-monetary / monetary），测试集为 59.9% / 39.6% / 0.58%——monetary 的占比在测试期下降了 82%，non-monetary 上升了 65%。",
+      "逐年 F1 的变化：2024 年 0.5310（2,732,753 行）、2025 年 0.4831（5,432,735 行）、2026 年 0.4158（2,995,470 行），极差 0.1152；逐年**单调下降**，与任务书要验证的「随时间退化」假设一致：越接近数据快照末端，同一套特征的判别力越弱。",
+      "同一模型跨口径的落差很大，而且两个模型的落差方向相反：NB 在 validation 0.5354、测试集 0.4167（落差 0.1417）；查表在 validation 0.3634、测试集 0.4797（落差 0.1622）。同一个模型在同一份数据上只因评估窗口不同就差这么多，是数据分布变化而非模型能力差异的直接证据。"
+    ],
+    "representation": [
+      "5 个特征全部是类别型，没有一个能表达'投诉内容'。T3.4 的特征消融显示 Company 一家独大（去掉后三个模型分别掉 0.11~0.20），而 State + Submitted via 几乎零贡献（去掉后变化在 ±0.0003 内）；学习曲线在 1% 数据上已接近 100% 数据的分数——说明模型早已把这 5 个特征的信息榨干，瓶颈在表示而不在样本量。",
+      "查表的天花板就是这套表示的上限：P×I×C 是 5 个特征能构造的最强键，它在测试集命中 99.56%，macro F1 0.4797，是所有方案里最高的——再多的模型复杂度也绕不过'同键不同果'这部分不可分误差。",
+      "选定方案的错误里 98.0% 落在 explanation 与 non-monetary 之间；这两类在同公司、同产品、同问题的行上经常完全同键而结果不同，属于表示层面无法区分的部分。"
+    ],
+    "optimization": [
+      "调参空间已经很小：T3.2 的网格搜索扫过 LR 的 C、NB 的 alpha、LightGBM 的叶数与学习率，最终三个模型的 validation macro F1 为 0.4968 / 0.5354 / 0.4965；T3.4 的 A4 把叶数从 63 加到 127 只换来 +0.0023。",
+      "随机性带来的波动可以忽略：LightGBM 在 random_state∈{0,1,42} 下 macro F1 为 0.4963±0.0004（极差 0.0008），比模型之间的差距（测试集 0.4068~0.4807）小两个数量级。也就是说'换哪个方案'比'怎么调这个模型'重要得多，剩下的差距不是优化能补的。",
+      "混合方案本身也是一种'优化'，它的收益同样有限：阶段 A 里 V1 相对纯查表只提高 0.0398（validation），因为只有 0.44% 的行走了回退模型——路由规则决定了它的增益上限就是'未见组合那一小块'。"
+    ],
+    "task_ambiguity": [
+      "explanation 与 non-monetary 的边界本身模糊：前者是'解释后结案'，后者是'给了非金钱补偿后结案'，公司填表时的口径并不统一。证据是选定方案 98.0% 的错误落在这条边界上，且两个方向都有（exp→nonmon 1,554,363 行 / nonmon→exp 1,960,050 行），不是单向的系统偏移。",
+      "monetary 的判定还掺入了'结果之外'的因素：同样的事实，公司可以选择解释结案，也可以给钱，取决于公司政策与个案谈判——这类信息在 5 个特征里完全不存在，属于标签噪声而不是模型缺陷。",
+      "双人双盲判读的素材（data/disagreement_cases.csv）正是为这一点准备的：抽的是'查表与 NB 恰好一对一错'的行，若两位判读者对这些行也给出不同标签，就直接说明任务边界存在人也不一致的部分。"
+    ],
+    "judgement": "【我们的判断】四类原因里，我们认为表示与任务歧义是主要约束，数据是次要约束（它解释了跨口径的落差，但不解释 F1 的天花板），优化基本已经用尽。依据是三条互相独立的证据指向同一处：① 学习曲线 1%≈100%（不是数据不够）；② 调参与种子波动都在 0.001 量级（不是没调好）；③ 所有方案挤在 0.41~0.48 这个窄带里，而最强的查表本身也只有 0.4797（不是模型选错）。5 个类别特征无法区分'同键不同果'，两类之间的边界又存在口径不一致——这才是分数上不去的真正位置。",
+    "evidence_counts": {
+      "data": 3,
+      "representation": 3,
+      "optimization": 3,
+      "task_ambiguity": 3
+    },
+    "best_test_scheme": {
+      "key": "selected",
+      "macro_f1": 0.480687
+    },
+    "company_unseen_group": {
+      "label": "公司未见",
+      "n_rows": 16830,
+      "share_of_test": 0.001508,
+      "macro_f1": 0.320053,
+      "macro_f1_present_classes": 0.320053,
+      "macro_f1_three_classes": 0.320053,
+      "n_classes_present": 3,
+      "classes_present": [
+        "explanation",
+        "non-monetary",
+        "monetary"
+      ],
+      "accuracy": 0.707308,
+      "per_class_f1": {
+        "explanation": 0.826183,
+        "non-monetary": 0.019528,
+        "monetary": 0.114448
+      },
+      "monetary_support": 694
+    }
+  },
+  "decision_log_suggestions": {
+    "27": {
+      "id": 27,
+      "title": "阶段三收官：选定方案的测试集确认与错误归因",
+      "options": "A. 只报选定方案的测试集分数；B. 分数 + 失败分类法 + 子组 + monetary 专项 + 归因四分法",
+      "decision": "报「V1 组合级混合」为最终方案，macro F1 0.4807，并如实记录错误结构与归因",
+      "text": "阶段三收官：测试集第二次也是最后一次使用，用途只有'确认阶段 A 选定的方案'与'错误分析'，未用于任何调参或选型（选型在阶段 A 完成后即冻结）。全量 train 重拟合后，四条序列的测试集 macro F1 为：选定方案 0.4807、纯 P×I×C 查表 0.4797、MultinomialNB 0.4167、LightGBM 0.4068。选定方案（V1 组合级混合）为 0.4807［0.4797, 0.4817］，相对同一轮重拟合的查表基线 0.4797 变化 +0.0010；三个同名模型与 T3.2 的复现差异全部 ≤ 0.001（PASS），说明这一轮没有口径漂移。错误结构上，选定方案的全部错误里有 98.0% 是 explanation 与 non-monetary 之间的互相误判；monetary 相关格子中，漏报（monetary→无赔偿）占该类真实样本的 92.2%、误报（无赔偿→monetary）占无赔偿样本的 0.2%。四条序列的错误结构并不相同：查表几乎不预测 monetary（预测占比 0.10%），于是 93% 的金钱样本被判成解释；NB 与 LightGBM 相反，把 57% 的解释样本判成非金钱。这一差距必须按配对口径读：选定方案相对查表只改动 6,848 行（0.06%），其中改对 610 行、改错 6,151 行、两方都错 87 行，净 -5,541 行（McNemar 精确检验 p=0.0）。两个指标方向相反：macro F1 变化 +0.0010，accuracy 却变化 -0.000496（净 -5,541 行）。原因在类别结构——改对集中在 monetary、non-monetary，改错集中在 explanation；macro F1 三类等权，稀有类的小块改对被放大、多数类的成片改错被摊薄。报告必须同时给出两个指标，只引用其中一个都会误导。两条序列 99% 以上的行完全相同，所以整体 95% CI 大幅重叠是必然的——不能用'CI 是否重叠'判定优劣，要看的就是这一小块改动行。monetary 上的 precision/recall 呈一致的不对称：NB 把预测占比抬到 2.60%（真实 0.58%），precision 只有 0.1828；查表相反，只报 0.10%，recall 因此只有 0.0675。子组上，公司未见组（16,830 行）的 macro F1 为 0.3201，公司已见组（11,144,128 行）为 0.4807，低 0.1607，与 T3.3「公司记忆」的结论方向一致。归因四分法的结论：表示与任务歧义是主要约束，数据是次要约束，优化已基本用尽——依据是学习曲线 1%≈100%、调参与种子波动都在 0.001 量级、且所有方案挤在 0.41~0.48 这个窄带内。最后必须记下一条对阶段四的警告：validation 与测试集对'哪条方案最好'的判断相反（validation 上 NB 0.5354 最高、测试集上查表 0.4797 最高），因此后续任何'在 validation 上选出的最优配置'都不能直接当成测试集的预期成绩。",
+      "best_other": {
+        "key": "lookup_pic",
+        "macro_f1": 0.479672
+      },
+      "selected": "hybrid_v1",
+      "selected_macro_f1": 0.480687
+    }
+  }
+}

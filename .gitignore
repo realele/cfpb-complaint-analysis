@@ -1,4 +1,8 @@
-data/
+data/*
+# 但保留轻量的结果与判读证据（报告引用、复验依据；parquet 缓存仍忽略）
+!data/*.json
+!data/*_terminal_output.txt
+!data/disagreement_cases*.csv
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
