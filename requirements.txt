@@ -7,3 +7,5 @@ matplotlib==3.10.6
 pytest==8.4.2
 psutil==7.0.0
 lightgbm==4.7.0
+fastapi==0.168.0
+uvicorn==0.56.0

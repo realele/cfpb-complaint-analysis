@@ -276,3 +276,42 @@ python -m pytest tests/test_cli.py -q     # 21 个用例，约 8 秒
 投诉上的配比、`figures/fig14_cli_batch_timing.png` 批量耗时 vs 行数），数字同时落到
 `data/cli_status_distribution.csv` 与 `data/cli_batch_evidence.csv`，可复现。
 
+## HTTP API 用法（阶段四 T6，`src/api.py`）
+
+`src/api.py` 是同一个服务层之上的 HTTP 薄封装（FastAPI）：只做请求体 JSON 解析、Pydantic 输入模型、
+`status` → HTTP 码的映射与响应透传，**不重复任何校验或预测规则**（全部判断仍由
+`PredictionService.predict` 给出）。端点契约、12 个场景的码表、curl 实录、OpenAPI 说明与已知限制见
+[`docs/interface.md`](docs/interface.md) §10。
+
+```bash
+# 0) 前置：pip install -r requirements.txt（需 fastapi / uvicorn；产物见上一节）
+#    测试另需 httpx（TestClient 的传输层；本任务只允许往 requirements.txt 追加 fastapi 与 uvicorn）
+
+# 1) 起服务（单进程；--app-dir src 让 api:app 可导入）
+python -m uvicorn api:app --app-dir src --host 127.0.0.1 --port 8000
+
+# 2) 单条预测（body = 5 个可选字符串字段；ok/warning → 200，rejected → 422）
+curl -s -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" \
+  --data-binary '{"Product": "Credit reporting or other personal consumer reports", "Issue": "Incorrect information on your report", "Company": "EQUIFAX, INC.", "State": "GA", "Submitted via": "Web"}'
+
+# 3) 就绪检查 / 产物自述
+curl -s http://127.0.0.1:8000/health      # 200 就绪；503 + reasons[] 未就绪
+curl -s http://127.0.0.1:8000/version     # 与 `python src/cli.py version --json` 逐键相同
+
+# 4) 自动生成的接口文档
+#    浏览器打开 http://127.0.0.1:8000/docs（Swagger UI）或 GET /openapi.json
+#    离线快照已入 git：docs/openapi.json
+
+# 5) 测试与证据图
+python -m pytest tests/test_api.py -q     # 27 个用例，约 4 秒
+python scripts_dev/make_api_figs.py       # figures/fig15_api_call_path.png + data/api_*.csv
+```
+
+| 端点 | 请求体 | 成功 | 错误 |
+| --- | --- | --- | --- |
+| `POST /predict` | 5 个可选字段的 JSON object | 200 + 13 键结果（`ok`/`warning`） | 422 + 13 键结果（`rejected`，`errors[]` 说明原因）；503 未就绪 |
+| `GET /health` | — | 200 + 就绪检查（6 键） | 503 + `reasons[]` |
+| `GET /version` | — | 200 + 版本与指纹（9 键） | 503 未就绪 |
+
+产物加载失败（缺失 / 格式不符 / sklearn 版本错配）时进程**拒绝启动**（uvicorn 退出码 `3`），
+不存在"降级运行"的分支。单进程、无并发保证、无鉴权、无速率限制（本地工具定位）。

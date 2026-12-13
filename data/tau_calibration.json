@@ -1,0 +1,2904 @@
+{
+  "meta": {
+    "generated_at": "2026-12-13T14:40:23+00:00",
+    "script": "scripts_dev/calibrate_tau.py",
+    "task": "阶段四 T7：低置信度阈值 τ 标定（只用 train 内部 2023 年行）",
+    "train_path": "data/train.parquet",
+    "test_used": false,
+    "test_read_count": 0,
+    "read_files": [
+      "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\data\\train.parquet"
+    ],
+    "protocol": {
+      "source": "data/model_comparison.json → meta.protocol.tuning_split",
+      "split_function": "model_full.split_train_internal → model_pilot.time_split",
+      "sub_train_end": "2022-12-31",
+      "validation": "2023-01-01 ~ 2023-12-31",
+      "n_sub_train": 3164780,
+      "n_validation": 1291331,
+      "sampling": "全量，不抽样",
+      "n_sub_train_refit": 3164780
+    },
+    "artifact": {
+      "version": "nb_v1",
+      "model": "MultinomialNB",
+      "alpha": 0.1,
+      "train_rows": 4456111,
+      "scikit_learn": "1.7.2",
+      "fingerprint_sha256": "cdfa06fad115ae6f0db901b01f6294b76cd2e49a70285af780b55813e23c6667",
+      "path": "models/nb_v1.joblib"
+    },
+    "grid": {
+      "coarse": [
+        0.3,
+        0.35,
+        0.4,
+        0.45,
+        0.5,
+        0.55,
+        0.6,
+        0.65,
+        0.7,
+        0.75,
+        0.8,
+        0.85,
+        0.9
+      ],
+      "fine": [
+        0.5,
+        0.51,
+        0.52,
+        0.53,
+        0.54,
+        0.55,
+        0.56,
+        0.57,
+        0.58,
+        0.59,
+        0.6,
+        0.61,
+        0.62,
+        0.63,
+        0.64,
+        0.65,
+        0.66,
+        0.67,
+        0.68,
+        0.69,
+        0.7
+      ],
+      "n_points": 29,
+      "why_fine": "0.50~0.55 之间挤着约 14% 的行（陡坡），0.05 的分辨率跨过整段"
+    },
+    "cost_model": {
+      "definition": "C(τ) = (w_review·N_触发 + w_miss·N_未触发中的错误) / N × 1000",
+      "unit": "每 1,000 条投诉的总代价（无量纲）",
+      "main": {
+        "w_miss": 1.0,
+        "w_review": 1.0,
+        "rationale": "一次人工复核的代价 ≈ 一条漏网错误答案的代价"
+      },
+      "sensitivity": {
+        "w_miss": 3.0,
+        "w_review": 1.0,
+        "rationale": "漏网代价是复核的 3 倍（业务风险的常见假设）"
+      },
+      "breakeven_band_error_rate": {
+        "main": 1.0,
+        "sensitivity": 0.3333333333333333,
+        "reading": "概率带里的错误率 e 必须 > w_review/w_miss，复核才划算"
+      },
+      "mechanism_1_1": "主口径下每多触发一行，代价增量 = w_review − e·w_miss = 1 − e > 0（e<1 恒成立），故代价随触发量单调上升、最优落在'永不弃权'。这是权重设定的必然结果，不是数据支持'不要弃权'——报告里必须这样区分",
+      "argmin_at_grid_edge": "argmin 落在网格端点（0.30 或 0.90）时，'最优'只是单调性的延续，不是内点最优"
+    },
+    "environment": {
+      "python": "3.13.9",
+      "numpy": "2.3.5",
+      "pandas": "2.3.3"
+    },
+    "elapsed_seconds": 14.5
+  },
+  "scenarios": {
+    "A_in_sample": {
+      "label": "拟合内：models/nb_v1.joblib 直接预测 2023 年行",
+      "model": "nb_v1（在全量 train 含 2023 上拟合）",
+      "encoder_vocabulary": "全量 train（含 2023）",
+      "in_sample": true,
+      "n_rows": 1291331,
+      "base_error_rate": 0.3560496882673768,
+      "n_errors": 459778,
+      "true_class_counts": {
+        "Closed with explanation": 726621,
+        "Closed with non-monetary relief": 544355,
+        "Closed with monetary relief": 20355
+      },
+      "predicted_class_counts": {
+        "Closed with explanation": 587460,
+        "Closed with non-monetary relief": 619231,
+        "Closed with monetary relief": 84640
+      },
+      "predicted_class_error_rate": {
+        "Closed with explanation": 0.2666956048071358,
+        "Closed with non-monetary relief": 0.38010370927812076,
+        "Closed with monetary relief": 0.8002481096408317
+      },
+      "unseen_company_rate": 0.0,
+      "max_probability": {
+        "min": 0.42738542405627516,
+        "p01": 0.5060273464419002,
+        "median": 0.6938173367872956,
+        "mean": 0.7176983136605154
+      },
+      "maxp_histogram": {
+        "bin_width": 0.01,
+        "start": 0.4,
+        "counts": [
+          0,
+          0,
+          1,
+          56,
+          59,
+          80,
+          44,
+          170,
+          260,
+          599,
+          20623,
+          43016,
+          21336,
+          68124,
+          32039,
+          71508,
+          26471,
+          11794,
+          27644,
+          11896,
+          27718,
+          65268,
+          51354,
+          61913,
+          21701,
+          17986,
+          15517,
+          31837,
+          12690,
+          16505,
+          9149,
+          11295,
+          9403,
+          10564,
+          18035,
+          20311,
+          41282,
+          23877,
+          31181,
+          38589,
+          35128,
+          67994,
+          22338,
+          9360,
+          32486,
+          38377,
+          5623,
+          6547,
+          5596,
+          11136,
+          10721,
+          21852,
+          8969,
+          7924,
+          8368,
+          8078,
+          9235,
+          14059,
+          16111,
+          79534
+        ],
+        "total": 1291331
+      },
+      "error_by_maxp_bin": [
+        {
+          "lo": 0.4,
+          "hi": 0.45,
+          "n": 116,
+          "n_error": 94,
+          "err_rate": 0.8103448275862069
+        },
+        {
+          "lo": 0.45,
+          "hi": 0.5,
+          "n": 1153,
+          "n_error": 740,
+          "err_rate": 0.6418039895923677
+        },
+        {
+          "lo": 0.5,
+          "hi": 0.55,
+          "n": 185138,
+          "n_error": 98169,
+          "err_rate": 0.5302477071157731
+        },
+        {
+          "lo": 0.55,
+          "hi": 0.6,
+          "n": 149313,
+          "n_error": 79240,
+          "err_rate": 0.5306972601180071
+        },
+        {
+          "lo": 0.6,
+          "hi": 0.65,
+          "n": 227954,
+          "n_error": 108558,
+          "err_rate": 0.4762276599664845
+        },
+        {
+          "lo": 0.65,
+          "hi": 0.7,
+          "n": 94535,
+          "n_error": 38711,
+          "err_rate": 0.4094885492145766
+        },
+        {
+          "lo": 0.7,
+          "hi": 0.75,
+          "n": 58446,
+          "n_error": 24665,
+          "err_rate": 0.4220134825308832
+        },
+        {
+          "lo": 0.75,
+          "hi": 0.8,
+          "n": 155240,
+          "n_error": 37875,
+          "err_rate": 0.24397706776603967
+        },
+        {
+          "lo": 0.8,
+          "hi": 0.85,
+          "n": 167306,
+          "n_error": 31073,
+          "err_rate": 0.18572555676425234
+        },
+        {
+          "lo": 0.85,
+          "hi": 0.9,
+          "n": 67279,
+          "n_error": 19060,
+          "err_rate": 0.2832979087085123
+        },
+        {
+          "lo": 0.9,
+          "hi": 0.95,
+          "n": 57834,
+          "n_error": 13980,
+          "err_rate": 0.24172632015769271
+        },
+        {
+          "lo": 0.95,
+          "hi": 1.0,
+          "n": 127017,
+          "n_error": 7613,
+          "err_rate": 0.05993685884566633
+        }
+      ],
+      "predict_seconds": 1.8,
+      "grid": [
+        {
+          "tau": 0.3,
+          "coverage": 0.0,
+          "n_triggered": 0,
+          "err_triggered": null,
+          "err_nontriggered": 0.3560496882673768,
+          "errors_captured": 0,
+          "error_capture": 0.0,
+          "risk_ratio_vs_nontriggered": null,
+          "lift_vs_base": null,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 0,
+              "n_error": 0,
+              "err_rate": null,
+              "share_of_triggered": null
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 0,
+              "n_error": 0,
+              "err_rate": null,
+              "share_of_triggered": null
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 0,
+              "n_error": 0,
+              "err_rate": null,
+              "share_of_triggered": null
+            }
+          },
+          "monetary_errors_captured": 0,
+          "monetary_error_capture": 0.0,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 356.04968826737684,
+          "cost_per_1k_w3_1": 1068.1490648021306,
+          "grid": "coarse"
+        },
+        {
+          "tau": 0.35,
+          "coverage": 0.0,
+          "n_triggered": 0,
+          "err_triggered": null,
+          "err_nontriggered": 0.3560496882673768,
+          "errors_captured": 0,
+          "error_capture": 0.0,
+          "risk_ratio_vs_nontriggered": null,
+          "lift_vs_base": null,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 0,
+              "n_error": 0,
+              "err_rate": null,
+              "share_of_triggered": null
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 0,
+              "n_error": 0,
+              "err_rate": null,
+              "share_of_triggered": null
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 0,
+              "n_error": 0,
+              "err_rate": null,
+              "share_of_triggered": null
+            }
+          },
+          "monetary_errors_captured": 0,
+          "monetary_error_capture": 0.0,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 356.04968826737684,
+          "cost_per_1k_w3_1": 1068.1490648021306,
+          "grid": "coarse"
+        },
+        {
+          "tau": 0.4,
+          "coverage": 0.0,
+          "n_triggered": 0,
+          "err_triggered": null,
+          "err_nontriggered": 0.3560496882673768,
+          "errors_captured": 0,
+          "error_capture": 0.0,
+          "risk_ratio_vs_nontriggered": null,
+          "lift_vs_base": null,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 0,
+              "n_error": 0,
+              "err_rate": null,
+              "share_of_triggered": null
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 0,
+              "n_error": 0,
+              "err_rate": null,
+              "share_of_triggered": null
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 0,
+              "n_error": 0,
+              "err_rate": null,
+              "share_of_triggered": null
+            }
+          },
+          "monetary_errors_captured": 0,
+          "monetary_error_capture": 0.0,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 356.04968826737684,
+          "cost_per_1k_w3_1": 1068.1490648021306,
+          "grid": "coarse"
+        },
+        {
+          "tau": 0.45,
+          "coverage": 8.982979576886175e-05,
+          "n_triggered": 116,
+          "err_triggered": 0.8103448275862069,
+          "err_nontriggered": 0.35600887536157805,
+          "errors_captured": 94,
+          "error_capture": 0.0002044464937426323,
+          "risk_ratio_vs_nontriggered": 2.2761927684055223,
+          "lift_vs_base": 2.275931855268682,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 45,
+              "n_error": 31,
+              "err_rate": 0.6888888888888889,
+              "share_of_triggered": 0.3879310344827586
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 0,
+              "n_error": 0,
+              "err_rate": null,
+              "share_of_triggered": 0.0
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 71,
+              "n_error": 63,
+              "err_rate": 0.8873239436619719,
+              "share_of_triggered": 0.6120689655172413
+            }
+          },
+          "monetary_errors_captured": 63,
+          "monetary_error_capture": 0.0009301226876116517,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 356.06672495278127,
+          "cost_per_1k_w3_1": 1068.0205152668061,
+          "grid": "coarse"
+        },
+        {
+          "tau": 0.5,
+          "coverage": 0.000982706989919703,
+          "n_triggered": 1269,
+          "err_triggered": 0.6572104018912529,
+          "err_nontriggered": 0.3557534444080982,
+          "errors_captured": 834,
+          "error_capture": 0.0018139188912910144,
+          "risk_ratio_vs_nontriggered": 1.847376075261107,
+          "lift_vs_base": 1.845839003790163,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 652,
+              "n_error": 248,
+              "err_rate": 0.3803680981595092,
+              "share_of_triggered": 0.5137903861308116
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 3,
+              "n_error": 2,
+              "err_rate": 0.6666666666666666,
+              "share_of_triggered": 0.002364066193853428
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 614,
+              "n_error": 584,
+              "err_rate": 0.9511400651465798,
+              "share_of_triggered": 0.4838455476753349
+            }
+          },
+          "monetary_errors_captured": 584,
+          "monetary_error_capture": 0.008622089675638168,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 356.3865500015101,
+          "cost_per_1k_w3_1": 1067.1942360246908,
+          "grid": "coarse+fine"
+        },
+        {
+          "tau": 0.51,
+          "coverage": 0.016953050766999322,
+          "n_triggered": 21892,
+          "err_triggered": 0.5792070162616481,
+          "err_nontriggered": 0.35220124795283586,
+          "errors_captured": 12680,
+          "error_capture": 0.027578527028261465,
+          "risk_ratio_vs_nontriggered": 1.6445342531529334,
+          "lift_vs_base": 1.626758947831715,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 7991,
+              "n_error": 2151,
+              "err_rate": 0.2691778250531848,
+              "share_of_triggered": 0.365019185090444
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 12430,
+              "n_error": 9168,
+              "err_rate": 0.7375703942075623,
+              "share_of_triggered": 0.5677873195687922
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 1471,
+              "n_error": 1361,
+              "err_rate": 0.9252209381373215,
+              "share_of_triggered": 0.06719349534076374
+            }
+          },
+          "monetary_errors_captured": 1361,
+          "monetary_error_capture": 0.020093602822848538,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 363.1834130830902,
+          "cost_per_1k_w3_1": 1055.644137715272,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.52,
+          "coverage": 0.05026441710142481,
+          "n_triggered": 64908,
+          "err_triggered": 0.48192826770197816,
+          "err_nontriggered": 0.3493876093321798,
+          "errors_captured": 31281,
+          "error_capture": 0.06803500819960938,
+          "risk_ratio_vs_nontriggered": 1.3793513416893541,
+          "lift_vs_base": 1.353542170046986,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 34867,
+              "n_error": 8402,
+              "err_rate": 0.24097283964780453,
+              "share_of_triggered": 0.537175694829605
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 27681,
+              "n_error": 20690,
+              "err_rate": 0.7474440952277736,
+              "share_of_triggered": 0.42646515067480123
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 2360,
+              "n_error": 2189,
+              "err_rate": 0.9275423728813559,
+              "share_of_triggered": 0.036359154495593765
+            }
+          },
+          "monetary_errors_captured": 2189,
+          "monetary_error_capture": 0.032318072431458816,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 382.0902619080623,
+          "cost_per_1k_w3_1": 1045.7419515213373,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.53,
+          "coverage": 0.06678690436456648,
+          "n_triggered": 86244,
+          "err_triggered": 0.5101688233384352,
+          "err_nontriggered": 0.34501990312732606,
+          "errors_captured": 43999,
+          "error_capture": 0.09569618381044766,
+          "risk_ratio_vs_nontriggered": 1.4786649080652097,
+          "lift_vs_base": 1.4328585030393903,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 41194,
+              "n_error": 10160,
+              "err_rate": 0.24663785988250717,
+              "share_of_triggered": 0.47764482166875377
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 42078,
+              "n_error": 31087,
+              "err_rate": 0.7387946195161367,
+              "share_of_triggered": 0.48789481007374425
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 2972,
+              "n_error": 2752,
+              "err_rate": 0.9259757738896366,
+              "share_of_triggered": 0.03446036825750197
+            }
+          },
+          "monetary_errors_captured": 2752,
+          "monetary_error_capture": 0.04063012121122643,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 388.76399621785583,
+          "cost_per_1k_w3_1": 1032.7181799244345,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.54,
+          "coverage": 0.11954177511420387,
+          "n_triggered": 154368,
+          "err_triggered": 0.49952710406301826,
+          "err_nontriggered": 0.33656943981466414,
+          "errors_captured": 77111,
+          "error_capture": 0.16771354871263958,
+          "risk_ratio_vs_nontriggered": 1.4841724915312828,
+          "lift_vs_base": 1.402970204787531,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 82180,
+              "n_error": 22512,
+              "err_rate": 0.27393526405451446,
+              "share_of_triggered": 0.5323642205638475
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 68594,
+              "n_error": 51274,
+              "err_rate": 0.7474997813219815,
+              "share_of_triggered": 0.4443537520729685
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 3594,
+              "n_error": 3325,
+              "err_rate": 0.9251530328324986,
+              "share_of_triggered": 0.02328202736318408
+            }
+          },
+          "monetary_errors_captured": 3325,
+          "monetary_error_capture": 0.04908980851283717,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 415.8771066442299,
+          "cost_per_1k_w3_1": 1008.5477697042819,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.55,
+          "coverage": 0.14435260982660525,
+          "n_triggered": 186407,
+          "err_triggered": 0.5311120290547029,
+          "err_nontriggered": 0.3265156698560263,
+          "errors_captured": 99003,
+          "error_capture": 0.215327832127679,
+          "risk_ratio_vs_nontriggered": 1.626605024159763,
+          "lift_vs_base": 1.4916795227071296,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 86659,
+              "n_error": 23807,
+              "err_rate": 0.274720456040342,
+              "share_of_triggered": 0.4648913399174924
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 94884,
+              "n_error": 70728,
+              "err_rate": 0.7454154546604275,
+              "share_of_triggered": 0.5090152193855381
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 4864,
+              "n_error": 4468,
+              "err_rate": 0.9185855263157895,
+              "share_of_triggered": 0.026093440696969533
+            }
+          },
+          "monetary_errors_captured": 4468,
+          "monetary_error_capture": 0.0659648915595057,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 423.7348905896319,
+          "cost_per_1k_w3_1": 982.4994521156852,
+          "grid": "coarse+fine"
+        },
+        {
+          "tau": 0.56,
+          "coverage": 0.19972803254936186,
+          "n_triggered": 257915,
+          "err_triggered": 0.5416086695229049,
+          "err_nontriggered": 0.30973876928555394,
+          "errors_captured": 139689,
+          "error_capture": 0.30381836451504857,
+          "risk_ratio_vs_nontriggered": 1.7485982486860912,
+          "lift_vs_base": 1.5211603530914535,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 112952,
+              "n_error": 32645,
+              "err_rate": 0.2890165734117147,
+              "share_of_triggered": 0.437942733070973
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 139017,
+              "n_error": 101625,
+              "err_rate": 0.7310257018925743,
+              "share_of_triggered": 0.5390031599557994
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 5946,
+              "n_error": 5419,
+              "err_rate": 0.9113689875546586,
+              "share_of_triggered": 0.023054106973227614
+            }
+          },
+          "monetary_errors_captured": 5419,
+          "monetary_error_capture": 0.08000531498678636,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 447.6032868412514,
+          "cost_per_1k_w3_1": 943.3537954250305,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.57,
+          "coverage": 0.22022703706485788,
+          "n_triggered": 284386,
+          "err_triggered": 0.5430787732166844,
+          "err_nontriggered": 0.3032280809776105,
+          "errors_captured": 154444,
+          "error_capture": 0.33590993914454365,
+          "risk_ratio_vs_nontriggered": 1.7909910304672072,
+          "lift_vs_base": 1.525289281559088,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 121032,
+              "n_error": 35009,
+              "err_rate": 0.2892540815652059,
+              "share_of_triggered": 0.4255905705625453
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 156651,
+              "n_error": 113323,
+              "err_rate": 0.723410638936234,
+              "share_of_triggered": 0.5508393521481367
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 6703,
+              "n_error": 6112,
+              "err_rate": 0.9118305236461286,
+              "share_of_triggered": 0.02357007728931804
+            }
+          },
+          "monetary_errors_captured": 6112,
+          "monetary_error_capture": 0.09023666455051452,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 456.6760962139064,
+          "cost_per_1k_w3_1": 929.5742145120036,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.58,
+          "coverage": 0.22936024923121956,
+          "n_triggered": 296180,
+          "err_triggered": 0.5372915119184279,
+          "err_nontriggered": 0.3021079213104343,
+          "errors_captured": 159135,
+          "error_capture": 0.3461126891673808,
+          "risk_ratio_vs_nontriggered": 1.7784754189425183,
+          "lift_vs_base": 1.50903519824162,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 125320,
+              "n_error": 36080,
+              "err_rate": 0.2879029684008937,
+              "share_of_triggered": 0.4231210750219461
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 163369,
+              "n_error": 116226,
+              "err_rate": 0.7114324014959998,
+              "share_of_triggered": 0.5515868728475927
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 7491,
+              "n_error": 6829,
+              "err_rate": 0.9116272860766252,
+              "share_of_triggered": 0.025292052130461207
+            }
+          },
+          "monetary_errors_captured": 6829,
+          "monetary_error_capture": 0.10082234656666618,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 462.176622415167,
+          "cost_per_1k_w3_1": 927.8093687830618,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.59,
+          "coverage": 0.25076761883668863,
+          "n_triggered": 323824,
+          "err_triggered": 0.5362326448935224,
+          "err_nontriggered": 0.2957425631029026,
+          "errors_captured": 173645,
+          "error_capture": 0.3776713979355254,
+          "risk_ratio_vs_nontriggered": 1.813173725375952,
+          "lift_vs_base": 1.506061267748777,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 138080,
+              "n_error": 40175,
+              "err_rate": 0.2909545191193511,
+              "share_of_triggered": 0.42640446662384507
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 177627,
+              "n_error": 126090,
+              "err_rate": 0.7098582985694742,
+              "share_of_triggered": 0.5485294480952616
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 8117,
+              "n_error": 7380,
+              "err_rate": 0.9092029074781323,
+              "share_of_triggered": 0.025066085280893324
+            }
+          },
+          "monetary_errors_captured": 7380,
+          "monetary_error_capture": 0.10895722912022204,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 472.34752360161724,
+          "cost_per_1k_w3_1": 915.5073331314745,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.6,
+          "coverage": 0.25997981927174363,
+          "n_triggered": 335720,
+          "err_triggered": 0.5309275586798523,
+          "err_nontriggered": 0.2946125567830425,
+          "errors_captured": 178243,
+          "error_capture": 0.38767187642731926,
+          "risk_ratio_vs_nontriggered": 1.8021212825318782,
+          "lift_vs_base": 1.4911614198104572,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 146397,
+              "n_error": 42790,
+              "err_rate": 0.29228741026113925,
+              "share_of_triggered": 0.43606874776599547
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 180375,
+              "n_error": 127314,
+              "err_rate": 0.7058295218295219,
+              "share_of_triggered": 0.5372780888835935
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 8948,
+              "n_error": 8139,
+              "err_rate": 0.9095887349128297,
+              "share_of_triggered": 0.02665316335041106
+            }
+          },
+          "monetary_errors_captured": 8139,
+          "monetary_error_capture": 0.1201629929281148,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 477.9990567871444,
+          "cost_per_1k_w3_1": 914.037531817946,
+          "grid": "coarse+fine"
+        },
+        {
+          "tau": 0.61,
+          "coverage": 0.2814444940917549,
+          "n_triggered": 363438,
+          "err_triggered": 0.523153880441781,
+          "err_nontriggered": 0.2905981616414824,
+          "errors_captured": 190134,
+          "error_capture": 0.41353435788576226,
+          "risk_ratio_vs_nontriggered": 1.8002656227647027,
+          "lift_vs_base": 1.469328292316652,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 164203,
+              "n_error": 48484,
+              "err_rate": 0.29526866135210683,
+              "share_of_triggered": 0.45180470946901535
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 188550,
+              "n_error": 131944,
+              "err_rate": 0.6997825510474676,
+              "share_of_triggered": 0.5187955029468575
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 10685,
+              "n_error": 9706,
+              "err_rate": 0.9083762283575105,
+              "share_of_triggered": 0.029399787584127143
+            }
+          },
+          "monetary_errors_captured": 9706,
+          "monetary_error_capture": 0.1432979493009316,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 490.25540314605627,
+          "cost_per_1k_w3_1": 907.8772212546589,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.62,
+          "coverage": 0.33198769331797967,
+          "n_triggered": 428706,
+          "err_triggered": 0.5162838868595261,
+          "err_nontriggered": 0.2764167511954789,
+          "errors_captured": 221334,
+          "error_capture": 0.48139319410672105,
+          "risk_ratio_vs_nontriggered": 1.8677735145451286,
+          "lift_vs_base": 1.4500332506170341,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 212208,
+              "n_error": 69272,
+              "err_rate": 0.32643444167986124,
+              "share_of_triggered": 0.49499657107668193
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 204980,
+              "n_error": 141613,
+              "err_rate": 0.6908625231729925,
+              "share_of_triggered": 0.47813653179568283
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 11518,
+              "n_error": 10449,
+              "err_rate": 0.9071887480465358,
+              "share_of_triggered": 0.026866897127635257
+            }
+          },
+          "monetary_errors_captured": 10449,
+          "monetary_error_capture": 0.15426749147387536,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 516.6374848896216,
+          "cost_per_1k_w3_1": 885.9370680329056,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.63,
+          "coverage": 0.3717559634206877,
+          "n_triggered": 480060,
+          "err_triggered": 0.5118401866433363,
+          "err_nontriggered": 0.26386250710305187,
+          "errors_captured": 245714,
+          "error_capture": 0.5344187847178421,
+          "risk_ratio_vs_nontriggered": 1.9397988454776427,
+          "lift_vs_base": 1.43755268859825,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 242247,
+              "n_error": 81967,
+              "err_rate": 0.3383612593757611,
+              "share_of_triggered": 0.5046181727284089
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 224910,
+              "n_error": 152058,
+              "err_rate": 0.6760837668400693,
+              "share_of_triggered": 0.468503937007874
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 12903,
+              "n_error": 11689,
+              "err_rate": 0.905913353483686,
+              "share_of_triggered": 0.026877890263717036
+            }
+          },
+          "monetary_errors_captured": 11689,
+          "monetary_error_capture": 0.17257466818242215,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 537.5260099850464,
+          "cost_per_1k_w3_1": 869.066103113764,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.64,
+          "coverage": 0.4197010681227354,
+          "n_triggered": 541973,
+          "err_triggered": 0.5129904995267291,
+          "err_nontriggered": 0.24254228286079552,
+          "errors_captured": 278027,
+          "error_capture": 0.6046983544232216,
+          "risk_ratio_vs_nontriggered": 2.1150559542690313,
+          "lift_vs_base": 1.440783453632733,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 274274,
+              "n_error": 93675,
+              "err_rate": 0.34153802401977584,
+              "share_of_triggered": 0.5060658003258465
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 254037,
+              "n_error": 171968,
+              "err_rate": 0.6769407605978657,
+              "share_of_triggered": 0.468726301863746
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 13662,
+              "n_error": 12384,
+              "err_rate": 0.9064558629776021,
+              "share_of_triggered": 0.02520789781040753
+            }
+          },
+          "monetary_errors_captured": 12384,
+          "monetary_error_capture": 0.18283554545051894,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 560.4480958019285,
+          "cost_per_1k_w3_1": 841.9421511603144,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.65,
+          "coverage": 0.43650620948463253,
+          "n_triggered": 563674,
+          "err_triggered": 0.5088065087266753,
+          "err_nontriggered": 0.23771777087281507,
+          "errors_captured": 286801,
+          "error_capture": 0.623781477147667,
+          "risk_ratio_vs_nontriggered": 2.1403806154605896,
+          "lift_vs_base": 1.4290323106380174,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 292863,
+              "n_error": 100074,
+              "err_rate": 0.3417092633757081,
+              "share_of_triggered": 0.5195609518977281
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 256156,
+              "n_error": 173471,
+              "err_rate": 0.6772084198691423,
+              "share_of_triggered": 0.4544399777176169
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 14655,
+              "n_error": 13256,
+              "err_rate": 0.9045377004435347,
+              "share_of_triggered": 0.02599907038465496
+            }
+          },
+          "monetary_errors_captured": 13256,
+          "monetary_error_capture": 0.19570962455523896,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 570.4586972666187,
+          "cost_per_1k_w3_1": 838.3636728305911,
+          "grid": "coarse+fine"
+        },
+        {
+          "tau": 0.66,
+          "coverage": 0.4504344741975528,
+          "n_triggered": 581660,
+          "err_triggered": 0.5059914726816354,
+          "err_nontriggered": 0.23315451807950444,
+          "errors_captured": 294315,
+          "error_capture": 0.6401241468708811,
+          "risk_ratio_vs_nontriggered": 2.1701980165320878,
+          "lift_vs_base": 1.421126009529488,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 309098,
+              "n_error": 106309,
+              "err_rate": 0.3439329921254748,
+              "share_of_triggered": 0.5314066636866899
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 256677,
+              "n_error": 173669,
+              "err_rate": 0.6766052275817467,
+              "share_of_triggered": 0.44128356771997385
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 15885,
+              "n_error": 14337,
+              "err_rate": 0.9025495750708216,
+              "share_of_triggered": 0.027309768593336312
+            }
+          },
+          "monetary_errors_captured": 14337,
+          "monetary_error_capture": 0.21166934876648014,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 578.5681595191318,
+          "cost_per_1k_w3_1": 834.83553016229,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.67,
+          "coverage": 0.4624507581712202,
+          "n_triggered": 597177,
+          "err_triggered": 0.5043647025923638,
+          "err_nontriggered": 0.22845506904807866,
+          "errors_captured": 301195,
+          "error_capture": 0.6550878902426823,
+          "risk_ratio_vs_nontriggered": 2.2077194640238846,
+          "lift_vs_base": 1.416557068331455,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 322861,
+              "n_error": 111783,
+              "err_rate": 0.346226394640418,
+              "share_of_triggered": 0.5406454032891421
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 257060,
+              "n_error": 173836,
+              "err_rate": 0.6762467906325371,
+              "share_of_triggered": 0.43045864124036926
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 17256,
+              "n_error": 15576,
+              "err_rate": 0.9026425591098748,
+              "share_of_triggered": 0.02889595547048865
+            }
+          },
+          "monetary_errors_captured": 15576,
+          "monetary_error_capture": 0.22996176162284263,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 585.2566073299564,
+          "cost_per_1k_w3_1": 830.8683056474289,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.68,
+          "coverage": 0.48710516513581725,
+          "n_triggered": 629014,
+          "err_triggered": 0.5001796462399883,
+          "err_nontriggered": 0.21916695479657022,
+          "errors_captured": 314620,
+          "error_capture": 0.6842867644819891,
+          "risk_ratio_vs_nontriggered": 2.28218549965369,
+          "lift_vs_base": 1.404802932629944,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 352395,
+              "n_error": 123947,
+              "err_rate": 0.3517274649186282,
+              "share_of_triggered": 0.5602339534573157
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 258368,
+              "n_error": 174202,
+              "err_rate": 0.6742398439435224,
+              "share_of_triggered": 0.41075079409997234
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 18251,
+              "n_error": 16471,
+              "err_rate": 0.902471097474111,
+              "share_of_triggered": 0.029015252442711928
+            }
+          },
+          "monetary_errors_captured": 16471,
+          "monetary_error_capture": 0.24317540932780182,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 599.51476422389,
+          "cost_per_1k_w3_1": 824.3339624000353,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.69,
+          "coverage": 0.49693223503501427,
+          "n_triggered": 641704,
+          "err_triggered": 0.49782298380561757,
+          "err_nontriggered": 0.21600549238255184,
+          "errors_captured": 319455,
+          "error_capture": 0.6948027091335384,
+          "risk_ratio_vs_nontriggered": 2.3046774334976585,
+          "lift_vs_base": 1.3981840181580936,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 362635,
+              "n_error": 127205,
+              "err_rate": 0.3507797096253809,
+              "share_of_triggered": 0.565112575268348
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 259650,
+              "n_error": 174777,
+              "err_rate": 0.6731253610629694,
+              "share_of_triggered": 0.4046258087841123
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 19419,
+              "n_error": 17473,
+              "err_rate": 0.8997888665739739,
+              "share_of_triggered": 0.030261615947539677
+            }
+          },
+          "monetary_errors_captured": 17473,
+          "monetary_error_capture": 0.25796878921648236,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 605.5976353080658,
+          "cost_per_1k_w3_1": 822.928435854169,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.7,
+          "coverage": 0.5097136210622993,
+          "n_triggered": 658209,
+          "err_triggered": 0.49454200717401314,
+          "err_nontriggered": 0.21206971168274044,
+          "errors_captured": 325512,
+          "error_capture": 0.7079764582037418,
+          "risk_ratio_vs_nontriggered": 2.331978495419731,
+          "lift_vs_base": 1.388969077828921,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 375504,
+              "n_error": 131224,
+              "err_rate": 0.34946099109463546,
+              "share_of_triggered": 0.5704935666330907
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 261766,
+              "n_error": 175476,
+              "err_rate": 0.670354438697157,
+              "share_of_triggered": 0.3976943493631962
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 20939,
+              "n_error": 18812,
+              "err_rate": 0.8984192177276852,
+              "share_of_triggered": 0.031812084003713104
+            }
+          },
+          "monetary_errors_captured": 18812,
+          "monetary_error_capture": 0.27773758729127607,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 613.6885120855923,
+          "cost_per_1k_w3_1": 821.6382941321783,
+          "grid": "coarse+fine"
+        },
+        {
+          "tau": 0.75,
+          "coverage": 0.5549738990235656,
+          "n_triggered": 716655,
+          "err_triggered": 0.48862702416085846,
+          "err_nontriggered": 0.19071790017331505,
+          "errors_captured": 350177,
+          "error_capture": 0.7616219131841889,
+          "risk_ratio_vs_nontriggered": 2.5620407089047132,
+          "lift_vs_base": 1.372356275717119,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 399288,
+              "n_error": 138427,
+              "err_rate": 0.3466845985854822,
+              "share_of_triggered": 0.5571551164786404
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 288041,
+              "n_error": 185589,
+              "err_rate": 0.6443145246683631,
+              "share_of_triggered": 0.40192421737098044
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 29326,
+              "n_error": 26161,
+              "err_rate": 0.8920752915501603,
+              "share_of_triggered": 0.04092066615037919
+            }
+          },
+          "monetary_errors_captured": 26161,
+          "monetary_error_capture": 0.3862371369937844,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 639.8483425241088,
+          "cost_per_1k_w3_1": 809.5972295251953,
+          "grid": "coarse"
+        },
+        {
+          "tau": 0.8,
+          "coverage": 0.6751909463956182,
+          "n_triggered": 871895,
+          "err_triggered": 0.4450673532936879,
+          "err_nontriggered": 0.1710058268722761,
+          "errors_captured": 388052,
+          "error_capture": 0.843998625423574,
+          "risk_ratio_vs_nontriggered": 2.6026443743703993,
+          "lift_vs_base": 1.2500147253589586,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 414465,
+              "n_error": 142242,
+              "err_rate": 0.3431942383554703,
+              "share_of_triggered": 0.4753611386692205
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 418117,
+              "n_error": 211142,
+              "err_rate": 0.5049830549822178,
+              "share_of_triggered": 0.4795497164222756
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 39313,
+              "n_error": 34668,
+              "err_rate": 0.8818456998957088,
+              "share_of_triggered": 0.04508914490850389
+            }
+          },
+          "monetary_errors_captured": 34668,
+          "monetary_error_capture": 0.511833227525726,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 730.735187182837,
+          "cost_per_1k_w3_1": 841.8236687572744,
+          "grid": "coarse"
+        },
+        {
+          "tau": 0.85,
+          "coverage": 0.8047518413172146,
+          "n_triggered": 1039201,
+          "err_triggered": 0.4033146619373923,
+          "err_nontriggered": 0.16123825010907072,
+          "errors_captured": 419125,
+          "error_capture": 0.9115812413817103,
+          "risk_ratio_vs_nontriggered": 2.5013584659010335,
+          "lift_vs_base": 1.1327482517960292,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 429216,
+              "n_error": 145665,
+              "err_rate": 0.3393745806307314,
+              "share_of_triggered": 0.4130250067118873
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 558002,
+              "n_error": 228472,
+              "err_rate": 0.40944656112343686,
+              "share_of_triggered": 0.5369529090137519
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 51983,
+              "n_error": 44988,
+              "err_rate": 0.8654367774079987,
+              "share_of_triggered": 0.050022084274360785
+            }
+          },
+          "monetary_errors_captured": 44988,
+          "monetary_error_capture": 0.6641961820678252,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 836.233312760245,
+          "cost_per_1k_w3_1": 899.196255646306,
+          "grid": "coarse"
+        },
+        {
+          "tau": 0.9,
+          "coverage": 0.8568523484683632,
+          "n_triggered": 1106480,
+          "err_triggered": 0.39601709926975637,
+          "err_nontriggered": 0.11681300074113746,
+          "errors_captured": 438185,
+          "error_capture": 0.9530360304320781,
+          "risk_ratio_vs_nontriggered": 3.3901800035712375,
+          "lift_vs_base": 1.1122523409495753,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 441888,
+              "n_error": 148245,
+              "err_rate": 0.3354809363458614,
+              "share_of_triggered": 0.3993637481020895
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 597718,
+              "n_error": 233732,
+              "err_rate": 0.39104059104795236,
+              "share_of_triggered": 0.5401977441978165
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 66874,
+              "n_error": 56208,
+              "err_rate": 0.8405060262583366,
+              "share_of_triggered": 0.06043850770009399
+            }
+          },
+          "monetary_errors_captured": 56208,
+          "monetary_error_capture": 0.829846603575805,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 873.5738551928204,
+          "cost_per_1k_w3_1": 907.0168686417348,
+          "grid": "coarse"
+        }
+      ],
+      "no_abstention_baseline": {
+        "coverage": 0.0,
+        "err_triggered": null,
+        "err_nontriggered": 0.3560496882673768,
+        "cost_per_1k": 356.04968826737684,
+        "cost_per_1k_w3_1": 1068.1490648021306
+      },
+      "cost_identifiability": {
+        "1:1": {
+          "tau_argmin": 0.3,
+          "coverage_at_argmin": 0.0,
+          "cost_at_argmin": 356.04968826737684,
+          "cost_no_abstention": 356.04968826737684,
+          "saving_vs_no_abstention": 0.0,
+          "argmin_at_grid_edge": true,
+          "breakeven_band_error_rate": 1.0
+        },
+        "3:1": {
+          "tau_argmin": 0.75,
+          "coverage_at_argmin": 0.5549738990235656,
+          "cost_at_argmin": 809.5972295251953,
+          "cost_no_abstention": 1068.1490648021306,
+          "saving_vs_no_abstention": 0.2420559487404792,
+          "argmin_at_grid_edge": false,
+          "breakeven_band_error_rate": 0.3333333333333333
+        }
+      },
+      "capacity_ladder": [
+        {
+          "capacity": 0.05,
+          "tau": 0.51,
+          "coverage": 0.016953050766999322,
+          "err_triggered": 0.5792070162616481,
+          "error_capture": 0.027578527028261465,
+          "cost_per_1k_w3_1": 1055.644137715272,
+          "hit_rate_ok": true
+        },
+        {
+          "capacity": 0.1,
+          "tau": 0.53,
+          "coverage": 0.06678690436456648,
+          "err_triggered": 0.5101688233384352,
+          "error_capture": 0.09569618381044766,
+          "cost_per_1k_w3_1": 1032.7181799244345,
+          "hit_rate_ok": true
+        },
+        {
+          "capacity": 0.15,
+          "tau": 0.55,
+          "coverage": 0.14435260982660525,
+          "err_triggered": 0.5311120290547029,
+          "error_capture": 0.215327832127679,
+          "cost_per_1k_w3_1": 982.4994521156852,
+          "hit_rate_ok": true
+        },
+        {
+          "capacity": 0.25,
+          "tau": 0.58,
+          "coverage": 0.22936024923121956,
+          "err_triggered": 0.5372915119184279,
+          "error_capture": 0.3461126891673808,
+          "cost_per_1k_w3_1": 927.8093687830618,
+          "hit_rate_ok": true
+        },
+        {
+          "capacity": 0.5,
+          "tau": 0.69,
+          "coverage": 0.49693223503501427,
+          "err_triggered": 0.49782298380561757,
+          "error_capture": 0.6948027091335384,
+          "cost_per_1k_w3_1": 822.928435854169,
+          "hit_rate_ok": false
+        }
+      ]
+    },
+    "B_refit_2022": {
+      "label": "诚实：只用 sub-train ≤2022 重拟合临时 NB(alpha=0.1) 再预测 2023 年行",
+      "model": "MultinomialNB(alpha=0.1)（临时重拟合，仅用于标定，不落盘）",
+      "encoder_vocabulary": "sub-train ≤2022（2023 年才出现的公司=未见值）",
+      "in_sample": false,
+      "n_rows": 1291331,
+      "base_error_rate": 0.37191393995807426,
+      "n_errors": 480264,
+      "fit_seconds": 4.4,
+      "n_features_one_hot": 6568,
+      "true_class_counts": {
+        "Closed with explanation": 726621,
+        "Closed with non-monetary relief": 544355,
+        "Closed with monetary relief": 20355
+      },
+      "predicted_class_counts": {
+        "Closed with explanation": 612829,
+        "Closed with non-monetary relief": 597960,
+        "Closed with monetary relief": 80542
+      },
+      "predicted_class_error_rate": {
+        "Closed with explanation": 0.2937116226549331,
+        "Closed with non-monetary relief": 0.39499966552946686,
+        "Closed with monetary relief": 0.7955476645725211
+      },
+      "unseen_company_rate": 0.0011608177918752047,
+      "max_probability": {
+        "min": 0.3680031353487415,
+        "p01": 0.5043052861495692,
+        "median": 0.7031376008321484,
+        "mean": 0.7331827168937946
+      },
+      "maxp_histogram": {
+        "bin_width": 0.01,
+        "start": 0.4,
+        "counts": [
+          30,
+          94,
+          92,
+          204,
+          66,
+          130,
+          198,
+          279,
+          355,
+          814,
+          37171,
+          28310,
+          29618,
+          44425,
+          40080,
+          34349,
+          64833,
+          33050,
+          44528,
+          31274,
+          16611,
+          52401,
+          19136,
+          22473,
+          17041,
+          25991,
+          16264,
+          19435,
+          35575,
+          22294,
+          28134,
+          8920,
+          31898,
+          9795,
+          6015,
+          4794,
+          5868,
+          4882,
+          5151,
+          6212,
+          13538,
+          15392,
+          33064,
+          31299,
+          22812,
+          17223,
+          9696,
+          25909,
+          66637,
+          76177,
+          49614,
+          21057,
+          13512,
+          9485,
+          8806,
+          9519,
+          8709,
+          9184,
+          15428,
+          85443
+        ],
+        "total": 1291331
+      },
+      "error_by_maxp_bin": [
+        {
+          "lo": 0.4,
+          "hi": 0.45,
+          "n": 523,
+          "n_error": 387,
+          "err_rate": 0.739961759082218
+        },
+        {
+          "lo": 0.45,
+          "hi": 0.5,
+          "n": 1776,
+          "n_error": 987,
+          "err_rate": 0.5557432432432432
+        },
+        {
+          "lo": 0.5,
+          "hi": 0.55,
+          "n": 179604,
+          "n_error": 98995,
+          "err_rate": 0.5511848288456828
+        },
+        {
+          "lo": 0.55,
+          "hi": 0.6,
+          "n": 208034,
+          "n_error": 74251,
+          "err_rate": 0.3569176192353173
+        },
+        {
+          "lo": 0.6,
+          "hi": 0.65,
+          "n": 127662,
+          "n_error": 36952,
+          "err_rate": 0.2894518337484921
+        },
+        {
+          "lo": 0.65,
+          "hi": 0.7,
+          "n": 119559,
+          "n_error": 58567,
+          "err_rate": 0.4898585635543957
+        },
+        {
+          "lo": 0.7,
+          "hi": 0.75,
+          "n": 84762,
+          "n_error": 21183,
+          "err_rate": 0.24991151695335173
+        },
+        {
+          "lo": 0.75,
+          "hi": 0.8,
+          "n": 26907,
+          "n_error": 13351,
+          "err_rate": 0.4961905823763333
+        },
+        {
+          "lo": 0.8,
+          "hi": 0.85,
+          "n": 116105,
+          "n_error": 41991,
+          "err_rate": 0.3616640110245037
+        },
+        {
+          "lo": 0.85,
+          "hi": 0.9,
+          "n": 195642,
+          "n_error": 78964,
+          "err_rate": 0.40361476574559657
+        },
+        {
+          "lo": 0.9,
+          "hi": 0.95,
+          "n": 102474,
+          "n_error": 45380,
+          "err_rate": 0.44284403848781156
+        },
+        {
+          "lo": 0.95,
+          "hi": 1.0,
+          "n": 128283,
+          "n_error": 9256,
+          "err_rate": 0.07215297428342025
+        }
+      ],
+      "predict_seconds": 2.2,
+      "grid": [
+        {
+          "tau": 0.3,
+          "coverage": 0.0,
+          "n_triggered": 0,
+          "err_triggered": null,
+          "err_nontriggered": 0.37191393995807426,
+          "errors_captured": 0,
+          "error_capture": 0.0,
+          "risk_ratio_vs_nontriggered": null,
+          "lift_vs_base": null,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 0,
+              "n_error": 0,
+              "err_rate": null,
+              "share_of_triggered": null
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 0,
+              "n_error": 0,
+              "err_rate": null,
+              "share_of_triggered": null
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 0,
+              "n_error": 0,
+              "err_rate": null,
+              "share_of_triggered": null
+            }
+          },
+          "monetary_errors_captured": 0,
+          "monetary_error_capture": 0.0,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 371.91393995807425,
+          "cost_per_1k_w3_1": 1115.7418198742228,
+          "grid": "coarse"
+        },
+        {
+          "tau": 0.35,
+          "coverage": 0.0,
+          "n_triggered": 0,
+          "err_triggered": null,
+          "err_nontriggered": 0.37191393995807426,
+          "errors_captured": 0,
+          "error_capture": 0.0,
+          "risk_ratio_vs_nontriggered": null,
+          "lift_vs_base": null,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 0,
+              "n_error": 0,
+              "err_rate": null,
+              "share_of_triggered": null
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 0,
+              "n_error": 0,
+              "err_rate": null,
+              "share_of_triggered": null
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 0,
+              "n_error": 0,
+              "err_rate": null,
+              "share_of_triggered": null
+            }
+          },
+          "monetary_errors_captured": 0,
+          "monetary_error_capture": 0.0,
+          "unseen_share_of_triggered": null,
+          "cost_per_1k": 371.91393995807425,
+          "cost_per_1k_w3_1": 1115.7418198742228,
+          "grid": "coarse"
+        },
+        {
+          "tau": 0.4,
+          "coverage": 2.8652607271102453e-05,
+          "n_triggered": 37,
+          "err_triggered": 0.4864864864864865,
+          "err_nontriggered": 0.371910657061831,
+          "errors_captured": 18,
+          "error_capture": 3.7479386337514366e-05,
+          "risk_ratio_vs_nontriggered": 1.3080735312341614,
+          "lift_vs_base": 1.308061984827264,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 36,
+              "n_error": 17,
+              "err_rate": 0.4722222222222222,
+              "share_of_triggered": 0.972972972972973
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 1,
+              "n_error": 1,
+              "err_rate": 1.0,
+              "share_of_triggered": 0.02702702702702703
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 0,
+              "n_error": 0,
+              "err_rate": null,
+              "share_of_triggered": 0.0
+            }
+          },
+          "monetary_errors_captured": 0,
+          "monetary_error_capture": 0.0,
+          "unseen_share_of_triggered": 0.0,
+          "cost_per_1k": 371.92865345910536,
+          "cost_per_1k_w3_1": 1115.728655162774,
+          "grid": "coarse"
+        },
+        {
+          "tau": 0.45,
+          "coverage": 0.00040500847575098873,
+          "n_triggered": 523,
+          "err_triggered": 0.739961759082218,
+          "err_nontriggered": 0.3717648170758161,
+          "errors_captured": 387,
+          "error_capture": 0.0008058068062565589,
+          "risk_ratio_vs_nontriggered": 1.9904028705634975,
+          "lift_vs_base": 1.9896047971894617,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 406,
+              "n_error": 276,
+              "err_rate": 0.6798029556650246,
+              "share_of_triggered": 0.7762906309751434
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 2,
+              "n_error": 2,
+              "err_rate": 1.0,
+              "share_of_triggered": 0.0038240917782026767
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 115,
+              "n_error": 109,
+              "err_rate": 0.9478260869565217,
+              "share_of_triggered": 0.2198852772466539
+            }
+          },
+          "monetary_errors_captured": 109,
+          "monetary_error_capture": 0.001701131486539212,
+          "unseen_share_of_triggered": 0.0,
+          "cost_per_1k": 372.01925764966535,
+          "cost_per_1k_w3_1": 1115.247755997494,
+          "grid": "coarse"
+        },
+        {
+          "tau": 0.5,
+          "coverage": 0.0017803336247639065,
+          "n_triggered": 2299,
+          "err_triggered": 0.5976511526750761,
+          "err_nontriggered": 0.37151133563790506,
+          "errors_captured": 1374,
+          "error_capture": 0.0028609264904302634,
+          "risk_ratio_vs_nontriggered": 1.6087023338032922,
+          "lift_vs_base": 1.6069608811717278,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 1614,
+              "n_error": 735,
+              "err_rate": 0.45539033457249073,
+              "share_of_triggered": 0.7020443671161375
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 6,
+              "n_error": 6,
+              "err_rate": 1.0,
+              "share_of_triggered": 0.0026098303610265334
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 679,
+              "n_error": 633,
+              "err_rate": 0.9322533136966127,
+              "share_of_triggered": 0.29534580252283604
+            }
+          },
+          "monetary_errors_captured": 633,
+          "monetary_error_capture": 0.009879047990635973,
+          "unseen_share_of_triggered": 0.0039147455415398,
+          "cost_per_1k": 372.63025513985184,
+          "cost_per_1k_w3_1": 1114.3300981700277,
+          "grid": "coarse+fine"
+        },
+        {
+          "tau": 0.51,
+          "coverage": 0.030565362405146318,
+          "n_triggered": 39470,
+          "err_triggered": 0.5475044337471497,
+          "err_nontriggered": 0.3663777368254143,
+          "errors_captured": 21610,
+          "error_capture": 0.04499608548631586,
+          "risk_ratio_vs_nontriggered": 1.4943714606983491,
+          "lift_vs_base": 1.4721266801907713,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 17940,
+              "n_error": 6858,
+              "err_rate": 0.3822742474916388,
+              "share_of_triggered": 0.45452242209272864
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 20151,
+              "n_error": 13475,
+              "err_rate": 0.6687013051461466,
+              "share_of_triggered": 0.5105396503673676
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 1379,
+              "n_error": 1277,
+              "err_rate": 0.9260333575054387,
+              "share_of_triggered": 0.034937927539903726
+            }
+          },
+          "monetary_errors_captured": 1277,
+          "monetary_error_capture": 0.019929769801014435,
+          "unseen_share_of_triggered": 0.000354699771978718,
+          "cost_per_1k": 385.7446309273145,
+          "cost_per_1k_w3_1": 1096.103167971651,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.52,
+          "coverage": 0.05248847894149525,
+          "n_triggered": 67780,
+          "err_triggered": 0.5502213042195337,
+          "err_nontriggered": 0.3620364006077393,
+          "errors_captured": 37294,
+          "error_capture": 0.07765312411507004,
+          "risk_ratio_vs_nontriggered": 1.5197955324268342,
+          "lift_vs_base": 1.4794317854328343,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 25120,
+              "n_error": 8712,
+              "err_rate": 0.3468152866242038,
+              "share_of_triggered": 0.37061079964591326
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 40523,
+              "n_error": 26621,
+              "err_rate": 0.6569355674555191,
+              "share_of_triggered": 0.5978607258778401
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 2137,
+              "n_error": 1961,
+              "err_rate": 0.9176415535797847,
+              "share_of_triggered": 0.03152847447624668
+            }
+          },
+          "monetary_errors_captured": 1961,
+          "monetary_error_capture": 0.030604760046820133,
+          "unseen_share_of_triggered": 0.0002508114488049572,
+          "cost_per_1k": 395.5221395598805,
+          "cost_per_1k_w3_1": 1081.5894607966509,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.53,
+          "coverage": 0.0754245038646172,
+          "n_triggered": 97398,
+          "err_triggered": 0.5315920244768887,
+          "err_nontriggered": 0.35888781028751193,
+          "errors_captured": 51776,
+          "error_capture": 0.10780737261173022,
+          "risk_ratio_vs_nontriggered": 1.481220618919935,
+          "lift_vs_base": 1.4293414883475863,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 33327,
+              "n_error": 10906,
+              "err_rate": 0.3272421760134426,
+              "share_of_triggered": 0.3421733505821475
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 61257,
+              "n_error": 38301,
+              "err_rate": 0.6252509917233948,
+              "share_of_triggered": 0.6289348857266063
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 2814,
+              "n_error": 2569,
+              "err_rate": 0.9129353233830846,
+              "share_of_triggered": 0.028891763691246228
+            }
+          },
+          "monetary_errors_captured": 2569,
+          "monetary_error_capture": 0.04009364026531408,
+          "unseen_share_of_triggered": 0.0002566787819051726,
+          "cost_per_1k": 407.24337911813467,
+          "cost_per_1k_w3_1": 1070.8811296251697,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.54,
+          "coverage": 0.10982699245971791,
+          "n_triggered": 141823,
+          "err_triggered": 0.5606988993322662,
+          "err_nontriggered": 0.3486221931469811,
+          "errors_captured": 79520,
+          "error_capture": 0.16557560008661903,
+          "risk_ratio_vs_nontriggered": 1.60832818550904,
+          "lift_vs_base": 1.5076038811437766,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 39528,
+              "n_error": 12601,
+              "err_rate": 0.3187866828577211,
+              "share_of_triggered": 0.27871360780691423
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 98735,
+              "n_error": 63687,
+              "err_rate": 0.6450296247531271,
+              "share_of_triggered": 0.6961846809050718
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 3560,
+              "n_error": 3232,
+              "err_rate": 0.9078651685393259,
+              "share_of_triggered": 0.025101711288013934
+            }
+          },
+          "monetary_errors_captured": 3232,
+          "monetary_error_capture": 0.050440889582520486,
+          "unseen_share_of_triggered": 0.00035255212483165636,
+          "cost_per_1k": 420.1610586286552,
+          "cost_per_1k_w3_1": 1040.82919096653,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.55,
+          "coverage": 0.14086473568744187,
+          "n_triggered": 181903,
+          "err_triggered": 0.5517720983161355,
+          "err_nontriggered": 0.3424242041844987,
+          "errors_captured": 100369,
+          "error_capture": 0.20898714040610997,
+          "risk_ratio_vs_nontriggered": 1.6113700245875138,
+          "lift_vs_base": 1.4836015514189562,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 44308,
+              "n_error": 14039,
+              "err_rate": 0.3168502302067347,
+              "share_of_triggered": 0.24358036975750813
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 133135,
+              "n_error": 82292,
+              "err_rate": 0.6181094377887107,
+              "share_of_triggered": 0.7319010681517072
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 4460,
+              "n_error": 4038,
+              "err_rate": 0.9053811659192825,
+              "share_of_triggered": 0.024518562090784648
+            }
+          },
+          "monetary_errors_captured": 4038,
+          "monetary_error_capture": 0.06301989855637924,
+          "unseen_share_of_triggered": 0.00034633843312094906,
+          "cost_per_1k": 435.0534448565085,
+          "cost_per_1k_w3_1": 1023.4308631946418,
+          "grid": "coarse+fine"
+        },
+        {
+          "tau": 0.56,
+          "coverage": 0.16746442236730938,
+          "n_triggered": 216252,
+          "err_triggered": 0.5142148974344746,
+          "err_nontriggered": 0.343290121005061,
+          "errors_captured": 111200,
+          "error_capture": 0.23153932004064431,
+          "risk_ratio_vs_nontriggered": 1.497901821144727,
+          "lift_vs_base": 1.3826179720298784,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 49627,
+              "n_error": 15199,
+              "err_rate": 0.30626473492252204,
+              "share_of_triggered": 0.22948689491889093
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 161363,
+              "n_error": 91237,
+              "err_rate": 0.5654146241703488,
+              "share_of_triggered": 0.7461803821467548
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 5262,
+              "n_error": 4764,
+              "err_rate": 0.9053591790193842,
+              "share_of_triggered": 0.024332722934354366
+            }
+          },
+          "monetary_errors_captured": 4764,
+          "monetary_error_capture": 0.07435037065938353,
+          "unseen_share_of_triggered": 0.00041155688733514605,
+          "cost_per_1k": 453.2656615538541,
+          "cost_per_1k_w3_1": 1024.8681399269437,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.57,
+          "coverage": 0.21767075985940088,
+          "n_triggered": 281085,
+          "err_triggered": 0.5207179322980593,
+          "err_nontriggered": 0.33051157836804107,
+          "errors_captured": 146366,
+          "error_capture": 0.30476154781536824,
+          "risk_ratio_vs_nontriggered": 1.5754907433778733,
+          "lift_vs_base": 1.4001032936726159,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 52281,
+              "n_error": 16424,
+              "err_rate": 0.3141485434479065,
+              "share_of_triggered": 0.18599711830940818
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 222635,
+              "n_error": 124376,
+              "err_rate": 0.5586542996384216,
+              "share_of_triggered": 0.7920557838376292
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 6169,
+              "n_error": 5566,
+              "err_rate": 0.9022532014913276,
+              "share_of_triggered": 0.021947097852962626
+            }
+          },
+          "monetary_errors_captured": 5566,
+          "monetary_error_capture": 0.08686695278969957,
+          "unseen_share_of_triggered": 0.0003948983403596777,
+          "cost_per_1k": 476.2396318217405,
+          "cost_per_1k_w3_1": 993.3773757464198,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.58,
+          "coverage": 0.24326450770561536,
+          "n_triggered": 314135,
+          "err_triggered": 0.5061327136422239,
+          "err_nontriggered": 0.32876720739749243,
+          "errors_captured": 158994,
+          "error_capture": 0.3310554195192644,
+          "risk_ratio_vs_nontriggered": 1.5394866101420195,
+          "lift_vs_base": 1.3608866440964276,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 55134,
+              "n_error": 17428,
+              "err_rate": 0.31610258642579897,
+              "share_of_triggered": 0.17551052891272861
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 252130,
+              "n_error": 135376,
+              "err_rate": 0.5369293618371475,
+              "share_of_triggered": 0.802616709376542
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 6871,
+              "n_error": 6190,
+              "err_rate": 0.9008877892592053,
+              "share_of_triggered": 0.021872761710729462
+            }
+          },
+          "monetary_errors_captured": 6190,
+          "monetary_error_capture": 0.09660554038236442,
+          "unseen_share_of_triggered": 0.00039473474779951295,
+          "cost_per_1k": 492.0543222458069,
+          "cost_per_1k_w3_1": 989.6339513261898,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.59,
+          "coverage": 0.2777467589642005,
+          "n_triggered": 358663,
+          "err_triggered": 0.47096578124869304,
+          "err_nontriggered": 0.33382296808725076,
+          "errors_captured": 168918,
+          "error_capture": 0.351719054520014,
+          "risk_ratio_vs_nontriggered": 1.4108249769248875,
+          "lift_vs_base": 1.2663300044676595,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 57671,
+              "n_error": 18313,
+              "err_rate": 0.3175426124048482,
+              "share_of_triggered": 0.16079439473823617
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 293330,
+              "n_error": 143680,
+              "err_rate": 0.48982374799713635,
+              "share_of_triggered": 0.8178429333385379
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 7662,
+              "n_error": 6925,
+              "err_rate": 0.9038110154006787,
+              "share_of_triggered": 0.02136267192322598
+            }
+          },
+          "monetary_errors_captured": 6925,
+          "monetary_error_capture": 0.10807647288333984,
+          "unseen_share_of_triggered": 0.0003903385629406992,
+          "cost_per_1k": 518.8514795974077,
+          "cost_per_1k_w3_1": 1001.0609208638219,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.6,
+          "coverage": 0.30196518166140207,
+          "n_triggered": 389937,
+          "err_triggered": 0.4478159292398516,
+          "err_nontriggered": 0.33907924836420034,
+          "errors_captured": 174620,
+          "error_capture": 0.3635916912364866,
+          "risk_ratio_vs_nontriggered": 1.32068220452954,
+          "lift_vs_base": 1.2040848194351998,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 60100,
+              "n_error": 19157,
+              "err_rate": 0.3187520798668885,
+              "share_of_triggered": 0.15412746161559432
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 320758,
+              "n_error": 147250,
+              "err_rate": 0.4590688307072622,
+              "share_of_triggered": 0.8225892900648053
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 9079,
+              "n_error": 8213,
+              "err_rate": 0.9046150457098799,
+              "share_of_triggered": 0.023283248319600346
+            }
+          },
+          "monetary_errors_captured": 8213,
+          "monetary_error_capture": 0.12817791650409677,
+          "unseen_share_of_triggered": 0.00041288720998520275,
+          "cost_per_1k": 538.654303195695,
+          "cost_per_1k_w3_1": 1012.0325462642808,
+          "grid": "coarse+fine"
+        },
+        {
+          "tau": 0.61,
+          "coverage": 0.3148286535365449,
+          "n_triggered": 406548,
+          "err_triggered": 0.4396873185946063,
+          "err_nontriggered": 0.3407728222626339,
+          "errors_captured": 178754,
+          "error_capture": 0.37219945696533574,
+          "risk_ratio_vs_nontriggered": 1.2902652144475857,
+          "lift_vs_base": 1.1822286592542677,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 62235,
+              "n_error": 19823,
+              "err_rate": 0.31851851851851853,
+              "share_of_triggered": 0.1530815549455415
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 334304,
+              "n_error": 149913,
+              "err_rate": 0.4484331626304202,
+              "share_of_triggered": 0.8222989659277625
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 10009,
+              "n_error": 9018,
+              "err_rate": 0.900989109801179,
+              "share_of_triggered": 0.024619479126695987
+            }
+          },
+          "monetary_errors_captured": 9018,
+          "monetary_error_capture": 0.14074131876706983,
+          "unseen_share_of_triggered": 0.0004452118814998475,
+          "cost_per_1k": 548.3164270043854,
+          "cost_per_1k_w3_1": 1015.2919739400666,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.62,
+          "coverage": 0.3554077149855459,
+          "n_triggered": 458949,
+          "err_triggered": 0.40656587115343973,
+          "err_nontriggered": 0.3528079655734987,
+          "errors_captured": 186593,
+          "error_capture": 0.3885217297153232,
+          "risk_ratio_vs_nontriggered": 1.15237157554693,
+          "lift_vs_base": 1.0931719074559878,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 64780,
+              "n_error": 20584,
+              "err_rate": 0.31775239271380057,
+              "share_of_triggered": 0.14114858077912795
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 382778,
+              "n_error": 155775,
+              "err_rate": 0.40695912513258337,
+              "share_of_triggered": 0.8340316680066848
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 11391,
+              "n_error": 10234,
+              "err_rate": 0.8984285839698007,
+              "share_of_triggered": 0.024819751214187197
+            }
+          },
+          "monetary_errors_captured": 10234,
+          "monetary_error_capture": 0.15971907920405776,
+          "unseen_share_of_triggered": 0.0003987371145813587,
+          "cost_per_1k": 582.8250076858683,
+          "cost_per_1k_w3_1": 1037.659593086513,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.63,
+          "coverage": 0.37022653370824365,
+          "n_triggered": 478085,
+          "err_triggered": 0.39870106780175074,
+          "err_nontriggered": 0.35616652279875954,
+          "errors_captured": 190613,
+          "error_capture": 0.3968921259973681,
+          "risk_ratio_vs_nontriggered": 1.1194231975221993,
+          "lift_vs_base": 1.07202507076421,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 67745,
+              "n_error": 21629,
+              "err_rate": 0.319270794892612,
+              "share_of_triggered": 0.14170074359162074
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 397904,
+              "n_error": 157829,
+              "err_rate": 0.39665095098315173,
+              "share_of_triggered": 0.8322871455912652
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 12436,
+              "n_error": 11155,
+              "err_rate": 0.8969926021228691,
+              "share_of_triggered": 0.02601211081711411
+            }
+          },
+          "monetary_errors_captured": 11155,
+          "monetary_error_capture": 0.1740928599297698,
+          "unseen_share_of_triggered": 0.0004036939038037169,
+          "cost_per_1k": 594.5307593483003,
+          "cost_per_1k_w3_1": 1043.1392106284136,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.64,
+          "coverage": 0.3876295078488784,
+          "n_triggered": 500558,
+          "err_triggered": 0.40304220489933235,
+          "err_nontriggered": 0.3522097997781917,
+          "errors_captured": 201746,
+          "error_capture": 0.42007312644712075,
+          "risk_ratio_vs_nontriggered": 1.144324221396318,
+          "lift_vs_base": 1.0836974944923203,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 70432,
+              "n_error": 22484,
+              "err_rate": 0.3192298955020445,
+              "share_of_triggered": 0.1407069710203413
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 416749,
+              "n_error": 167264,
+              "err_rate": 0.40135429239182335,
+              "share_of_triggered": 0.8325688531598736
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 13377,
+              "n_error": 11998,
+              "err_rate": 0.8969126111983254,
+              "share_of_triggered": 0.02672417581978512
+            }
+          },
+          "monetary_errors_captured": 11998,
+          "monetary_error_capture": 0.18724931720639876,
+          "unseen_share_of_triggered": 0.00040354963860331867,
+          "cost_per_1k": 603.3123962794976,
+          "cost_per_1k_w3_1": 1034.6781731407361,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.65,
+          "coverage": 0.40082596948419885,
+          "n_triggered": 517599,
+          "err_triggered": 0.40875658569664935,
+          "err_nontriggered": 0.3472675293253995,
+          "errors_captured": 211572,
+          "error_capture": 0.4405327070111439,
+          "risk_ratio_vs_nontriggered": 1.177065378069462,
+          "lift_vs_base": 1.0990622877505702,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 73512,
+              "n_error": 23340,
+              "err_rate": 0.3174991838067254,
+              "share_of_triggered": 0.14202500391229503
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 429466,
+              "n_error": 175162,
+              "err_rate": 0.4078599935734144,
+              "share_of_triggered": 0.8297272599058344
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 14621,
+              "n_error": 13070,
+              "err_rate": 0.8939197045345736,
+              "share_of_triggered": 0.02824773618187052
+            }
+          },
+          "monetary_errors_captured": 13070,
+          "monetary_error_capture": 0.2039797112758486,
+          "unseen_share_of_triggered": 0.00041924346839928206,
+          "cost_per_1k": 608.8996546973626,
+          "cost_per_1k_w3_1": 1025.0470251236902,
+          "grid": "coarse+fine"
+        },
+        {
+          "tau": 0.66,
+          "coverage": 0.4209532644999617,
+          "n_triggered": 543590,
+          "err_triggered": 0.41916701926084,
+          "err_nontriggered": 0.33756207028904395,
+          "errors_captured": 227855,
+          "error_capture": 0.47443697632968534,
+          "risk_ratio_vs_nontriggered": 1.2417479810510708,
+          "lift_vs_base": 1.1270537998873948,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 76098,
+              "n_error": 24047,
+              "err_rate": 0.3160004205103945,
+              "share_of_triggered": 0.1399915377398407
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 451660,
+              "n_error": 189655,
+              "err_rate": 0.4199065668865961,
+              "share_of_triggered": 0.8308835703379385
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 15832,
+              "n_error": 14153,
+              "err_rate": 0.8939489641232946,
+              "share_of_triggered": 0.029124891922220793
+            }
+          },
+          "monetary_errors_captured": 14153,
+          "monetary_error_capture": 0.22088177916504098,
+          "unseen_share_of_triggered": 0.000415754520870509,
+          "cost_per_1k": 616.417479329467,
+          "cost_per_1k_w3_1": 1007.3459089884777,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.67,
+          "coverage": 0.43354802138258897,
+          "n_triggered": 559854,
+          "err_triggered": 0.4235014843155537,
+          "err_nontriggered": 0.3324301379264146,
+          "errors_captured": 237099,
+          "error_capture": 0.4936847234021288,
+          "risk_ratio_vs_nontriggered": 1.2739563475117237,
+          "lift_vs_base": 1.1387082838661409,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 78606,
+              "n_error": 24779,
+              "err_rate": 0.31523038953769433,
+              "share_of_triggered": 0.14040446259203293
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 464375,
+              "n_error": 197260,
+              "err_rate": 0.42478600269179007,
+              "share_of_triggered": 0.8294573228020162
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 16873,
+              "n_error": 15060,
+              "err_rate": 0.8925502281751911,
+              "share_of_triggered": 0.030138214605950838
+            }
+          },
+          "monetary_errors_captured": 15060,
+          "monetary_error_capture": 0.2350370659383535,
+          "unseen_share_of_triggered": 0.0004358279122771294,
+          "cost_per_1k": 621.8537307630654,
+          "cost_per_1k_w3_1": 998.4651495240182,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.68,
+          "coverage": 0.4485983841478289,
+          "n_triggered": 579289,
+          "err_triggered": 0.42191721230681056,
+          "err_nontriggered": 0.33123326994755925,
+          "errors_captured": 244412,
+          "error_capture": 0.5089117651958089,
+          "risk_ratio_vs_nontriggered": 1.2737766721730832,
+          "lift_vs_base": 1.134448502668045,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 80974,
+              "n_error": 25269,
+              "err_rate": 0.31206313137550323,
+              "share_of_triggered": 0.13978169790898842
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 480334,
+              "n_error": 203119,
+              "err_rate": 0.4228703360578264,
+              "share_of_triggered": 0.8291785274707443
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 17981,
+              "n_error": 16024,
+              "err_rate": 0.8911628941660642,
+              "share_of_triggered": 0.03103977462026726
+            }
+          },
+          "monetary_errors_captured": 16024,
+          "monetary_error_capture": 0.25008193523214983,
+          "unseen_share_of_triggered": 0.0004522785690734676,
+          "cost_per_1k": 631.2409444209115,
+          "cost_per_1k_w3_1": 996.5260649670766,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.69,
+          "coverage": 0.4761474788415983,
+          "n_triggered": 614864,
+          "err_triggered": 0.4278669754612402,
+          "err_nontriggered": 0.32105631169000115,
+          "errors_captured": 263080,
+          "error_capture": 0.5477820532040711,
+          "risk_ratio_vs_nontriggered": 1.3326851392797754,
+          "lift_vs_base": 1.1504461906146177,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 83369,
+              "n_error": 25799,
+              "err_rate": 0.309455553023306,
+              "share_of_triggered": 0.13558933357620548
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 511720,
+              "n_error": 219664,
+              "err_rate": 0.4292660048464004,
+              "share_of_triggered": 0.8322490827239845
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 19775,
+              "n_error": 17617,
+              "err_rate": 0.8908723135271808,
+              "share_of_triggered": 0.03216158369981004
+            }
+          },
+          "monetary_errors_captured": 17617,
+          "monetary_error_capture": 0.2749434256730394,
+          "unseen_share_of_triggered": 0.00044562700044237425,
+          "cost_per_1k": 644.3336371542231,
+          "cost_per_1k_w3_1": 980.7059537794725,
+          "grid": "fine"
+        },
+        {
+          "tau": 0.7,
+          "coverage": 0.4934118363146242,
+          "n_triggered": 637158,
+          "err_triggered": 0.4239749010449527,
+          "err_nontriggered": 0.3212070813072383,
+          "errors_captured": 270139,
+          "error_capture": 0.5624802192127664,
+          "risk_ratio_vs_nontriggered": 1.3199425719989524,
+          "lift_vs_base": 1.1399812039654853,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 84998,
+              "n_error": 26161,
+              "err_rate": 0.3077837125579425,
+              "share_of_triggered": 0.13340176220027058
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 531372,
+              "n_error": 225479,
+              "err_rate": 0.4243336118576064,
+              "share_of_triggered": 0.833972107389376
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 20788,
+              "n_error": 18499,
+              "err_rate": 0.8898883971522032,
+              "share_of_triggered": 0.03262613041035348
+            }
+          },
+          "monetary_errors_captured": 18499,
+          "monetary_error_capture": 0.2887085446742099,
+          "unseen_share_of_triggered": 0.0004739797664001708,
+          "cost_per_1k": 656.1315417967973,
+          "cost_per_1k_w3_1": 981.5709527611434,
+          "grid": "coarse+fine"
+        },
+        {
+          "tau": 0.75,
+          "coverage": 0.5590510875987644,
+          "n_triggered": 721920,
+          "err_triggered": 0.4035377881205674,
+          "err_nontriggered": 0.33182007372530564,
+          "errors_captured": 291322,
+          "error_capture": 0.6065872103676312,
+          "risk_ratio_vs_nontriggered": 1.2161343453097797,
+          "lift_vs_base": 1.0850300157236863,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 94949,
+              "n_error": 28579,
+              "err_rate": 0.3009931647516035,
+              "share_of_triggered": 0.13152288342198581
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 596552,
+              "n_error": 235977,
+              "err_rate": 0.39556819858117986,
+              "share_of_triggered": 0.8263408687943262
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 30419,
+              "n_error": 26766,
+              "err_rate": 0.8799105822019133,
+              "share_of_triggered": 0.04213624778368794
+            }
+          },
+          "monetary_errors_captured": 26766,
+          "monetary_error_capture": 0.41772922356613346,
+          "unseen_share_of_triggered": 0.0005582335992907802,
+          "cost_per_1k": 705.3667882208358,
+          "cost_per_1k_w3_1": 997.9981894649784,
+          "grid": "coarse"
+        },
+        {
+          "tau": 0.8,
+          "coverage": 0.5798877282431848,
+          "n_triggered": 748827,
+          "err_triggered": 0.40686700666509085,
+          "err_nontriggered": 0.3236676595932933,
+          "errors_captured": 304673,
+          "error_capture": 0.6343865040894174,
+          "risk_ratio_vs_nontriggered": 1.2570517770491567,
+          "lift_vs_base": 1.0939815988369697,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 110225,
+              "n_error": 32461,
+              "err_rate": 0.2944976185075981,
+              "share_of_triggered": 0.14719688259103905
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 596703,
+              "n_error": 236002,
+              "err_rate": 0.3955099940841591,
+              "share_of_triggered": 0.7968502738282675
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 41899,
+              "n_error": 36210,
+              "err_rate": 0.864221103128953,
+              "share_of_triggered": 0.05595284358069354
+            }
+          },
+          "monetary_errors_captured": 36210,
+          "monetary_error_capture": 0.5651190011705033,
+          "unseen_share_of_triggered": 0.0006223066208884027,
+          "cost_per_1k": 715.8644840091347,
+          "cost_per_1k_w3_1": 987.8179955410347,
+          "grid": "coarse"
+        },
+        {
+          "tau": 0.85,
+          "coverage": 0.6697988354651131,
+          "n_triggered": 864932,
+          "err_triggered": 0.4007991379669153,
+          "err_nontriggered": 0.31332156032260866,
+          "errors_captured": 346664,
+          "error_capture": 0.7218196658504489,
+          "risk_ratio_vs_nontriggered": 1.2791942487272059,
+          "lift_vs_base": 1.077666349403567,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 212387,
+              "n_error": 63799,
+              "err_rate": 0.3003903252082284,
+              "share_of_triggered": 0.24555340766672987
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 596932,
+              "n_error": 236044,
+              "err_rate": 0.3954286250360175,
+              "share_of_triggered": 0.6901490521798246
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 55613,
+              "n_error": 46821,
+              "err_rate": 0.8419074676784205,
+              "share_of_triggered": 0.06429754015344559
+            }
+          },
+          "monetary_errors_captured": 46821,
+          "monetary_error_capture": 0.7307218103784627,
+          "unseen_share_of_triggered": 0.0006636359852566445,
+          "cost_per_1k": 773.2579795575263,
+          "cost_per_1k_w3_1": 980.1762677423527,
+          "grid": "coarse"
+        },
+        {
+          "tau": 0.9,
+          "coverage": 0.8213029811876273,
+          "n_triggered": 1060574,
+          "err_triggered": 0.40131853128588857,
+          "err_nontriggered": 0.23676854873308284,
+          "errors_captured": 425628,
+          "error_capture": 0.8862375693368647,
+          "risk_ratio_vs_nontriggered": 1.6949824350965992,
+          "lift_vs_base": 1.0790628910847737,
+          "by_predicted_class": {
+            "Closed with explanation": {
+              "n_triggered": 394879,
+              "n_error": 133301,
+              "err_rate": 0.3375742949105929,
+              "share_of_triggered": 0.37232574058952983
+            },
+            "Closed with non-monetary relief": {
+              "n_triggered": 597146,
+              "n_error": 236130,
+              "err_rate": 0.3954309331386294,
+              "share_of_triggered": 0.5630403913352581
+            },
+            "Closed with monetary relief": {
+              "n_triggered": 68549,
+              "n_error": 56197,
+              "err_rate": 0.8198077287779545,
+              "share_of_triggered": 0.0646338680752121
+            }
+          },
+          "monetary_errors_captured": 56197,
+          "monetary_error_capture": 0.8770503316426064,
+          "unseen_share_of_triggered": 0.0007109357762871804,
+          "cost_per_1k": 863.6128149947612,
+          "cost_per_1k_w3_1": 948.2324826090289,
+          "grid": "coarse"
+        }
+      ],
+      "no_abstention_baseline": {
+        "coverage": 0.0,
+        "err_triggered": null,
+        "err_nontriggered": 0.37191393995807426,
+        "cost_per_1k": 371.91393995807425,
+        "cost_per_1k_w3_1": 1115.7418198742228
+      },
+      "cost_identifiability": {
+        "1:1": {
+          "tau_argmin": 0.3,
+          "coverage_at_argmin": 0.0,
+          "cost_at_argmin": 371.91393995807425,
+          "cost_no_abstention": 371.91393995807425,
+          "saving_vs_no_abstention": 0.0,
+          "argmin_at_grid_edge": true,
+          "breakeven_band_error_rate": 1.0
+        },
+        "3:1": {
+          "tau_argmin": 0.9,
+          "coverage_at_argmin": 0.8213029811876273,
+          "cost_at_argmin": 948.2324826090289,
+          "cost_no_abstention": 1115.7418198742228,
+          "saving_vs_no_abstention": 0.15013270479014318,
+          "argmin_at_grid_edge": true,
+          "breakeven_band_error_rate": 0.3333333333333333
+        }
+      },
+      "capacity_ladder": [
+        {
+          "capacity": 0.05,
+          "tau": 0.51,
+          "coverage": 0.030565362405146318,
+          "err_triggered": 0.5475044337471497,
+          "error_capture": 0.04499608548631586,
+          "cost_per_1k_w3_1": 1096.103167971651,
+          "hit_rate_ok": true
+        },
+        {
+          "capacity": 0.1,
+          "tau": 0.53,
+          "coverage": 0.0754245038646172,
+          "err_triggered": 0.5315920244768887,
+          "error_capture": 0.10780737261173022,
+          "cost_per_1k_w3_1": 1070.8811296251697,
+          "hit_rate_ok": true
+        },
+        {
+          "capacity": 0.15,
+          "tau": 0.55,
+          "coverage": 0.14086473568744187,
+          "err_triggered": 0.5517720983161355,
+          "error_capture": 0.20898714040610997,
+          "cost_per_1k_w3_1": 1023.4308631946418,
+          "hit_rate_ok": true
+        },
+        {
+          "capacity": 0.25,
+          "tau": 0.58,
+          "coverage": 0.24326450770561536,
+          "err_triggered": 0.5061327136422239,
+          "error_capture": 0.3310554195192644,
+          "cost_per_1k_w3_1": 989.6339513261898,
+          "hit_rate_ok": true
+        },
+        {
+          "capacity": 0.5,
+          "tau": 0.7,
+          "coverage": 0.4934118363146242,
+          "err_triggered": 0.4239749010449527,
+          "error_capture": 0.5624802192127664,
+          "cost_per_1k_w3_1": 981.5709527611434,
+          "hit_rate_ok": false
+        }
+      ]
+    }
+  },
+  "recommendation": {
+    "tau": 0.55,
+    "capacity_assumption": 0.15,
+    "hit_rate_floor": 0.5,
+    "checks": [
+      {
+        "criterion": "两个口径的触发率都 ≤ 复核产能 15%",
+        "pass": true,
+        "measured": {
+          "A_in_sample": 0.14435,
+          "B_refit_2022": 0.14086
+        }
+      },
+      {
+        "criterion": "两个口径的触发组错误率（复核命中率）都 ≥ 50%",
+        "pass": true,
+        "measured": {
+          "A_in_sample": 0.5311,
+          "B_refit_2022": 0.5518
+        }
+      },
+      {
+        "criterion": "取满足以上两条的最大 τ（同产能下复核尽量多、漏网尽量少）",
+        "pass": true,
+        "measured": {
+          "tau": 0.55,
+          "next_tau_in_grid": 0.56
+        }
+      }
+    ],
+    "scenario_metrics_at_tau": {
+      "A_in_sample": {
+        "tau": 0.55,
+        "coverage": 0.14435260982660525,
+        "n_triggered": 186407,
+        "err_triggered": 0.5311120290547029,
+        "err_nontriggered": 0.3265156698560263,
+        "errors_captured": 99003,
+        "error_capture": 0.215327832127679,
+        "risk_ratio_vs_nontriggered": 1.626605024159763,
+        "lift_vs_base": 1.4916795227071296,
+        "by_predicted_class": {
+          "Closed with explanation": {
+            "n_triggered": 86659,
+            "n_error": 23807,
+            "err_rate": 0.274720456040342,
+            "share_of_triggered": 0.4648913399174924
+          },
+          "Closed with non-monetary relief": {
+            "n_triggered": 94884,
+            "n_error": 70728,
+            "err_rate": 0.7454154546604275,
+            "share_of_triggered": 0.5090152193855381
+          },
+          "Closed with monetary relief": {
+            "n_triggered": 4864,
+            "n_error": 4468,
+            "err_rate": 0.9185855263157895,
+            "share_of_triggered": 0.026093440696969533
+          }
+        },
+        "monetary_errors_captured": 4468,
+        "monetary_error_capture": 0.0659648915595057,
+        "unseen_share_of_triggered": null,
+        "cost_per_1k": 423.7348905896319,
+        "cost_per_1k_w3_1": 982.4994521156852,
+        "grid": "coarse+fine"
+      },
+      "B_refit_2022": {
+        "tau": 0.55,
+        "coverage": 0.14086473568744187,
+        "n_triggered": 181903,
+        "err_triggered": 0.5517720983161355,
+        "err_nontriggered": 0.3424242041844987,
+        "errors_captured": 100369,
+        "error_capture": 0.20898714040610997,
+        "risk_ratio_vs_nontriggered": 1.6113700245875138,
+        "lift_vs_base": 1.4836015514189562,
+        "by_predicted_class": {
+          "Closed with explanation": {
+            "n_triggered": 44308,
+            "n_error": 14039,
+            "err_rate": 0.3168502302067347,
+            "share_of_triggered": 0.24358036975750813
+          },
+          "Closed with non-monetary relief": {
+            "n_triggered": 133135,
+            "n_error": 82292,
+            "err_rate": 0.6181094377887107,
+            "share_of_triggered": 0.7319010681517072
+          },
+          "Closed with monetary relief": {
+            "n_triggered": 4460,
+            "n_error": 4038,
+            "err_rate": 0.9053811659192825,
+            "share_of_triggered": 0.024518562090784648
+          }
+        },
+        "monetary_errors_captured": 4038,
+        "monetary_error_capture": 0.06301989855637924,
+        "unseen_share_of_triggered": 0.00034633843312094906,
+        "cost_per_1k": 435.0534448565085,
+        "cost_per_1k_w3_1": 1023.4308631946418,
+        "grid": "coarse+fine"
+      }
+    },
+    "cross_protocol_gap": {
+      "coverage_pp": 0.349,
+      "err_triggered_pp": 2.066
+    },
+    "protocol_choice": {
+      "report_headline": "B_refit_2022",
+      "why": "nb_v1 的 2023 年行是拟合内样本，错误率与概率都偏乐观；B 的 2023 年行对模型完全样本外，是线上表现的无偏代理，故报告主数字用 B，A 用来核对部署产物上的行为是否一致",
+      "caveat": "B 的模型不是部署的 nb_v1（词表只到 2022），τ 在两个口径下同值只能说明阈值稳，不能说明两套模型的概率分布相同"
+    },
+    "why_not_cost_optimum": "代价口径不可单独定 τ：1:1 下每触发一行的代价增量恒为 1-e>0，最优是'永不弃权'；3:1 下最优落在复核量 55%~82% 的位置，任何复核团队都吃不下。因此操作点必须由产能约束定，代价口径退化为'方向判断'（3:1 时复核是划算的，1:1 时不划算）",
+    "summary": "两个口径的触发率分别为 14.44% / 14.09%（≤15% 产能），复核命中率 53.1% / 55.2%（≥50%）；口径 A（拟合内）与 B（≤2022 重拟合）在 τ=0.55 处触发率相差 0.3 个百分点、触发组错误率相差 2.1 个百分点",
+    "reasons": [
+      "两个口径在 0.55 处给出几乎相同的触发率（差 0.3 个百分点）与复核命中率（0.53 / 0.55），是整张网格上跨口径最一致的点——这很重要，因为我们无法证明哪个口径才是'真的'",
+      "复核命中率 53%~55% 意味着复核队列里一半以上确实是错判，而不是在正确的预测上浪费人力；相同产能下把 τ 再往上调，命中率会掉到 50% 以下（口径 B 在 0.59 处已跌到 47%）",
+      "触发率 14% 是运营上能吸收的复核量（约每 7 条复核 1 条）；代价口径 3:1 给出的最优点需要复核 55%（A）到 82%（B），不构成可执行的操作点",
+      "把 τ 从占位的 0.5 提到 0.55，正好跨过最大类概率分布最密集的一段，弃权档从'几乎不出现'（0.098% / 0.178%）变成有实际容量的通道，这是本任务要解决的问题"
+    ],
+    "monetary_caveat": "τ 抓不住 monetary 的错误：在 τ=0.55 处只捕获 6.6%（A）/ 6.3%（B）的 monetary 误判——monetary 的错误是高置信度的（该类预测错误率约 0.80，且不随 max_p 下降）。monetary 风险只能靠强制披露兜底，不能靠 τ",
+    "limitations": [
+      "拟合内乐观：口径 A 的 2023 年行在 nb_v1 的训练集里，错误率（0.356）比诚实口径（0.372）低约 1.6 个百分点，最大类概率也系统性偏高——A 的任何数字都不能当成'线上表现'",
+      "只有 2023 年一年做验证，且类别分布仍在漂移（阶段三已记录逐年单调退化）；τ 在 2024+ 数据上的触发率可能高于这里测得的 14%",
+      "口径 B 的模型与部署产物不同（公司词表 6,318 vs 6,767），τ 同值不等于概率分布同分布；这是'用重拟合做诚实标定'这条路的固有代价",
+      "复核产能 15% 与命中率下限 50% 是假设，不是测量值；产能变化时按 capacity_ladder 重选 τ，不必重跑"
+    ]
+  }
+}

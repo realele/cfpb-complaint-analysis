@@ -1,0 +1,488 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CFPB 投诉处理结果三分类 API",
+    "summary": "服务层 PredictionService 的 HTTP 薄封装（不做第二份预测逻辑）",
+    "description": "三个端点：`POST /predict`（单条预测）、`GET /health`（就绪检查）、`GET /version`（产物自述）。\n\n**响应体就是服务层的 13 键结果 dict**，逐键说明见 `docs/interface.md` §5 与 §10.3。`status=rejected` 用 HTTP 422，`ok`/`warning` 用 200。\n\n单进程、无并发保证、无鉴权、无速率限制（本地工具定位）。",
+    "version": "1.0"
+  },
+  "paths": {
+    "/predict": {
+      "post": {
+        "summary": "单条预测（body = 一条投诉的 5 个特征）",
+        "operationId": "predict_predict_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PredictRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "status ∈ {ok, warning}：服务层 13 键结果，原样返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok",
+                        "warning",
+                        "rejected"
+                      ],
+                      "description": "三档结论：只表达置信度档（#30）"
+                    },
+                    "model_version": {
+                      "type": "string",
+                      "description": "产出这条结果的产物版本号"
+                    },
+                    "prediction": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "预测类别；rejected 时为 null"
+                    },
+                    "probabilities": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": {
+                            "type": "number"
+                          },
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "三类概率，键序 = classes 顺序，行和 ≈ 1；rejected 时为 null"
+                    },
+                    "classes": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array",
+                      "description": "固定 3 个、顺序固定"
+                    },
+                    "confidence": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": true,
+                          "type": "object",
+                          "description": "max_probability / tau / tier / note"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "置信度块；rejected 时为 null"
+                    },
+                    "unseen_company": {
+                      "type": "boolean",
+                      "description": "unseen_value.Company 的便捷别名"
+                    },
+                    "unseen_value": {
+                      "additionalProperties": {
+                        "type": "boolean"
+                      },
+                      "type": "object",
+                      "description": "逐字段（5 个）训练期未出现标记"
+                    },
+                    "unseen_fields": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "imputed_fields": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array",
+                      "description": "服务层替调用方填了 Unknown 的字段"
+                    },
+                    "warnings": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array",
+                      "description": "0–4 条面向人的提示，文案原文见 §6；不改 status"
+                    },
+                    "needs_review": {
+                      "type": "boolean",
+                      "description": "low tier 或判为 monetary"
+                    },
+                    "errors": {
+                      "items": {
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "detail": {
+                            "type": "string"
+                          }
+                        },
+                        "type": "object",
+                        "required": [
+                          "code",
+                          "field",
+                          "detail"
+                        ]
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "model_version",
+                    "prediction",
+                    "probabilities",
+                    "classes",
+                    "confidence",
+                    "unseen_company",
+                    "unseen_value",
+                    "unseen_fields",
+                    "imputed_fields",
+                    "warnings",
+                    "needs_review",
+                    "errors"
+                  ],
+                  "title": "PredictResult",
+                  "description": "服务层 13 键结果，原样透传；逐键语义见 docs/interface.md §5。status=rejected 时 prediction / probabilities / confidence 为 null，errors 有内容。"
+                },
+                "example": {
+                  "status": "ok",
+                  "model_version": "nb_v1",
+                  "prediction": "Closed with explanation",
+                  "probabilities": {
+                    "Closed with explanation": 0.6138,
+                    "Closed with non-monetary relief": 0.3862,
+                    "Closed with monetary relief": 5.3e-08
+                  },
+                  "classes": [
+                    "Closed with explanation",
+                    "Closed with non-monetary relief",
+                    "Closed with monetary relief"
+                  ],
+                  "confidence": {
+                    "max_probability": 0.6138,
+                    "tau": 0.5,
+                    "tier": "high",
+                    "note": "最大类别概率 0.614 ≥ τ=0.5"
+                  },
+                  "unseen_company": false,
+                  "unseen_value": {
+                    "Product": false,
+                    "Issue": false,
+                    "Company": false,
+                    "State": false,
+                    "Submitted via": false
+                  },
+                  "unseen_fields": [],
+                  "imputed_fields": [],
+                  "warnings": [],
+                  "needs_review": false,
+                  "errors": []
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "status = rejected：同一 13 键结构，prediction / probabilities / confidence 为 null，errors[] 说明原因（错误码表见 §5.1）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok",
+                        "warning",
+                        "rejected"
+                      ],
+                      "description": "三档结论：只表达置信度档（#30）"
+                    },
+                    "model_version": {
+                      "type": "string",
+                      "description": "产出这条结果的产物版本号"
+                    },
+                    "prediction": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "预测类别；rejected 时为 null"
+                    },
+                    "probabilities": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": {
+                            "type": "number"
+                          },
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "三类概率，键序 = classes 顺序，行和 ≈ 1；rejected 时为 null"
+                    },
+                    "classes": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array",
+                      "description": "固定 3 个、顺序固定"
+                    },
+                    "confidence": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": true,
+                          "type": "object",
+                          "description": "max_probability / tau / tier / note"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "置信度块；rejected 时为 null"
+                    },
+                    "unseen_company": {
+                      "type": "boolean",
+                      "description": "unseen_value.Company 的便捷别名"
+                    },
+                    "unseen_value": {
+                      "additionalProperties": {
+                        "type": "boolean"
+                      },
+                      "type": "object",
+                      "description": "逐字段（5 个）训练期未出现标记"
+                    },
+                    "unseen_fields": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "imputed_fields": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array",
+                      "description": "服务层替调用方填了 Unknown 的字段"
+                    },
+                    "warnings": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array",
+                      "description": "0–4 条面向人的提示，文案原文见 §6；不改 status"
+                    },
+                    "needs_review": {
+                      "type": "boolean",
+                      "description": "low tier 或判为 monetary"
+                    },
+                    "errors": {
+                      "items": {
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "detail": {
+                            "type": "string"
+                          }
+                        },
+                        "type": "object",
+                        "required": [
+                          "code",
+                          "field",
+                          "detail"
+                        ]
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "model_version",
+                    "prediction",
+                    "probabilities",
+                    "classes",
+                    "confidence",
+                    "unseen_company",
+                    "unseen_value",
+                    "unseen_fields",
+                    "imputed_fields",
+                    "warnings",
+                    "needs_review",
+                    "errors"
+                  ],
+                  "title": "PredictResult",
+                  "description": "服务层 13 键结果，原样透传；逐键语义见 docs/interface.md §5。status=rejected 时 prediction / probabilities / confidence 为 null，errors 有内容。"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务层未就绪（应用未完成启动）：2 键 body，不含结果字段"
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "就绪检查（服务与产物）",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "就绪：checks 全为 true",
+            "content": {
+              "application/json": {
+                "schema": {},
+                "example": {
+                  "status": "ok",
+                  "model_version": "nb_v1",
+                  "sklearn_version": "1.7.2",
+                  "tau": 0.5,
+                  "checks": {
+                    "service": true,
+                    "bundle_present": true,
+                    "card_present": true,
+                    "sklearn_match": true
+                  },
+                  "reasons": []
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "未就绪：reasons[] 给出逐项原因"
+          }
+        }
+      }
+    },
+    "/version": {
+      "get": {
+        "summary": "模型版本 / sklearn 版本 / 训练数据指纹",
+        "operationId": "version_version_get",
+        "responses": {
+          "200": {
+            "description": "与 `python src/cli.py version --json` 逐键相同",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "PredictRequest": {
+        "properties": {
+          "Product": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product",
+            "description": "产品大类（服务层会做归并映射）"
+          },
+          "Issue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue",
+            "description": "问题类型（自由文本长句）"
+          },
+          "Company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company",
+            "description": "被投诉公司（自由文本）"
+          },
+          "State": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State",
+            "description": "州两字母代码为主；格式非法会被服务层拒绝"
+          },
+          "Submitted via": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted Via",
+            "description": "提交渠道（Web / Phone / Referral ...）"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PredictRequest",
+        "description": "一条投诉的 5 个特征。\n\n- ``extra=\"forbid\"``：未知字段直接 422（理由见模块文档）；\n- 每个字段都 ``str | None`` 且默认为 ``None``：模型层**不做**\"必填\"判断，\"缺哪个字段\"\n  由服务层报 ``missing_field``（这样 CLI 与 API 的拒绝理由逐字相同）；\n- Pydantic 只做\"类型对不对\"（是不是字符串 / 是不是 JSON object），**不做**长度、格式、\n  取值域判断——那些是服务层的活。"
+      }
+    }
+  }
+}

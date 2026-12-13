@@ -96,7 +96,7 @@ python src/cli.py predict \
     Closed with explanation             0.6138
     Closed with non-monetary relief     0.3862
     Closed with monetary relief         0.0000
-置信度：最大类别概率 0.614 ≥ τ=0.5（tier=high）
+置信度：最大类别概率 0.614 ≥ τ=0.55（tier=high）
 未见取值：无
 服务填充：无
 需人工复核：否
@@ -150,7 +150,7 @@ python src/cli.py predict --product "Credit card" --issue "Getting a credit card
 ```
 
 ```json
-{"status": "warning", "model_version": "nb_v1", "prediction": "Closed with monetary relief", "probabilities": {"Closed with explanation": 0.40820016711941365, "Closed with non-monetary relief": 0.1494952030958717, "Closed with monetary relief": 0.44230462978471524}, "classes": ["Closed with explanation", "Closed with non-monetary relief", "Closed with monetary relief"], "confidence": {"max_probability": 0.44230462978471524, "tau": 0.5, "tier": "low", "note": "最大类别概率 0.442 < τ=0.5（τ 为占位常量，待 T7 标定）：置信度不足，建议人工复核"}, "unseen_company": false, "unseen_value": {"Product": false, "Issue": false, "Company": false, "State": false, "Submitted via": false}, "unseen_fields": [], "imputed_fields": [], "warnings": ["最大类别概率 0.442 < τ=0.5（τ 为占位常量，待 T7 标定）：置信度不足，建议人工复核", "定量披露：monetary relief 类历史 precision≈0.18（阶段三测试集，recall≈0.82），即该类预测中约八成是误报——请把本结果当作「需要人工核实是否已获赔」的线索，不得直接作为赔付结论。"], "needs_review": true, "errors": []}
+{"status": "warning", "model_version": "nb_v1", "prediction": "Closed with monetary relief", "probabilities": {"Closed with explanation": 0.40820016711941365, "Closed with non-monetary relief": 0.1494952030958717, "Closed with monetary relief": 0.44230462978471524}, "classes": ["Closed with explanation", "Closed with non-monetary relief", "Closed with monetary relief"], "confidence": {"max_probability": 0.44230462978471524, "tau": 0.55, "tier": "low", "note": "最大类别概率 0.442 < τ=0.55（τ 由 train 内部 2023 年验证集标定，见 data/tau_calibration.json）：置信度不足，建议人工复核"}, "unseen_company": false, "unseen_value": {"Product": false, "Issue": false, "Company": false, "State": false, "Submitted via": false}, "unseen_fields": [], "imputed_fields": [], "warnings": ["最大类别概率 0.442 < τ=0.55（τ 由 train 内部 2023 年验证集标定，见 data/tau_calibration.json）：置信度不足，建议人工复核", "定量披露：monetary relief 类历史 precision≈0.18（阶段三测试集，recall≈0.82），即该类预测中约八成是误报——请把本结果当作「需要人工核实是否已获赔」的线索，不得直接作为赔付结论。"], "needs_review": true, "errors": []}
 ```
 
 退出码 `0`（`warning` 档不是失败）。这一条同时踩中两个提醒：低置信度（0.442 < τ）与 monetary 强制披露，
@@ -266,7 +266,7 @@ python src/cli.py version --json
 ```
 
 ```json
-{"model_version": "nb_v1", "bundle_format": "cfpb-nb-bundle/1", "bundle_path": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\models\\nb_v1.joblib", "sklearn_version": "1.7.2", "card_sklearn_version": "1.7.2", "features": ["Product", "Issue", "Company", "State", "Submitted via"], "classes": ["Closed with explanation", "Closed with non-monetary relief", "Closed with monetary relief"], "tau": 0.5, "fingerprint": {"algorithm": "sha256-sorted-complaint-id-v1", "description": "域前缀 'cfpb-train-fingerprint/v1\\0' + 行数(8 字节小端 uint64) + 排序后 Complaint ID 按 100 万行分块的 int64 小端 C 序字节流，依次追加进 sha256；排序使指纹与行序无关，缺失 ID 记 -1", "n_missing_ids": 0, "n_rows": 4456111, "sha256": "cdfa06fad115ae6f0db901b01f6294b76cd2e49a70285af780b55813e23c6667"}}
+{"model_version": "nb_v1", "bundle_format": "cfpb-nb-bundle/1", "bundle_path": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\models\\nb_v1.joblib", "sklearn_version": "1.7.2", "card_sklearn_version": "1.7.2", "features": ["Product", "Issue", "Company", "State", "Submitted via"], "classes": ["Closed with explanation", "Closed with non-monetary relief", "Closed with monetary relief"], "tau": 0.55, "fingerprint": {"algorithm": "sha256-sorted-complaint-id-v1", "description": "域前缀 'cfpb-train-fingerprint/v1\\0' + 行数(8 字节小端 uint64) + 排序后 Complaint ID 按 100 万行分块的 int64 小端 C 序字节流，依次追加进 sha256；排序使指纹与行序无关，缺失 ID 记 -1", "n_missing_ids": 0, "n_rows": 4456111, "sha256": "cdfa06fad115ae6f0db901b01f6294b76cd2e49a70285af780b55813e23c6667"}}
 ```
 
 ---
@@ -300,7 +300,7 @@ python src/cli.py version --json
 | 3 | `prediction` | string \| null | 三个类别名之一；`rejected` 时为 `null` | 预测类别（概率最大者） |
 | 4 | `probabilities` | object \| null | 3 个 `[0,1]` 浮点，**列序 = `classes` 顺序**，行和 ≈ 1；`rejected` 时为 `null` | 三类概率。别对它排序后再用，列序是编码器/模型的契约 |
 | 5 | `classes` | array[string] | 恒为 3 个、顺序固定：`Closed with explanation` / `Closed with non-monetary relief` / `Closed with monetary relief` | 概率列的类名，与 `probabilities` 的键序一致 |
-| 6 | `confidence` | object \| null | `{max_probability, tau, tier, note}`；`rejected` 时为 `null` | `max_probability` 为最大类概率，`tau` 为弃权阈值（当前 `0.5`，占位值），`tier` ∈ `"high"`/`"low"`，`note` 是给人看的一句话 |
+| 6 | `confidence` | object \| null | `{max_probability, tau, tier, note}`；`rejected` 时为 `null` | `max_probability` 为最大类概率，`tau` 为弃权阈值（T7 标定值 `0.55`，见 `data/tau_calibration.json`），`tier` ∈ `"high"`/`"low"`，`note` 是给人看的一句话 |
 | 7 | `unseen_company` | boolean | — | `unseen_value["Company"]` 的便捷别名（阶段四最常见的新公司场景，单列一个布尔量便于筛选） |
 | 8 | `unseen_value` | object[str→bool] | 恒含 5 个键（= 5 个特征） | 逐字段"该取值训练期未出现"标记；被服务层填成 `Unknown` 的字段（见 `imputed_fields`）恒为 `false` |
 | 9 | `unseen_fields` | array[string] | `unseen_value` 为 `true` 的字段，顺序 = 特征顺序 | 便于直接拼接提示语："哪几列没有信号" |
@@ -342,13 +342,13 @@ python src/cli.py version --json
 **低置信度**（`status` 会变成 `warning`）：
 
 ```
-最大类别概率 {p:.3f} < τ={tau:g}（τ 为占位常量，待 T7 标定）：置信度不足，建议人工复核
+最大类别概率 {p:.3f} < τ={tau:g}（τ 由 train 内部 2023 年验证集标定，见 data/tau_calibration.json）：置信度不足，建议人工复核
 ```
 
 实跑得到的那一条：
 
 ```
-最大类别概率 0.442 < τ=0.5（τ 为占位常量，待 T7 标定）：置信度不足，建议人工复核
+最大类别概率 0.442 < τ=0.55（τ 由 train 内部 2023 年验证集标定，见 data/tau_calibration.json）：置信度不足，建议人工复核
 ```
 
 **monetary 定量披露**（判为 `Closed with monetary relief` 时**必然**出现，与置信度无关）：
@@ -412,10 +412,15 @@ python src/cli.py version --json
 
 ### 7.4 语义边界
 
-- **τ = 0.5 是占位常量，不是业务阈值**。它导致 `warning` 档在真实数据上极其罕见：本次 2,000 行
-  真实抽样里只有 1 行（0.05%）的最大类概率 < 0.5，与阶段三记录的训练集 5 万行抽样 0.086% 量级一致
-  （见 §8.2 的 `fig13`）。看到 `status="ok"` 不代表"可信"，它只表示"最大类概率过半"。
-  标定属于 T7。
+- **τ = 0.55 是标定值，不是"过半"这种直觉约定**。T7 用 train 内部 2023 年行（1,291,331 行）
+  在两个口径上扫格标定：`warning` 档在 2023 年数据上的触发率是 14.44%（nb_v1 直接预测）/ 14.09%
+  （只用 ≤2022 重拟合），触发组里 53.1% / 55.2% 确实是判错的——比整体错误率（35.6% / 37.2%）高约
+  1.5 倍。**阈值与全部网格数字、代价曲线、产能阶梯见 `data/tau_calibration.json`**，报告素材见
+  `docs/tau_calibration.md`。占位的 0.5 卡在"悬崖左边一格"（触发率仅 0.098% / 0.178%），
+  T5 那 2,000 行抽样里只有 1 行（0.05%）触发，现按 τ=0.55 重算为 298 行（14.90%，见 §8.2）。
+- **`status="ok"` 仍然不代表"可信"**：它只表示"最大类概率 ≥ 0.55"。NB 的最大类概率被压在
+  0.42~1.0，区间内每一档都可能错——0.55~0.60 这一带的实测错误率是 53.1%（口径 A）/ 35.7%（口径 B），
+  0.95 以上才降到 6.0% / 7.2%。所以 `ok` 的含义是"没达到复核门槛"，不是"预测正确"。
 - **模型本身很弱**：阶段三测试集 macro F1 0.4167，monetary 类 precision≈0.18。接口能保证的是
   "错误输入给出结构化错误、不确定时提醒、monetary 必然带披露"，**不保证预测准**。
 - **类别集合固定为三个**：`classes` 恒为 3 个、顺序固定；不做二分类或多标签。
@@ -518,7 +523,23 @@ seed=42；**不读 `test.parquet`**），每种规模 3 次独立进程，取中
 其中最大类概率 < τ 的只有 1 行（0.05%），判为 monetary 类 109 行（5.45%）且全部 `needs_review=true`。
 这说明两件事：① 校验路径在**已清洗数据**上基本不触发（拒绝是给上游坏数据准备的，不是常态）；
 ② 占位 τ=0.5 让 `warning` 档几乎没有区分度，109 条"建议复核"里 108 条来自 monetary 强制披露而不是
-低置信度——所以报告里不能把 `warning` 档当成弃权机制的成效来写，那要等 T7 标定。
+低置信度——所以 T5 验收时不能把 `warning` 档当成弃权机制的成效来写。
+
+**T7 标定后按 τ=0.55 重算同一份 2,000 行输入**（只读 `data/cli_bench/input_2000.jsonl` 逐行过
+`PredictionService.predict`，**不覆盖** T5 的 `data/cli_demo_output.jsonl` / `data/cli_status_distribution.csv`，
+那两份仍是 τ=0.5 时代的记录）：
+
+| 指标 | τ=0.5（T5 记录） | τ=0.55（T7 重算） |
+| --- | --- | --- |
+| `ok` | 1,999（99.95%） | 1,702（85.10%） |
+| `warning` | 1（0.05%） | 298（14.90%） |
+| `rejected` | 0 | 0 |
+| 最大类概率 < τ | 1（0.05%） | 298（14.90%） |
+| `needs_review=true` | 109（5.45%） | 398（19.90%） |
+| 判为 monetary | 109（5.45%） | 109（5.45%） |
+
+14.90% 与标定报告在 2023 年验证集上测得的 14.44% 很接近（抽样不同：那 2,000 行取自第一个 row group，
+不限于 2023 年），可以互相印证 τ 的触发率不是某一段数据的偶然。
 
 ### 8.3 关于"13/14 键"笔误
 
@@ -540,3 +561,418 @@ seed=42；**不读 `test.parquet`**），每种规模 3 次独立进程，取中
 - HTTP 层不得复制本文 §5/§6 的任何规则，只能复用 `src/service.py`。CLI 里也没有这些规则
   （`tests/test_cli.py` 有一条架构断言：`cli.py` 里不出现 `STATE_FORMAT_PATTERN`、`FIELD_MAX_LEN`、
   `LOW_CONFIDENCE_TAU`、`MONETARY_PRECISION_DISCLOSURE` 这些常量名，也不 `import cleaning`）。
+
+> **2026-12-13 更新**：HTTP 层已实现（`src/api.py`，T6），完整契约见 **§10**。本节的分工描述不变：
+> HTTP 只是把同一份 `predict` 结果换成 JSON body，映射关系是 `ok`/`warning`→200、`rejected`→422
+> （不是按 CLI 退出码 1:1 平移，理由见 §10.3 的注）。
+
+---
+
+## 10. HTTP API（`src/api.py`）
+
+> 面向**要接这个服务**的开发者：读完本节应能起服务、知道三个端点各自返回什么、哪些错误码在哪一层
+> 产生、以及它明确**不**提供什么。
+>
+> 本节所有"输出"区块都是 **2026-12-13 的真实运行实录**（Windows 11 + Python 3.13.9 +
+> scikit-learn 1.7.2 + fastapi 0.168.0 + uvicorn 0.56.0，产物 `nb_v1`）。复现方式见 §10.9。
+
+### 10.1 这是什么
+
+`src/api.py` 是服务层之上的**第二个 Provider**，薄封装：把 `PredictionService.predict` 的结论
+翻译成 HTTP 语义，此外不做事。
+
+```
+HTTP 客户端（curl / httpx）
+      │  JSON body（5 个可选字符串字段）
+      ▼
+uvicorn · ASGI server            单进程、无鉴权、无限流
+      ▼
+FastAPI 路由 + Pydantic 请求体   非法 JSON / 非 object / 未知字段 / 类型错 → 422（不进入服务层）
+      ▼
+service.PredictionService.predict  校验 · 弃权 · 披露 —— 唯一预测路径（T4）
+      ▼
+JSONResponse（ensure_ascii=False → UTF-8）
+      ▼
+200（ok / warning）或 422（rejected），body = 服务层 13 键 dict，原样透传
+```
+
+三件**不做**的事，每件都有测试兜住：
+
+| 不做 | 具体含义 | 兜底断言 |
+| --- | --- | --- |
+| 不复制业务规则 | 没有第二个 `STATE_FORMAT_PATTERN` / `FIELD_MAX_LEN` / `LOW_CONFIDENCE_TAU` / 披露文案，也不 `import cleaning` | `test_api_does_not_reimplement_business_rules`（扫 AST，不扫文本） |
+| 不加工响应 | `predict` 的返回值逐键原样返回，连 `probabilities` 的键序都不动 | `test_predict_ok_returns_200_and_service_dict_verbatim`（`payload == svc.predict(record)`） |
+| 不降级 | 产物加载失败 → 进程拒绝启动，不存在"/health 503 但继续服务"的空壳 | `test_startup_failure_aborts_app_instead_of_degrading` |
+
+### 10.2 前置条件与启动
+
+| 项目 | 要求 | 说明 |
+| --- | --- | --- |
+| Python | 3.10+（本项目在 3.13.9 上开发与验收） | fastapi 0.168 / uvicorn 0.56 均支持 |
+| 运行依赖 | `fastapi==0.168.0`、`uvicorn==0.56.0` | 本任务只允许往 `requirements.txt` 追加这两个；实测同时拉入 `starlette==1.10.0`、`opentelemetry-api==1.46.1`、`annotated-doc==0.0.7` |
+| 测试依赖 | `httpx==0.28.1` | `fastapi.testclient.TestClient` 的传输层。本任务**不允许**在 `requirements.txt` 里追加 httpx，故记为"测试环境前置"（见 §10.9 的注） |
+| 模型产物 | `models/nb_v1.joblib` + `models/nb_v1.model_card.json` | 同 CLI（§2.1）；缺失即拒绝启动 |
+| 内存 | 预算 ≤ 4 GB | 服务进程常驻 RSS 实测 **166 MB**（就绪后）、**168 MB**（跑过 200 次 `/predict` 之后） |
+| 工作目录 | 任意，但 `--app-dir` 要指向 `src/` | 本文示例均在仓库根目录执行 |
+
+版本钉法的依据：两个包都用 `==` 钉住**本机实测通过**的组合（fastapi 0.168.0 + starlette 1.10.0 +
+pydantic 2.12.4 + uvicorn 0.56.0），不用 `>=` 范围。原因是 starlette 1.x 正在换 TestClient 的传输层
+（httpx → httpx2，装 httpx 会打一条 `StarletteDeprecationWarning`），范围约束会让不同机器解析到不同
+的小版本，而"同一个测试在别人机器上因为 starlette 小版本不同而红"正是这种项目最不想看到的不可复现。
+
+
+启动（**本文所有实录用的就是这条命令**）：
+
+```bash
+python -m uvicorn api:app --app-dir src --host 127.0.0.1 --port 8000
+```
+
+```
+INFO:     Started server process [11184]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+```
+
+- `--app-dir src`：让 `api:app` 可导入（`src/` 不是包，没有 `__init__.py`）。等价写法是
+  `cd src && python -m uvicorn api:app`。
+- **只起单进程**（不要加 `--workers`）：产物在 lifespan 里加载一次，多 worker 就是多份内存，
+  而本项目没有并发需求（见 §10.8）。
+- 换产物：`CFPB_MODEL_VERSION=nb_v2 python -m uvicorn api:app --app-dir src`（等价于 CLI 的
+  `--model-version`），目录用 `CFPB_MODELS_DIR`。环境变量在 import 期读取，**不支持热切换**。
+
+**启动失败不降级**：产物缺失 / 格式号不符 / sklearn 版本错配时，lifespan 抛异常，uvicorn 打印
+一行人能读的原因 + traceback，并以**退出码 3** 退出：
+
+```bash
+CFPB_MODELS_DIR=D:/nonexistent-models python -m uvicorn api:app --app-dir src --port 8012
+```
+
+```
+INFO:     Started server process [53916]
+INFO:     Waiting for application startup.
+ERROR:    启动失败，进程拒绝启动（不降级）：ServiceStartupError: 找不到产物文件 D:\nonexistent-models\nb_v1.joblib；先用 `python src/train_nb.py --version nb_v1` 导出，或检查 models_dir
+ERROR:    Traceback (most recent call last):
+...
+service.ServiceStartupError: 找不到产物文件 D:\nonexistent-models\nb_v1.joblib；先用 `python src/train_nb.py --version nb_v1` 导出，或检查 models_dir
+
+ERROR:    Application startup failed. Exiting.
+```
+
+退出码实测 `3`（`echo $?`）。为什么不做"降级成 /health 503"：那等于让一个算不出正确结果的进程
+继续对外服务，而 `status` 三档里根本没有"我坏了但还在跑"这一档（同 §4 的退出码 2 语义）。
+
+### 10.3 端点契约
+
+| 方法 | 路径 | 请求体 | 成功响应 | 错误响应 |
+| --- | --- | --- | --- | --- |
+| `POST` | `/predict` | JSON object，5 个可选字符串字段（`Product` / `Issue` / `Company` / `State` / `Submitted via`） | **200** + 13 键结果（`status` ∈ `ok`/`warning`），见 §5 | **422** + 13 键结果（`status="rejected"`，`errors[]` 说明原因）；**503**（服务未就绪，2 键 body） |
+| `GET` | `/health` | — | **200** + 6 键（`status`/`model_version`/`sklearn_version`/`tau`/`checks`/`reasons`） | **503** + 同 6 键，`status="unavailable"`，`reasons[]` 逐项说明 |
+| `GET` | `/version` | — | **200** + 9 键（与 `cli.py version --json` 逐键相同） | **503**（服务未就绪） |
+
+三个端点 × 12 个场景的**实际**结果（下表由 `scripts_dev/make_api_figs.py` 对真实运行的服务逐个
+发请求、读响应本身生成，数据源 `data/api_contract_matrix.csv`，不是照文档抄的）：
+
+| 端点 | 场景 | 方法 | HTTP | 响应键数 | `status` | `errors[].code` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `/predict` | ok：5 字段齐全 | POST | 200 | 13 | `ok` | — |
+| `/predict` | warning：低置信度 + monetary 披露 | POST | 200 | 13 | `warning` | — |
+| `/predict` | rejected：只给 `Product`（缺 4 个字段） | POST | 422 | 13 | `rejected` | `missing_field` ×4 |
+| `/predict` | rejected：`State` 形态非法（`"12345"`） | POST | 422 | 13 | `rejected` | `invalid_format` |
+| `/predict` | rejected：`State` 是空字符串 | POST | 422 | 13 | `rejected` | `empty_string` |
+| `/predict` | rejected：`Product = null` | POST | 422 | 13 | `rejected` | `missing_value` |
+| `/predict` | rejected：`Product` 是数字 42 | POST | 422 | 13 | `rejected` | `invalid_body` |
+| `/predict` | rejected：未知额外字段 `Bogus` | POST | 422 | 13 | `rejected` | `invalid_body` |
+| `/predict` | rejected：body 是数组 | POST | 422 | 13 | `rejected` | `invalid_body` |
+| `/predict` | rejected：非法 JSON | POST | 422 | 13 | `rejected` | `invalid_body` |
+| `/health` | 就绪 | GET | 200 | 6 | `ok` | — |
+| `/version` | 产物自述 | GET | 200 | 9 | （无此字段） | — |
+
+读这张表要抓住三件事：
+
+1. **`/predict` 的 12 个场景里 body 恒为 13 键**（10 个 422 里有 10 个是 13 键）。`rejected` 不是
+   "另一种响应形状"，而是同一个形状里 `prediction`/`probabilities`/`confidence` 为 `null`——
+   客户端可以无条件按 §5 的键名取值，不需要"如果状态码是 422 就换一套解析"。这是本层与
+   FastAPI 默认 `{"detail": [...]}` 的分歧点，也是刻意选的（见 §10.4 的 `invalid_body`）。
+2. **`ok` 与 `warning` 同为 200**：`warning` 是"给了答案但置信度不足"，不是失败（与 CLI 退出码
+   0 一致）。把 `warning` 做成 4xx 会让调用方把"不确定"当成"请求错了"去重试。
+3. **`rejected` → 422 而不是 400**：JSON 语法本身没问题，是语义不可处理。400 留给"请求体根本不是
+   JSON"这类传输层问题更合适——但本项目把这两类都归到 422 + `errors[].code` 区分（`invalid_body`
+   vs `missing_field` 等），理由是：调用方的重试策略对两者都是"别重试，改数据"。
+
+### 10.4 请求体与错误码：两层，一套形状
+
+请求体由 Pydantic 模型 `PredictRequest` 定义：5 个字段**全部可选**（`str | null`）。这一层的
+语义细节值得单独写清楚，因为它们决定了"API 与 CLI 的拒绝理由能不能逐字对齐"：
+
+| 请求体 | 服务层收到的 record | 结果 |
+| --- | --- | --- |
+| `{"Product": "Credit card"}` | `{"Product": "Credit card"}` | 422，`missing_field` ×4（`Issue`/`Company`/`State`/`Submitted via`） |
+| `{...5 字段..., "Product": null}` | `{"Product": null, ...}` | 422，`missing_value`（`Product` 不接受缺失） |
+| `{...5 字段..., "State": null}` | `{"State": null, ...}` | 200，服务层把 `State` 填 `"Unknown"` 并记入 `imputed_fields` |
+| `{...5 字段..., "State": "  "}` | `{"State": "  ", ...}` | 422，`empty_string`（给了空值 ≠ 没给） |
+| `{...5 字段..., "Bogus": "x"}` | 不进入服务层 | 422，`invalid_body`（`extra="forbid"`，未知字段明确拒绝） |
+
+"键不存在"与"值是 null"必须分开，靠的是 `model_fields_set`——若用 `model_dump()` 把 5 个键
+全填成 `None`，"少给一个字段"就会永远变成"给了空值"，`missing_field` 这条错误码就再也不会出现。
+
+**`invalid_body` 是本层专属错误码**，与 CLI 的 `invalid_json` 同性质（"服务层根本收不到这件事"）。
+它覆盖四类：非法 JSON、body 不是 object（数组 / 字符串 / 数字）、未知字段、字段类型不是字符串
+或 null。常见的几条 `detail` 原文：
+
+| 触发 | `field` | `detail`（实录） |
+| --- | --- | --- |
+| `POST --data-binary '{oops'` | `null` | `请求体不是合法 JSON（解析器原话见括号内；不回显原文，可能含敏感内容）：Expecting value` |
+| body 是 `[1, 2, 3]` | `null` | `请求体必须是 JSON object（5 个特征组成的 dict），不接受数组 / 字符串 / 数字` |
+| `"Product": 42` | `"Product"` | `字段 Product：需要字符串或 null（数字 / 布尔 / 数组 / 嵌套对象都不是合法取值）` |
+| `"Bogus": "x"` | `"Bogus"` | `字段 Bogus：不允许的额外字段（本接口只接受 5 个特征，拼错的字段名请对照 docs/interface.md §10.3）` |
+
+`field` 一律用**服务层的特征名**（`Submitted via` 带空格，不是 `Submitted_via`），这样正常路径
+与服务层拒绝路径的错误对象可以用同一套代码解析。
+
+### 10.5 真实运行实录（curl）
+
+> ⚠ **T7 之后的一处差异（必读）**：以下五条实录采集于 2026-12-13、**τ 仍为 0.5 时**，正文保持原文未改。
+> T7 把 τ 标定为 0.55 后，同一命令的响应只在三处不同：`confidence.tau` / 顶层 `tau`（`0.5` → `0.55`）、
+> `confidence.note` 与 `warnings` 里那句"τ 为占位常量，待 T7 标定"（现为"τ 由 train 内部 2023 年验证集
+> 标定，见 data/tau_calibration.json"），以及 `max_probability ∈ [0.50, 0.55)` 的行会从 `ok` 变 `warning`。
+> ①③④⑤ 四条（正常预测 0.614、`/version`、`/health`、非法 JSON）除了 `tau` 的数值 **状态与结构全部不变**；
+> ②的拒绝路径与 τ 无关，逐字节不变。键集合、键序、退出码、HTTP 状态码也都不变。
+> 需要当前版本的真实 body，看 §3.1 的 CLI 实录（同一条记录、同一个服务层，已按 τ=0.55 重跑）。
+
+以下五条命令与服务输出均为原文（2026-12-13，服务按 §10.2 起在 `127.0.0.1:8000`）。`-i` 打印
+响应头，`--noproxy '*'` 是因为本机 shell 里有 `HTTP_PROXY` 环境变量——curl 8.x 默认不走代理访问
+localhost，但显式写出来更不容易在别人的机器上踩坑。
+
+**① `POST /predict`，正常输入（`ok` 档，200）**
+
+```bash
+curl -s -i --noproxy '*' -X POST "http://127.0.0.1:8000/predict" \
+  -H "Content-Type: application/json" \
+  --data-binary '{"Product": "Credit reporting or other personal consumer reports", "Issue": "Incorrect information on your report", "Company": "EQUIFAX, INC.", "State": "GA", "Submitted via": "Web"}'
+```
+
+```
+HTTP/1.1 200 OK
+date: Sun, 13 Dec 2026 13:48:29 GMT
+server: uvicorn
+content-length: 679
+content-type: application/json
+
+{"status":"ok","model_version":"nb_v1","prediction":"Closed with explanation","probabilities":{"Closed with explanation":0.6137694871217528,"Closed with non-monetary relief":0.38623045983218224,"Closed with monetary relief":5.3046064095064094e-08},"classes":["Closed with explanation","Closed with non-monetary relief","Closed with monetary relief"],"confidence":{"max_probability":0.6137694871217528,"tau":0.5,"tier":"high","note":"最大类别概率 0.614 ≥ τ=0.5"},"unseen_company":false,"unseen_value":{"Product":false,"Issue":false,"Company":false,"State":false,"Submitted via":false},"unseen_fields":[],"imputed_fields":[],"warnings":[],"needs_review":false,"errors":[]}
+```
+
+与 `python src/cli.py predict --json`（§3.1）的 body **逐字节同形**：同一个服务层、同一套键序。
+注意 `"Closed with monetary relief":5.3046064095064094e-08` —— 极小的概率会以**科学计数法**
+出现（JSON 合法），不要用正则从小数点后位数去解析，交给 JSON 库。
+
+**② `POST /predict`，`State` 形态非法（`rejected` 档，422）**
+
+```bash
+curl -s -i --noproxy '*' -X POST "http://127.0.0.1:8000/predict" \
+  -H "Content-Type: application/json" \
+  --data-binary '{"Product": "Credit card", "Issue": "Getting a credit card", "Company": "SYNCHRONY FINANCIAL", "State": "12345", "Submitted via": "Web"}'
+```
+
+```
+HTTP/1.1 422 Unprocessable Content
+date: Sun, 13 Dec 2026 13:48:29 GMT
+server: uvicorn
+content-length: 643
+content-type: application/json
+
+{"status":"rejected","model_version":"nb_v1","prediction":null,"probabilities":null,"classes":["Closed with explanation","Closed with non-monetary relief","Closed with monetary relief"],"confidence":null,"unseen_company":false,"unseen_value":{"Product":false,"Issue":false,"Company":false,"State":false,"Submitted via":false},"unseen_fields":[],"imputed_fields":[],"warnings":[],"needs_review":false,"errors":[{"code":"invalid_format","field":"State","detail":"State='12345' 形态非法：要求 ASCII 字母开头，仅含字母/空格/.'-；训练期未出现但形态合法的取值（如 'ZZ'）不会被拒，只会打未见值标记"}]}
+```
+
+`detail` 与 CLI 的输出**一字不差**（都来自 `service.py` 的同一处代码）。
+
+**③ `GET /version`（200）**
+
+```bash
+curl -s -i --noproxy '*' "http://127.0.0.1:8000/version"
+```
+
+```
+HTTP/1.1 200 OK
+date: Sun, 13 Dec 2026 13:48:29 GMT
+server: uvicorn
+content-length: 809
+content-type: application/json
+
+{"model_version":"nb_v1","bundle_format":"cfpb-nb-bundle/1","bundle_path":"D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\models\\nb_v1.joblib","sklearn_version":"1.7.2","card_sklearn_version":"1.7.2","features":["Product","Issue","Company","State","Submitted via"],"classes":["Closed with explanation","Closed with non-monetary relief","Closed with monetary relief"],"tau":0.5,"fingerprint":{"algorithm":"sha256-sorted-complaint-id-v1","description":"域前缀 'cfpb-train-fingerprint/v1\\0' + 行数(8 字节小端 uint64) + 排序后 Complaint ID 按 100 万行分块的 int64 小端 C 序字节流，依次追加进 sha256；排序使指纹与行序无关，缺失 ID 记 -1","n_missing_ids":0,"n_rows":4456111,"sha256":"cdfa06fad115ae6f0db901b01f6294b76cd2e49a70285af780b55813e23c6667"}}
+```
+
+这 9 个键与 `python src/cli.py version --json` 的输出**完全相等**（`tests/test_api.py::
+test_version_matches_cli_version_json` 用断言钉住）。两处各自读模型卡、不重算指纹；不共享代码
+是因为本任务不允许改 `cli.py`，"同源"由测试而不是由复用来保证。
+
+**④ `GET /health`（200）**
+
+```bash
+curl -s -i --noproxy '*' "http://127.0.0.1:8000/health"
+```
+
+```
+HTTP/1.1 200 OK
+date: Sun, 13 Dec 2026 13:48:29 GMT
+server: uvicorn
+content-length: 177
+content-type: application/json
+
+{"status":"ok","model_version":"nb_v1","sklearn_version":"1.7.2","tau":0.5,"checks":{"service":true,"bundle_present":true,"card_present":true,"sklearn_match":true},"reasons":[]}
+```
+
+四项检查：`service`（实例存在）、`bundle_present` / `card_present`（产物文件仍在磁盘上）、
+`sklearn_match`（运行环境 sklearn 与模型卡一致）。**口径要说清**：进程内的产物是启动时读进内存的，
+所以后两项回答的是"重启 / 复制还能不能起来"，不是"当前进程还能不能预测"。任一不满足 → 503 +
+`reasons[]`（`service_not_initialized` / `artifact_missing` / `sklearn_mismatch`）。
+
+**⑤ 非法 JSON（422）**
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" --noproxy '*' -X POST "http://127.0.0.1:8000/predict" \
+  -H "Content-Type: application/json" --data-binary '{oops'
+```
+
+```
+422
+```
+
+服务端访问日志（与上面 ①–⑤ 一一对应）：
+
+```
+INFO:     127.0.0.1:58668 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58669 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58670 - "POST /predict HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58671 - "POST /predict HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58672 - "GET /version HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58673 - "POST /predict HTTP/1.1" 422 Unprocessable Content
+```
+
+实录用 `kill -TERM` 结束进程（Windows 上 Git Bash 的 `kill` 走 `TerminateProcess`，**不是**优雅关闭——
+所以日志里没有 `Shutting down` 那几行，这是实录的原样）。交互使用时是 Ctrl+C。关闭后 `netstat`
+确认 `:8000` 无 `LISTEN`、`tasklist` 里无残留 python 进程。
+
+### 10.6 响应编码：UTF-8 原字符
+
+JSON body 由 Starlette 的 `JSONResponse` 渲染：`json.dumps(..., ensure_ascii=False)` 后
+`.encode("utf-8")`。所以：
+
+- **中文以原字符输出**，不是 `\u5b9a\u91cf...` 转义。实录里 `warnings` 那条披露就是直接可读的
+  中文（§10.5 ①的 body 里 `warnings` 为空是因为该条判为 `explanation`；判 monetary 时会带出
+  §6 那句原文）。`curl ... | grep 定量披露` 能直接命中，字节 diff 也可读。
+- **响应头是 `Content-Type: application/json`，不带 `charset`**（实录的 5 行头里可见）。JSON 的
+  字符编码由 RFC 8259 规定为 UTF-8，不再用 header 协商；`json.loads` / `response.json()` 都会
+  按 UTF-8 解。
+- **本层不写第二份编码配置**：`api.py` 不对 `sys.stdout` 做 `reconfigure`，也不改 uvicorn 的
+  log config。CLI 的入口 reconfigure（§7.5、决策草稿 T5-①）解决的是"标准流跟着控制台代码页漂移"，
+  而 HTTP 的字节由容器自己按 UTF-8 出——同一约定在两个出口上的两种实现，不是两份约定。
+- **日志/启动失败文本仍走 uvicorn 的 stderr**，编码随控制台（本机 cp936 下中文可正常显示，
+  实录见 §10.2 的失败输出）。这一条如实写在限制里：HTTP 层没有替 uvicorn 重定向 stderr 的打算。
+
+### 10.7 OpenAPI 自动文档
+
+| 入口 | 内容 |
+| --- | --- |
+| `GET /docs` | Swagger UI，可 "Try it out" 直接发请求（指向同源 `/openapi.json`）——实录返回 200 |
+| `GET /openapi.json` | OpenAPI 3.1（`openapi: "3.1.0"`，`info.version: "1.0"` = `api.API_VERSION`）——实录返回 200 |
+| `docs/openapi.json` | **入 git 的离线快照**（17,834 字节，`ensure_ascii=False`、2 空格缩进、LF） |
+
+导出 / 刷新（改了端点或字段描述后重跑一次；下面这条命令就是把快照生成出来的那条）：
+
+```bash
+python -c "import json,sys; sys.path.insert(0,'src'); import api; \
+open('docs/openapi.json','w',encoding='utf-8',newline='\n').write( \
+json.dumps(api.app.openapi(), ensure_ascii=False, indent=2) + '\n')"
+```
+
+`docs/openapi.json` 与 `GET /openapi.json` 是同一份（已核对：`json.loads(快照) == app.openapi()`）。
+
+文档里能看到什么：
+
+- `components.schemas.PredictRequest`：5 个 `anyOf[string, null]` 属性 + `additionalProperties:
+  false`（`extra="forbid"` 在 schema 层面的体现），字段描述取自 Pydantic 的 `Field(description=...)`；
+- `/predict` 的 200 / 422 / 503 三段：200 有**响应 schema + 一个真实示例 body**；422 有同一份
+  schema（`prediction` / `probabilities` / `confidence` 标成 nullable）+ 一句说明；503 说明它是
+  2 键 body；
+- `/health` 的 200（含示例）与 503。
+
+两个刻意的取舍，写清楚以免被误读成"漏了"：
+
+1. **不给 `/predict` 声明 `response_model`，而是手写一份 JSON Schema 字面量**（`api.RESULT_SCHEMA`）。
+   理由：`response_model` 会让 FastAPI **按模型重新序列化**响应（补默认值、丢未知键、改字段名），
+   而 13 键形状的事实源在 `service._result()`；声明一个 Pydantic 响应模型就等于在 API 层放第二个
+   事实源，且真的会改变字节。手写 schema 只进文档、不进请求/响应路径，行为零影响。
+   它与服务层的一致性由 `test_result_schema_matches_service_shape` 守住：**属性集合、属性顺序、
+   `required` 列表都必须等于 `svc.predict()` 的键集/键序**，可空性也必须对得上（只有
+   `prediction` / `probabilities` / `confidence` 是 nullable）。
+2. **422 不给示例 body**：FastAPI 生成 OpenAPI 时会把示例里**值为 `null` 的键整条丢掉**（实测
+   `{"b": null}` → 该键消失，只有数组里的 `null` 保留），于是 rejected 的示例会显示成"没有
+   `prediction` 键"——正好教错本接口最要紧的一条（13 键恒定）。所以 422 只用 nullable 的 schema +
+   一句 description 表达，`test_openapi_rejected_response_has_schema_but_no_example` 钉住这件事。
+
+逐键语义仍以 §5 为准（OpenAPI 里的 description 只是摘要）。
+
+### 10.8 已知限制（如实写）
+
+- **单进程、无并发保证**。端点写成同步 `def`，Starlette 会把它们丢进线程池执行——好处是一次慢
+  预测不会卡死 `/health`；代价是同一个 `PredictionService` 实例**可能被并发调用**，而本项目没有为
+  并发做过验证（与 §7.2 同一条限制）。要并发请起多进程，每个进程各自加载产物。**不要**加
+  `--workers N` 却没算内存：单进程实测 166 MB，N 个 worker 就是 N 份。
+- **没有鉴权、没有速率限制**。服务定位是本地工具（`127.0.0.1` + 只读产物 + 单用户），没有身份
+  概念、没有配额、没有 TLS。暴露到网络上必须先套网关（认证、限流、TLS、请求体大小上限）。
+- **不重载产物**。换 `models/` 里的文件不会生效，必须重启；`CFPB_MODEL_VERSION` /
+  `CFPB_MODELS_DIR` 在 import 期读取。
+- **`/health` 不是活性探针（liveness）**，是就绪探针（readiness）。它检查"产物还在不在、环境还
+  对不对"，不做推理；`service` 为 `false` 只会在 lifespan 没跑时出现（正常启动失败时进程已经
+  退出，根本轮不到 `/health` 回答）。
+- **503 的 body 是 2 键**（`{"status": "unavailable", "detail": ...}`），不是 13 键。调用方要按
+  HTTP 码分支：503 时去读 `detail`，别去读 `status`（它也是 `"unavailable"`，但不是三档之一）。
+- **请求体错误与业务拒绝共用 422**，靠 `errors[].code` 区分（`invalid_body` vs 服务层的
+  `missing_field` / `invalid_format` / ...）。这意味着"422"本身不足以判断是谁拦下的，必须读 code。
+- **未知字段是硬拒绝**，不是忽略。字段名拼错（`"Submitted Via"` vs `"Submitted via"`）会得到
+  422 + `invalid_body`，而不是"少了一个字段"的 `missing_field`——这是有意的：静默忽略会把
+  "上游字段映射错位"变成"模型少看一列"，而后者在结果里完全看不出来。
+- **响应里没有 API/schema 版本号**（只有 `model_version`）：与 §7.4 同一条限制。
+- **`/version` 里的 `bundle_path` 是绝对路径**，跨机器不同；比对只看 `model_version` 与
+  `fingerprint.sha256`。
+- **测试依赖不在 `requirements.txt` 里**：`TestClient` 需要 httpx（本机 0.28.1），而本任务只允许
+  追加 fastapi 与 uvicorn。新环境跑 `pytest tests/test_api.py` 前需 `pip install httpx`。
+  （另：装了 httpx 后 import 会有一条 `StarletteDeprecationWarning: install httpx2 instead`，
+  starlette 1.10 的过渡提示，不影响功能。）
+
+### 10.9 测试与复现
+
+```bash
+# 单元 + 契约测试（session 级 TestClient，产物只加载一次）
+python -m pytest tests/test_api.py -q        # 27 passed（实测 3.6 s）
+python -m pytest tests/ -q                   # 全量 318 passed（实测约 37 s）
+
+# 证据材料（真起 uvicorn 子进程、真发请求、测完关闭）
+python scripts_dev/make_api_figs.py
+```
+
+`tests/test_api.py` 的 27 个用例覆盖：ok/warning/rejected 三档的码与 body、`null` 与"缺键"的
+区别、空字符串透传、未见取值仍 200、非法 JSON / 非 object / 未知字段 / 类型错四种 `invalid_body`、
+`/health` 的 200 与两种 503、`/version` 与 CLI 逐键相等、启动失败不降级、`/docs` 与
+`/openapi.json` 可用、响应是 UTF-8 原字符、以及"API 里没有第二套业务规则"的架构断言。
+
+**报告素材**（数字全部来自真实运行，脚本可复现）：
+
+| 素材 | 文件 | 数据源 / 生成命令 |
+| --- | --- | --- |
+| 表：三端点 × 12 场景 × HTTP 码 × 响应结构 | 本节 §10.3 第二张表 | `data/api_contract_matrix.csv` ← `scripts_dev/make_api_figs.py` |
+| 表：直连 vs HTTP 各场景耗时 | `data/api_latency.csv` | 同上（每场景 n=200，预热 20） |
+| 图：请求-响应分层 + 薄封装成本 | `figures/fig15_api_call_path.png` | 同上 |
+
+**读表**：12 个场景里 `POST /predict` 占 10 个，其中 8 个是 422——不是因为接口脆，而是因为这 8 个
+是**刻意构造的坏输入**（缺字段、地址是邮编、空串、null、类型错、未知字段、非 object、非法 JSON）。
+body 恒为 13 键这一列才是关键：客户端只需一套解析代码。`ok` 与 `warning` 同为 200，说明本接口把
+"不确定"与"不可用"分在两个维度上（`status` 与 HTTP 码），而不是塞进 4xx。
+
+**读图 15**（本机实测，uvicorn 启动 3.89 s）：直连 `service.predict` 中位 **13.7 ms**，HTTP 端到端
+（`POST /predict` ok）中位 **15.4 ms**，差 **1.7 ms**（约占端到端耗时的 11%）——薄封装的开销就是
+ASGI 分发 + 请求体解析 + JSON 序列化 + 回环，量级上确实"几乎免费"。另一个值得写进报告的数字是
+**拒绝路径只要 1.2 ms**：校验在编码与 NB 前向计算之前就返回了，所以"挡掉一条坏输入"比"算一条
+预测"便宜一个数量级。启动 3.89 s 也解释了为什么这个接口适合常驻、不适合"每次请求起一个进程"
+（同 §8.2 的 CLI 固定开销问题，HTTP 用常驻进程把它摊掉了）。

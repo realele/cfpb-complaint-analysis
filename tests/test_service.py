@@ -16,7 +16,8 @@
      b) 从原始 ``data/sample.csv`` 取真实行、并注入旧产品名，走 ``clean_data`` 批量路径
         与 ``preprocess`` 单条路径，逐字段比对（这才是"原始输入 → 两条路径一致"的严格版）。
 
-纪律：不读 ``data/test.parquet``；不重训；τ 不调；总耗时 < 60 s。
+纪律：不读 ``data/test.parquet``；不重训；τ 在本文件里不调（T7 已标定为 0.55，本文件只核对
+"常量 == ``data/tau_calibration.json`` 的推荐值"）；总耗时 < 60 s。
 
 运行::
 
@@ -149,13 +150,34 @@ def test_prediction_is_deterministic(svc):
 
 
 def test_unseen_company_is_flagged_not_rejected(svc):
+    """未见公司的语义：**不拒绝**，仍然给答案，只打标记（决策草稿 T4-①/②）。
+
+    T7 把 τ 从 0.5 提到 0.55 后，这条用例的状态从 `ok` 变成了 `warning`：
+    Company 整列 one-hot 变成全 0 行后，概率回落到先验附近（max_p 从 0.614 掉到 0.522），
+    跌破 τ。**语义没变**（不是拒绝、不是没有预测），变的是置信度档——这恰好说明
+    "没见过这家公司"和"模型不确定"在真实输入上会同时出现；`status` 仍只由 max_p 决定，
+    未见标记仍走 `unseen_value` / `warnings`，两条轴没有被合并。
+    """
     out = svc.predict(record(Company="__UNSEEN_COMPANY_XYZ__"))
-    assert out["status"] == S.STATUS_OK
+    assert out["status"] != S.STATUS_REJECTED
+    assert out["errors"] == []
+    assert out["prediction"] in CLASSES
     assert out["unseen_company"] is True
     assert out["unseen_value"]["Company"] is True
     assert out["unseen_fields"] == ["Company"]
     assert abs(sum(out["probabilities"].values()) - 1.0) <= 1e-6
     assert any("Company" in w for w in out["warnings"])
+    # 全 0 的 Company 行把概率压到 τ 之下：这是 T7 之后可复现的行为，不是偶然。
+    assert out["confidence"]["max_probability"] < S.LOW_CONFIDENCE_TAU
+    assert out["status"] == S.STATUS_WARNING
+    assert out["confidence"]["tier"] == "low"
+
+
+def test_seen_company_stays_ok_after_tau_bump(svc):
+    """对照组：同样的输入、只把 Company 换成训练期见过的，就回到 ok 档。"""
+    out = svc.predict(OK_RECORD)
+    assert out["status"] == S.STATUS_OK
+    assert out["confidence"]["max_probability"] >= S.LOW_CONFIDENCE_TAU
 
 
 def test_unseen_product_is_flagged(svc):
@@ -314,14 +336,28 @@ def test_result_keys_are_uniform_across_statuses(svc, monkeypatch):
 # --------------------------------------------------------------------------- #
 
 def test_low_confidence_tier_uses_tau(svc, monkeypatch):
-    assert S.LOW_CONFIDENCE_TAU == 0.5  # 占位值，标定属 T7；本测试不碰它
-    monkeypatch.setattr(svc, "_predict_proba",
-                        lambda frame: np.array([[0.45, 0.35, 0.20]]))
+    """τ 已由 T7 标定（0.5 → 0.55）；本测试核对"常量与标定产物一致"以及"分档线就是它"。
+
+    这里刻意**不写死 0.55**：数字的唯一事实源是 ``data/tau_calibration.json``，常量只是它的
+    镜像。谁改了常量却没重跑标定（或反过来），这条会红——比"断言等于某个字面值"更能防漂移。
+    """
+    calibration = json.loads(
+        (ROOT / "data" / "tau_calibration.json").read_text(encoding="utf-8"))
+    tau = S.LOW_CONFIDENCE_TAU
+    assert tau == calibration["recommendation"]["tau"]
+    assert 0.0 < tau < 1.0
+
+    # 概率按 τ 现算，这样 τ 以后再变，这条测的是"分档逻辑"而不是"某个数字"。
+    below = tau - 0.10
+    monkeypatch.setattr(
+        svc, "_predict_proba",
+        lambda frame: np.array([[below, (1 - below) * 0.6, (1 - below) * 0.4]]))
     out = svc.predict(OK_RECORD)
 
     assert out["status"] == S.STATUS_WARNING
     assert out["confidence"]["tier"] == "low"
-    assert out["confidence"]["max_probability"] == pytest.approx(0.45)
+    assert out["confidence"]["tau"] == tau
+    assert out["confidence"]["max_probability"] == pytest.approx(below)
     assert out["needs_review"] is True
     assert any("建议人工复核" in w for w in out["warnings"])
     assert out["prediction"] == EXP  # 仍然给答案，只是标注不确定
