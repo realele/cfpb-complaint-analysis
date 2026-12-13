@@ -59,9 +59,10 @@
 
 ## 阶段四（草稿，待审）
 
-> 以下 6 条由 WorkBuddy 于 2026-12-13 起草，**尚未并入正式决策**：编号与「我们的判断」一栏
+> 以下 7 条由 WorkBuddy 于 2026-12-13 起草，**尚未并入正式决策**：编号与「我们的判断」一栏
 > 需赵伟翔、周恒毅确认后改写。本文件当前最新正式条目为 #27，任务书提到的 #30（三档输出）
-> 尚未落库，故本节按任务书所附策略写作；本节只覆盖 T4（服务层 `src/service.py`）。
+> 尚未落库，故本节按任务书所附策略写作。其中 T4-①～⑥ 覆盖 T4（服务层 `src/service.py`）；
+> T5-① 覆盖 T5（CLI 接口）的输出编码鲁棒性，写在验收反馈之后。
 
 | # | 决策 | 当时的选项 | 我们的判断与理由 |
 | - | ---- | ---------- | ---------------- |
@@ -71,3 +72,4 @@
 | 草稿 T4-④ | monetary 预测强制附带 precision≈0.18 的定量披露，文案写成常量 | A. 只写进报告，接口不返回；B. 每次 monetary 预测都随结果返回同一句话；C. 按置信度高低决定是否返回 | **建议 B**（待确认）。阶段三的 monetary 是 precision 0.18 / recall 0.82 的形态（宁可误报不可漏报），业务上最危险的误读就是把「预测 monetary」读成「消费者已经拿到钱」。披露与置信度无关：高置信度的 monetary 误报反而更危险——模型越自信，输出越像结论。文案写成模块常量便于报告整句引用、测试逐字比对；数字的唯一事实源仍是 `data/model_comparison.json`，常量只固定「必须随预测一起出现的那句话」 |
 | 草稿 T4-⑤ | 在线校验比离线清洗更严的三处：空字符串拒绝、Product 缺失拒绝、超长拒绝（阈值 200） | A. 完全沿用离线清洗语义（空白 State / Submitted via 填 `Unknown`，其余不校验）；B. 在线额外拒绝「空字符串 / Product 缺失 / 超长」 | **建议 B**（待确认）。离线清洗的「空白 → Unknown」是为全量表格设计的容错：42,677 行 State 缺失必须变成可编码的取值。线上则必须能区分两种「没有」——**没给这个键**（按缺失处理，State / Submitted via 填 `Unknown`）与**给了一个空值**（多半是字段映射错位，拒绝）。Product 不能填：清洗契约里它是上游 SQL `IS NOT NULL` 保证的非空列，服务无权编造。阈值 200 来自训练期实测最长取值（Company 88 / Issue 80 / Product 55），取 2.3 倍余量，只拦「粘进一整段正文」这类畸形输入 |
 | 草稿 T4-⑥ | 启动期硬拦 sklearn 版本错配，不做「警告后继续」 | A. 跟随 sklearn 的 `InconsistentVersionWarning` 打警告继续加载；B. 卡片版本 ≠ 当前版本即拒绝启动（自定义异常，消息含两个版本号） | **建议 B**（待确认）。审计已实测：sklearn 1.9.0 加载 1.7.2 产物只发一条 warning 就照常预测，指标以「像噪声」的方式掉，排查成本极高。NB 的 `feature_log_prob_` 与 one-hot 列序一旦错配，程序不会抛异常。同一拦截也用在 bundle 格式号（`cfpb-nb-bundle/1`）、产物版本号与 `features` 顺序上——四项都是「能加载但行为已经不对」的静默失效 |
+| 草稿 T5-① | CLI 的输出编码钉死 UTF-8（`__main__` 里 `reconfigure`），测试侧同样按 UTF-8 读——两侧都不许跟着代码页漂移 | A. 只修测试（`subprocess.run` 显式 `encoding="utf-8"`），CLI 输出继续跟着代码页走；B. 测试与 CLI 两侧都钉死 UTF-8（CLI 在入口 `reconfigure(encoding="utf-8", errors="replace")`）；C. 反过来让 CLI 跟随终端代码页，只加 `errors="replace"` 保证不抛异常 | **建议 B**（待确认，来自 T5 验收返修）。故障不是「编码选错了」，而是**写的一方与读的一方各自按不同约定编码**：`subprocess.run(text=True)` 不传 `encoding` 时用 `locale.getpreferredencoding(False)`（本机 cp936）解码，而子进程 stdout 的编码由 `PYTHONIOENCODING`/`PYTHONUTF8` 决定（设了 `PYTHONIOENCODING=utf-8` 就是 UTF-8），于是中文首字节 `0x8f` 撞出 `UnicodeDecodeError: 'gbk' codec can't decode byte 0x8f`，两条入口测试变红，且失败现场是「读取线程抛异常 → `stdout` 变 `None` → 下游 `TypeError`」，误导性极强。只做 A 不够：同一台机器换成纯净 GBK（不设任何 `PYTHON*` 变量）时子进程吐 GBK 字节，测试按 UTF-8 读仍会红——实测把 reconfigure 绕开（`python -c "import cli; cli.main(...)"`）得到 348 字节、`strict_utf8=FAIL(invalid start byte @4)`、`状态：ok` 显示成 `״̬��ok`；走入口则是 408 字节、合法 UTF-8、`状态：ok`。C 的问题是不可复现：同一条 `version` 在 cp936 下是 457 字节、UTF-8 模式下是 526 字节，报告实录、`--json` 管道、`data/*.jsonl` 的字节比对全部失去基准。B 的代价如实记：强制 UTF-8 后，把输出重定向给只认 GBK 的老工具（`cmd` 的 `type`、旧编辑器）会乱码，需 `chcp 65001` 或让消费方按 UTF-8 读；真控制台走 `WriteConsoleW` 不受影响。`errors="replace"` 单列一条理由：自由文本字段可能夹上游编码损坏留下的孤立代理字符，严格模式会在打印半页后抛 `UnicodeEncodeError`，把一条本可给出的预测变成崩溃。两个实现细节也一并定下：reconfigure 只在 `__main__` 调用（`main()` 可能被宿主或 pytest 的 `capsys` 在自己的 stdio 上调用，替宿主动 stdio 是越权）；测试里所有子进程调用收口到 `run_cli()` 一个函数，`encoding="utf-8"` 只写一遍。验收证据：纯 GBK 与「cp936 + `PYTHONIOENCODING=utf-8`」两种环境下全量均 `291 passed` |

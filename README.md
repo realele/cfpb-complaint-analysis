@@ -230,3 +230,49 @@ print(dict(zip(b['classes'], p[0].round(6))))"
 可复现性验收（连跑两次、产物等价性比对、卡片逐键比对）的命令与输出见
 `docs/train_nb_verification.md`；硬化测试见 `tests/test_train_nb.py`（17 个用例，含"未见公司走全 0
 编码""概率行和为 1""内存门禁非零退出""加载侧不 import model_full"）。
+
+## CLI 用法（阶段四 T5，`src/cli.py`）
+
+`src/cli.py` 是服务层 `src/service.py` 之上的命令行封装：只做参数解析、IO、排版与退出码，
+**不重复任何校验或预测规则**（全部判断委托 `PredictionService.predict`）。完整参数表、13 个输出键
+的逐键说明、警告文案原文与已知限制见 [`docs/interface.md`](docs/interface.md)。
+
+```bash
+# 0) 前置：需要 models/nb_v1.joblib + models/nb_v1.model_card.json（见上一节 train_nb.py）
+
+# 1) 单条预测（人类可读；不给的选项 = 该字段缺失，由服务层决定拒绝还是填 Unknown）
+python src/cli.py predict --product "Credit card" --issue "Getting a credit card" \
+    --company "SYNCHRONY FINANCIAL" --state IL --via Web
+
+# 2) 单条预测（服务层原始 dict 的单行 JSON，供脚本管道）
+python src/cli.py predict --product "Credit card" --issue "Getting a credit card" \
+    --company "Bread Financial Holdings, Inc." --state PA --via Web --json
+
+# 3) 批量预测：JSONL 进、JSONL 出，逐行容错，末尾在 stderr 打汇总
+python src/cli.py batch --input data/cli_demo_input.jsonl --output data/cli_demo_output.jsonl
+python src/cli.py batch --input data/cli_demo_input.jsonl --output out.jsonl --max-rows 1000
+
+# 4) 产物自述：模型版本 / sklearn 版本 / 训练数据指纹（读自模型卡）
+python src/cli.py version
+python src/cli.py version --json
+
+# 5) 测试
+python -m pytest tests/test_cli.py -q     # 21 个用例，约 8 秒
+```
+
+| 子命令 | 参数 | 输出 |
+| --- | --- | --- |
+| `predict` | `--product --issue --company --state --via`（均可缺省）、`--json` | 排版文本或单行 JSON |
+| `batch` | `--input` `--output`（必填）、`--max-rows` | 输出 JSONL + stderr 汇总 |
+| `version` | `--json` | 版本与训练集指纹 |
+
+三个子命令都接受 `--model-version`（默认 `nb_v1`）与 `--models-dir`（默认 `models/`）。
+
+退出码：`0` 全部成功（含 `warning` 档）/ `1` 至少一条 `rejected` / `2` 服务启动失败（sklearn 版本
+错配、产物缺失或格式不符）/ `3` 输入文件或参数错误。`warning` 不算失败——它表示"给了答案但置信度不足"，
+要看 `status` 而不是退出码来区分"不可用"与"不确定"。
+
+两套证据图由 `scripts_dev/make_cli_figs.py` 生成（`figures/fig13_cli_status_mix.png` 三档输出在真实
+投诉上的配比、`figures/fig14_cli_batch_timing.png` 批量耗时 vs 行数），数字同时落到
+`data/cli_status_distribution.csv` 与 `data/cli_batch_evidence.csv`，可复现。
+
