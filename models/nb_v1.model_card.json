@@ -1,0 +1,123 @@
+{
+  "artifact": {
+    "contents": [
+      "encoder(OneHotEncoder)",
+      "model(MultinomialNB)",
+      "label_to_code",
+      "code_to_label",
+      "features",
+      "classes"
+    ],
+    "file": "nb_v1.joblib",
+    "format": "cfpb-nb-bundle/1"
+  },
+  "constraints": {
+    "feature_columns": [
+      "Product",
+      "Issue",
+      "Company",
+      "State",
+      "Submitted via"
+    ],
+    "memory_budget_gb": 4.0
+  },
+  "encoder": {
+    "dtype": "float32",
+    "feature_cardinalities": {
+      "Company": 6767,
+      "Issue": 178,
+      "Product": 15,
+      "State": 64,
+      "Submitted via": 6
+    },
+    "handle_unknown": "ignore",
+    "n_features": 7030,
+    "nnz_millions": 22.28,
+    "sparse_output": true
+  },
+  "environment": {
+    "joblib": "1.5.2",
+    "numpy": "2.3.5",
+    "pandas": "2.3.3",
+    "python": "3.13.9",
+    "python_implementation": "CPython",
+    "scikit_learn": "1.7.2"
+  },
+  "labels": {
+    "classes": [
+      "Closed with explanation",
+      "Closed with non-monetary relief",
+      "Closed with monetary relief"
+    ],
+    "label_to_code": {
+      "Closed with explanation": 0,
+      "Closed with monetary relief": 2,
+      "Closed with non-monetary relief": 1
+    },
+    "note": "概率列序 = classes 顺序 = 训练时的整数类别码 0/1/2"
+  },
+  "measurements": {
+    "encode_seconds": 4.4,
+    "fingerprint_seconds": 0.28,
+    "fit_seconds": 0.47,
+    "peak_rss_mb": 986.4,
+    "serialize_seconds": 0.02,
+    "total_seconds": 5.71
+  },
+  "model": "MultinomialNB",
+  "seed": "MultinomialNB 为确定性算法，无随机状态",
+  "trained_at": "2026-12-12T16:01:52+00:00",
+  "training": {
+    "alpha": 0.1,
+    "class_counts": {
+      "Closed with explanation": 3241587,
+      "Closed with monetary relief": 146649,
+      "Closed with non-monetary relief": 1067875
+    },
+    "columns_used": [
+      "Complaint ID",
+      "Date received",
+      "Product",
+      "Issue",
+      "Company",
+      "State",
+      "Submitted via",
+      "Company response to consumer"
+    ],
+    "fingerprint": {
+      "algorithm": "sha256-sorted-complaint-id-v1",
+      "description": "域前缀 'cfpb-train-fingerprint/v1\\0' + 行数(8 字节小端 uint64) + 排序后 Complaint ID 按 100 万行分块的 int64 小端 C 序字节流，依次追加进 sha256；排序使指纹与行序无关，缺失 ID 记 -1",
+      "n_missing_ids": 0,
+      "n_rows": 4456111,
+      "sha256": "cdfa06fad115ae6f0db901b01f6294b76cd2e49a70285af780b55813e23c6667"
+    },
+    "guard": {
+      "fit_date_max": "2023-12-31",
+      "fit_date_min": "2011-12-01",
+      "leakage_check": "PASS",
+      "n_fit_rows": 4456111,
+      "train_cutoff": "2023-12-31"
+    },
+    "rows": 4456111,
+    "train_path": "data/train.parquet"
+  },
+  "validation_metrics": {
+    "model_key": "naive_bayes",
+    "note": "只记指针不复制数值：指标的唯一事实源是阶段三产物，卡片复述会二次漂移",
+    "pointers": {
+      "accuracy": "results[key=naive_bayes].accuracy",
+      "ci_hi": "results[key=naive_bayes].ci_hi",
+      "ci_lo": "results[key=naive_bayes].ci_lo",
+      "confusion_matrix": "results[key=naive_bayes].confusion_matrix",
+      "f1_explanation": "results[key=naive_bayes].f1_explanation",
+      "f1_monetary": "results[key=naive_bayes].f1_monetary",
+      "f1_non_monetary": "results[key=naive_bayes].f1_non_monetary",
+      "macro_f1": "results[key=naive_bayes].macro_f1",
+      "per_class": "results[key=naive_bayes].per_class",
+      "tuning_trail": "tuning.naive_bayes"
+    },
+    "selection_protocol": "meta.protocol.tuning_split / meta.protocol.selection_rule",
+    "source": "data/model_comparison.json"
+  },
+  "version": "nb_v1"
+}

@@ -191,3 +191,42 @@ pytest -v
 运行结束后会在 `data/sample.csv` 生成约 20 万行的随机样本，并在终端打印原始总行数、抽样行数、`Company response to consumer` 分布、`Product` 前 10 类分布以及 `Date received` 的时间范围。
 
 > 说明：脚本需要对原始文件读取两遍——第一遍统计总行数与有效行数，第二遍按 `目标行数 / 有效行数` 的比例分块抽样，因此结果与"一次性随机抽样"一致，且内存占用恒定（只与单个分块大小有关，与文件大小无关）。
+
+## 复现：阶段四 T3（MultinomialNB 训练与导出）
+
+阶段三选定的最终模型是 `MultinomialNB(alpha=0.1)`（one-hot 7,030 列，测试集 macro F1 0.41674，
+见 `data/model_comparison.json` → `results[key=naive_bayes]`）。`src/train_nb.py` 只做一件事：
+在 `data/train.parquet` 上按**阶段三同一条训练路径**（`model_full.guard_final_fit` →
+`encode_labels_fast` → `fit_one_hot` → `MultinomialNB.fit` → `check_class_order`）重新拟合，
+并把「one-hot 编码器 + 标签编码映射 + NB 模型」作为一个整体导出。**不读 `test.parquet`。**
+
+```bash
+# 1. 训练并导出（约 10 秒，峰值 RSS ≈ 1.0 GB / 预算 4 GB）
+#    产物：models/nb_v1.joblib、models/nb_v1.model_card.json
+python src/train_nb.py
+
+# 自定义输入/输出/版本号（三个参数都有默认值，可全部省略）
+python src/train_nb.py --train data/train.parquet --out-dir models --version nb_v1
+
+# 2. 加载后直接预测：5 个原始特征值 → 三分类概率（不需要 import model_full）
+python -c "import sys; sys.path.insert(0, 'src'); \
+from train_nb import load_bundle, predict_proba; \
+b = load_bundle('models/nb_v1.joblib'); \
+p = predict_proba(b, {'Product': 'Credit card', 'Issue': 'Billing dispute', \
+                      'Company': 'CAPITAL ONE FINANCIAL CORPORATION', \
+                      'State': 'CA', 'Submitted via': 'Web'}); \
+print(dict(zip(b['classes'], p[0].round(6))))"
+```
+
+两个关键约定：
+
+- **产物必须整体加载。** `nb_v1.joblib` 是 dict（`format=cfpb-nb-bundle/1`），同时带
+  `encoder` / `model` / `label_to_code` / `code_to_label` / `features` / `classes`。只取模型不取编码器，
+  `Company` 的 6,767 个类别码会在新数据上重排，指标会以极隐蔽的方式崩掉（审计 §7 风险 2）。
+- **未见类别走全 0 编码。** 编码器是 `handle_unknown="ignore"`，训练期没见过的公司/产品/州
+  会让该特征的编码段全 0（"不给信号"），预测仍返回三分类概率，不报错——这与阶段三评估时
+  测试集上的行为一致，因此离线指标可以直接迁移到在线场景。
+
+可复现性验收（连跑两次、产物等价性比对、卡片逐键比对）的命令与输出见
+`docs/train_nb_verification.md`；硬化测试见 `tests/test_train_nb.py`（17 个用例，含"未见公司走全 0
+编码""概率行和为 1""内存门禁非零退出""加载侧不 import model_full"）。
