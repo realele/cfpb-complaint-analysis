@@ -23,7 +23,10 @@
 2. **status → HTTP 码**：``ok`` / ``warning`` → 200，``rejected`` → 422。仅此一条映射。
 3. **异常 → 响应**：启动失败不降级（进程直接拒绝启动）；body 校验失败折成与服务层**同形状**
    的 rejected 结果（13 键），而不是 FastAPI 默认的 ``{"detail": [...]}`` —— 两套错误形状会让
-   调用方写两套解析。
+   调用方写两套解析。请求体含非法 UTF-8 字节时，FastAPI 的 body 解析会兜底抛
+   ``HTTPException(400)``（T8b F2）；本层只拦这一种（以 ``__cause__`` 是
+   ``UnicodeDecodeError`` 判据），同样折成 422 + 13 键 + ``invalid_body``，其余 HTTP 异常
+   原样委托给 FastAPI 默认处理器，不打乱 404/405 等既有行为。
 
 端点
 ----
@@ -91,6 +94,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 # 与 service.py / cli.py 同一套 sys.path 约定：``uvicorn api:app --app-dir src`` 时本目录在
 # sys.path 里，但 ``pytest`` 从仓库根跑时不一定，显式补一次更稳。
@@ -166,7 +170,8 @@ RESULT_SCHEMA: dict[str, Any] = {
     "title": "PredictResult",
     "type": "object",
     "description": "服务层 13 键结果，原样透传；逐键语义见 docs/interface.md §5。"
-                   "status=rejected 时 prediction / probabilities / confidence 为 null，errors 有内容。",
+                   "status=rejected 时 prediction / probabilities / confidence 为 null，errors 有内容。"
+                   "请求体非法 UTF-8（T8b F2）也走此形状，code=invalid_body。",
     "properties": {
         "status": {"type": "string", "enum": ["ok", "warning", "rejected"],
                    "description": "三档结论：只表达置信度档（#30）"},
@@ -384,6 +389,37 @@ def body_error_entries(exc: RequestValidationError) -> list[dict]:
     return entries
 
 
+def body_encoding_error_entries(exc: UnicodeDecodeError) -> list[dict]:
+    """请求体 UTF-8 解码失败（T8b F2）→ 与服务层同形的 ``{code, field, detail}``。
+
+    FastAPI 在 ``request.json()`` 里遇到非法 UTF-8 时不会抛 ``RequestValidationError``，
+    而是在 ``routing.get_request_handler`` 的兜底分支里包成 ``HTTPException(400)``，于是
+    绕过本层的 ``RequestValidationError`` 处理器漏出 1 键 ``detail``。这里从异常链上
+    认出原始 ``UnicodeDecodeError``，把它折回 422 的 13 键契约。
+
+    ``detail`` 只带解码器原话（编码名 / 字节位置 / 字节值），不回显 body 原文——那可能含
+    调用方的敏感内容，且与 CLI 的 ``invalid_json`` 同一条"不回显原文"约定。
+    """
+    return [{
+        "code": ERROR_INVALID_BODY,
+        "field": None,
+        "detail": f"请求体不是合法 UTF-8（解析 body 时解码失败，原文不回显）：{exc}",
+    }]
+
+
+def is_body_encoding_http_error(exc: StarletteHTTPException) -> UnicodeDecodeError | None:
+    """判断这个 HTTP 异常是不是"请求体解码失败"兜底出来的 400。
+
+    双重判据：状态码 400 **且**异常链的直接原因是 ``UnicodeDecodeError``。只看 400 会把
+    别的 400（例如表单解析失败）误折成编码错误；只看异常类型则漏掉 FastAPI 的包装层。
+    返回原始解码异常（供 ``body_encoding_error_entries`` 取文案），不是则 ``None``。
+    """
+    if exc.status_code != 400:
+        return None
+    cause = exc.__cause__
+    return cause if isinstance(cause, UnicodeDecodeError) else None
+
+
 # --------------------------------------------------------------------------- #
 # 就绪检查（GET /health）
 # --------------------------------------------------------------------------- #
@@ -536,6 +572,26 @@ def create_app(version: str | None = None,
         return rejected_result(svc, body_error_entries(exc))
 
     # ----------------------------------------------------------------- #
+    # 请求体 UTF-8 解码失败（T8b F2）：FastAPI 把它包成 HTTPException(400)，
+    # 绕开上面的 RequestValidationError 处理器。只接管"cause 是 UnicodeDecodeError"
+    # 的那一种；其余 HTTPException（404 / 405 / 其它 400）原样委托默认处理器。
+    # ----------------------------------------------------------------- #
+    _default_http_handler = app.exception_handlers.get(StarletteHTTPException)
+
+    @app.exception_handler(StarletteHTTPException)
+    async def _on_http_error(request: Request, exc: StarletteHTTPException):
+        decode_exc = is_body_encoding_http_error(exc)
+        if decode_exc is not None:
+            svc = getattr(request.app.state, "service", None)
+            return rejected_result(svc, body_encoding_error_entries(decode_exc))
+        if _default_http_handler is not None:
+            return await _default_http_handler(request, exc)  # type: ignore[operator]
+        return JSONResponse(  # pragma: no cover - FastAPI 总是注册了默认处理器
+            content={"detail": exc.detail}, status_code=exc.status_code,
+            headers=getattr(exc, "headers", None),
+        )
+
+    # ----------------------------------------------------------------- #
     # POST /predict
     # ----------------------------------------------------------------- #
     @app.post(
@@ -548,7 +604,8 @@ def create_app(version: str | None = None,
                   "content": {"application/json": {
                       "schema": RESULT_SCHEMA, "example": PREDICT_OK_EXAMPLE}}},
             422: {"description": "status = rejected：同一 13 键结构，prediction / probabilities / "
-                                 "confidence 为 null，errors[] 说明原因（错误码表见 §5.1）",
+                                 "confidence 为 null，errors[] 说明原因（含请求体非法 UTF-8，"
+                                 "错误码表见 §5.1）",
                   "content": {"application/json": {"schema": RESULT_SCHEMA}}},
             503: {"description": "服务层未就绪（应用未完成启动）：2 键 body，不含结果字段"},
         },

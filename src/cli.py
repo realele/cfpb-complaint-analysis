@@ -28,6 +28,8 @@
              由服务层决定拒绝还是按 None 处理），CLI 不做任何默认值填充。
 ``batch``    JSONL 批量预测。逐行容错：坏 JSON 行 / 被拒绝行只标记、不中断；输出行与输入行一一对应；
              末尾往 stderr 打一行汇总（总行数 / ok / warning / rejected）。
+             打开 ``--output`` 前先流式预检输入编码（T8b F1）：坏文件退 3 且不碰已有输出；
+             5 个特征以外的键按 API 的 ``extra="forbid"`` 拒为 ``invalid_body``（T8b F3）。
 ``version``  打印模型版本、sklearn 版本与训练数据指纹（指纹读自模型卡，不重算）。
 
 退出码（文档 ``docs/interface.md`` §4 有真值表）
@@ -36,10 +38,10 @@
 ``0`` 全部成功（允许 ``warning`` 档：低置信度仍然是"给出了答案"）
 ``1`` 至少一条 ``rejected``
 ``2`` 服务启动失败（sklearn 版本错配、产物缺失/格式不符等）
-``3`` 输入文件或参数错误（路径不存在、``--input``/``--output`` 同路径、参数写错）
+``3`` 输入文件或参数错误（路径不存在、``--input``/``--output`` 同路径、输入编码非法、参数写错）
 ====  ==========================================================
 
-优先级：先查路径（``3``）再启动服务（``2``）。理由是路径错误属于"命令敲错了"，不必先花
+优先级：先查路径与输入编码（``3``）再启动服务（``2``）。理由是路径错误属于"命令敲错了"，不必先花
 一秒加载产物才能发现；两者同时出错时报 ``3``，修好后才会暴露 ``2``。
 
 输出编码
@@ -112,6 +114,11 @@ FEATURE_OPTIONS: tuple[tuple[str, str], ...] = (
 # CLI 产生（服务层根本收不到"文本解析失败"这件事），故在此单独定义并写进文档。
 ERROR_INVALID_JSON = "invalid_json"
 
+# 未知字段错误码。与 ``api.ERROR_INVALID_BODY`` **同码**（T8b F3）：同一条 record 在两条
+# Provider 上必须给出同一个 code，否则下游要按通路写两套解析。这里不 import api（避免
+# CLI 依赖 FastAPI），两处各自定义但由 tests/test_t8b_fixes.py 的跨通路断言钉住一致。
+ERROR_INVALID_BODY = "invalid_body"
+
 # 人类可读输出里概率表的类名列宽。类名是纯 ASCII，``str.ljust`` 的宽度即显示宽度。
 _PROB_NAME_WIDTH = 34
 
@@ -141,6 +148,67 @@ def _parse_error_result(svc: PredictionService, lineno: int, line: str,
                        f"该行长度 {len(line)} 字符，原文未回显"),
         }],
     )
+
+
+def _unknown_field_result(svc: PredictionService, unknown: list[str]) -> dict:
+    """把"行里有 5 个特征以外的键"折成 13 键 rejected（T8b F3）。
+
+    为什么在 CLI 拒而不是交给服务层：服务层只认 5 个特征，多出来的键对它不可见；
+    API 用 Pydantic ``extra="forbid"`` 在进服务层之前就拒了。CLI 若静默忽略，就会出现
+    "同一条 record：API 拒、CLI 给预测"的分叉——字段名拼错被伪装成字段缺失，最难查。
+    错误码、``field`` 都与 API 对齐（逐字一致性由 tests/test_t8b_fixes.py 断言）。
+    """
+    return svc._result(  # noqa: SLF001 - 与 _parse_error_result 同一理由：键集单一来源
+        STATUS_REJECTED,
+        errors=[{
+            "code": ERROR_INVALID_BODY,
+            "field": name,
+            "detail": (f"不允许的额外字段 {name!r}：batch 只接受 5 个特征键"
+                       f"（与 API 的 extra='forbid' 对齐，拼错的字段名请对照 docs/interface.md §10.3）"),
+        } for name in unknown],
+    )
+
+
+class InputEncodingError(Exception):
+    """输入文件在将被处理的行里不是合法 UTF-8（T8b F1）。
+
+    带物理行号与解码器原话，供 ``cmd_batch`` 拼一条可定位的 stderr 提示。
+    """
+
+    def __init__(self, lineno: int, exc: UnicodeDecodeError):
+        self.lineno = lineno
+        self.detail = str(exc)
+        super().__init__(f"第 {lineno} 行不是合法 UTF-8：{exc}")
+
+
+def preflight_input_encoding(path: Path) -> None:
+    """打开 ``--output`` **之前**流式验证整个输入可解码；失败抛 ``InputEncodingError``。
+
+    选"预检"而不是"逐行解码、坏行记 rejected"（T8b F1 二选一）的理由：
+    1. 编码是**文件级 IO 属性**，不是一条 record 的业务结论。逐行把坏字节折成 rejected
+       等于让 CLI 替服务层发明一种新的"业务拒绝"，还得再定义错误码；预检把它留在 IO 层，
+       CLI 继续"不判断业务规则"。
+    2. 退出码语义不撞车：输入编码错是"输入文件错误"→ ``3``（§4），与"存在 rejected"的
+       ``1`` 彻底分开；逐行 rejected 会让一个坏字节的文件也退 ``1``，调用方无法区分
+       "数据有坏行"和"文件根本读不了"。
+    3. ``--output`` 在预检通过后才 ``open("w")``，因此坏输入绝不截断已有输出。
+
+    **整文件都验，不受 ``--max-rows`` 影响**：文本模式读文件会按缓冲区预读，实测
+    ``--max-rows 1`` 时第 2 行的坏字节也会在读取第 1 行时被解码器撞见（T8b 回归测试
+    `test_max_rows_still_validates_whole_file_encoding` 钉住）。"只验前 N 行"给不出稳定
+    语义，不如明确成"文件级编码检查"，也让"坏输入绝不碰 ``--output``"在任何输入下成立。
+
+    流式逐行解码，不驻留全文，内存与文件大小无关（§3.2 规则 6）。
+
+    BOM 只出现在文件开头：第一行用 ``utf-8-sig``（剥 BOM），其余行用严格 ``utf-8``。
+    """
+    with path.open("rb") as handle:
+        for lineno, raw in enumerate(handle, start=1):
+            codec = "utf-8-sig" if lineno == 1 else "utf-8"
+            try:
+                raw.decode(codec)
+            except UnicodeDecodeError as exc:
+                raise InputEncodingError(lineno, exc) from exc
 
 
 # --------------------------------------------------------------------------- #
@@ -288,6 +356,16 @@ def cmd_batch(args: argparse.Namespace) -> int:
         print(f"[输入错误] --max-rows 必须是正整数，收到 {args.max_rows}", file=sys.stderr)
         return EXIT_USAGE
 
+    # --- 输入编码预检（退出码 3，T8b F1）--------------------------------- #
+    # 必须在 open("w") 之前：坏输入下 --output 连打开都不打开，已有内容不会被截断。
+    # 也必须在 service 启动之前：与 §4"3 优先于 2"的既有约定一致。
+    try:
+        preflight_input_encoding(input_path)
+    except InputEncodingError as exc:
+        print(f"[输入错误] 输入文件编码非法（{exc}）：整批未处理，--output 未被打开或截断",
+              file=sys.stderr)
+        return EXIT_USAGE
+
     # --- 服务启动（退出码 2，由 main 统一接住）---------------------------- #
     svc = open_service(args)
 
@@ -306,9 +384,12 @@ def cmd_batch(args: argparse.Namespace) -> int:
                 # 坏行不中断：写一条 rejected 占位，保证输出与输入行一一对应。
                 result = _parse_error_result(svc, lineno, line, exc)
             else:
-                # 合法 JSON 但形状不对（数组 / 字符串 / 数字）也直接交给服务层——
-                # "入参不是 Mapping"是服务层的 invalid_record，CLI 不预判。
-                result = svc.predict(record)
+                # 未知字段在进服务层之前拦下（T8b F3）：与 API 的 extra="forbid" 对齐。
+                # 非 Mapping（数组 / 字符串 / 数字）没有"字段"可言，继续交给服务层出
+                # invalid_record——CLI 仍然不预判业务规则。
+                unknown = ([name for name in record if name not in svc.features]
+                           if isinstance(record, Mapping) else [])
+                result = _unknown_field_result(svc, unknown) if unknown else svc.predict(record)
 
             sink.write(dump_json(result) + "\n")
             total += 1

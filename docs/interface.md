@@ -173,9 +173,17 @@ python src/cli.py predict --product "Credit card" --issue "Getting a credit card
 3. **被拒绝的行不中断**：`rejected` 只是这一行的结论，不是批处理的失败。
 4. **纯空白行被跳过**（不计入总行数）：JSONL 常见的尾随空行不该把退出码从 `0` 顶成 `1`。
    行号仍按物理行计，报错里的"第 N 行"与编辑器一致。
-5. **汇总写 stderr**：`批处理汇总：总行数=X ok=Y warning=Z rejected=W`，stdout 不输出任何东西
+5. **未知字段拒收**（T8b F3）：一行里出现 5 个特征以外的键时，该行写成 `rejected`、
+   `errors[].code="invalid_body"`、`field` = 拼错的键名；与 API 的 `extra="forbid"` 逐字对齐。
+   静默忽略会把"字段名拼错"伪装成"字段缺失"，结果是模型少看一列而报告里看不出来。
+6. **输入编码预检**（T8b F1）：在打开 `--output` **之前**流式验证整个输入文件可按 UTF-8 解码
+   （首行剥 BOM）；失败则整批不处理、退出码 `3`、`--output` 连打开都不打开（已有内容不被截断）。
+   预检是文件级的，**不受 `--max-rows` 影响**——文本模式读文件本来就会按缓冲区预读，
+   "只验前 N 行"给不出稳定语义。选预检而非"坏行记 rejected"的理由：编码是文件级 IO 属性，
+   不是一条 record 的业务结论；且退出码 `3`（输入错误）不会与 `1`（存在 rejected）撞车。
+7. **汇总写 stderr**：`批处理汇总：总行数=X ok=Y warning=Z rejected=W`，stdout 不输出任何东西
    （便于 `... 2>/dev/null` 静默跑批）。
-6. **流式处理**：逐行读、逐行写，内存占用与文件行数无关。
+8. **流式处理**：逐行读、逐行写，内存占用与文件行数无关（编码预检同样逐行解码，不驻留全文）。
 
 示例：一个 6 行的混合输入（含正常行、低置信度行、缺字段行、未见公司行、类型错误行、非 JSON 行）。
 
@@ -278,13 +286,17 @@ python src/cli.py version --json
 | `0` | 全部成功 | `ok`（含 `warning` 档） | 正常消费结果 |
 | `1` | 至少一条 `rejected` | 缺字段、空串、类型错、State 形态非法、坏 JSON 行 | 读 `errors` 修数据，**不要盲目重试** |
 | `2` | 服务启动失败 | sklearn 版本与模型卡不符、产物缺失/格式号不符/特征顺序不符 | 修环境或重新导出产物，重试无用 |
-| `3` | 输入文件或参数错误 | 路径不存在、`--input` 与 `--output` 同路径、`--max-rows` 非正数、参数写错 | 修命令 |
+| `3` | 输入文件或参数错误 | 路径不存在、`--input` 与 `--output` 同路径、`--max-rows` 非正数、输入文件非 UTF-8（编码预检失败，T8b F1）、参数写错 | 修命令 / 把输入转成 UTF-8 |
 
 两条容易踩的细节：
 
 - **`warning` 不是失败**：低置信度仍然给出了答案（退出码 `0`），要区分"不可用"与"不确定"请看 `status` 字段。
-- **`3` 优先于 `2`**：路径检查在服务启动之前。命令敲错时不必先花两秒加载产物才发现路径写错；
-  两者同时出错时报 `3`。`argparse` 默认的参数错误退出码是 `2`，与"启动失败"撞车，CLI 已覆盖为 `3`。
+- **`3` 优先于 `2`**：路径与输入编码预检都在服务启动之前。命令敲错时不必先花两秒加载产物才发现
+  路径写错；两者同时出错时报 `3`。`argparse` 默认的参数错误退出码是 `2`，与"启动失败"撞车，
+  CLI 已覆盖为 `3`。
+- **`3` 不与 `1` 撞车**（T8b F1）：整个文件读不了是"输入错误"（`3`，且不碰 `--output`）；
+  文件能读但其中几行被拒是"处理结论"（`1`，输出照常逐行给出）。修复前前者抛
+  `UnicodeDecodeError` 被 Python 计成 `1`，调用方误以为"只是数据有几行坏"，而输出其实已被截断为 0 字节。
 
 ---
 
@@ -331,6 +343,7 @@ python src/cli.py version --json
 | `too_long` | 字段名 | 长度 > 200 字符（训练期最长合法值 88，阈值取 2.3 倍余量，专拦"粘进一整段正文"） |
 | `invalid_format` | `"State"` | State 形态非法（纯数字、带数字、符号、非 ASCII 等），边界见 §7.1 |
 | `invalid_json` | `null` | **只可能由 CLI 产生**：这一行不是合法 JSON。`detail` 含行号与列位置，不回显原文 |
+| `invalid_body` | 字段名或 `null` | 请求体 / record 在进服务层之前就被 Provider 拒：API 侧为非法 JSON、非 object、未知字段、类型错、**非法 UTF-8**（T8b F2）；CLI batch 侧为**未知字段**（T8b F3，与 API 同码）。服务层自身永不产生此码 |
 
 ---
 
@@ -407,6 +420,8 @@ python src/cli.py version --json
 - **`--max-rows` 截断后退出码仍按已处理行判定**：可能出现"退出码 0 但文件没处理完"。截断提示只写
   stderr，机器消费方若要严格判断必须解析 stderr 或自己数输出行数。
 - **坏 JSON 行不回报原文**：`detail` 只给行号、列位置和解析器原话（不排除该行含调用方敏感数据）。
+- **编码预检覆盖整个文件**（T8b F1）：`--max-rows N` 也不会跳过尾部坏字节；文本模式读文件会按
+  缓冲区预读，"只验前 N 行"在实测里并不成立。预检是流式的，不把文件读进内存。
 - **没有重试**：任何一行失败都不会被重试；容错就是"标记并继续"。
 - **`--input` 与 `--output` 不允许同路径**（边读边写会毁掉输入），这条在动手前拦下，退出码 `3`。
 
@@ -688,6 +703,12 @@ ERROR:    Application startup failed. Exiting.
 | `/health` | 就绪 | GET | 200 | 6 | `ok` | — |
 | `/version` | 产物自述 | GET | 200 | 9 | （无此字段） | — |
 
+> **T8b 补充（F2）**：上表是 T6 采集的 12 个场景（`data/api_contract_matrix.csv`，未重跑）。
+> 第 13 个场景——body 含非法 UTF-8 字节——修复后同样是 **422 + 13 键 + `rejected` +
+> `invalid_body`**（`field=null`，`detail` 注明 UTF-8 解码失败且不回显原文），不再是
+> 400 + 1 键 `{"detail": "There was an error parsing the body"}`。该场景由
+> `tests/test_t8b_fixes.py::test_invalid_utf8_body_is_422_with_service_shape` 守护，不改写上表的来源数据。
+
 读这张表要抓住三件事：
 
 1. **`/predict` 的 12 个场景里 body 恒为 13 键**（10 个 422 里有 10 个是 13 键）。`rejected` 不是
@@ -716,9 +737,11 @@ ERROR:    Application startup failed. Exiting.
 "键不存在"与"值是 null"必须分开，靠的是 `model_fields_set`——若用 `model_dump()` 把 5 个键
 全填成 `None`，"少给一个字段"就会永远变成"给了空值"，`missing_field` 这条错误码就再也不会出现。
 
-**`invalid_body` 是本层专属错误码**，与 CLI 的 `invalid_json` 同性质（"服务层根本收不到这件事"）。
-它覆盖四类：非法 JSON、body 不是 object（数组 / 字符串 / 数字）、未知字段、字段类型不是字符串
-或 null。常见的几条 `detail` 原文：
+**`invalid_body` 是 Provider 层错误码**，与 CLI 的 `invalid_json` 同性质（"服务层根本收不到这件事"）。
+API 侧覆盖五类：非法 JSON、body 不是 object（数组 / 字符串 / 数字）、未知字段、字段类型不是字符串
+或 null、**请求体非法 UTF-8**（T8b F2）；CLI batch 侧自 T8b F3 起也用同一个码拒未知字段，
+使"同一条 record 两通路同码同 field"成立（`tests/test_t8b_fixes.py` 逐字断言）。
+常见的几条 `detail` 原文：
 
 | 触发 | `field` | `detail`（实录） |
 | --- | --- | --- |
@@ -726,6 +749,7 @@ ERROR:    Application startup failed. Exiting.
 | body 是 `[1, 2, 3]` | `null` | `请求体必须是 JSON object（5 个特征组成的 dict），不接受数组 / 字符串 / 数字` |
 | `"Product": 42` | `"Product"` | `字段 Product：需要字符串或 null（数字 / 布尔 / 数组 / 嵌套对象都不是合法取值）` |
 | `"Bogus": "x"` | `"Bogus"` | `字段 Bogus：不允许的额外字段（本接口只接受 5 个特征，拼错的字段名请对照 docs/interface.md §10.3）` |
+| body 含 `0xff`（非法 UTF-8，T8b F2） | `null` | `请求体不是合法 UTF-8（解析 body 时解码失败，原文不回显）：'utf-8' codec can't decode byte 0xff in position 13: invalid start byte`（以 `{"Product": "\xff"}` 为例，position 随 body 变化） |
 
 `field` 一律用**服务层的特征名**（`Submitted via` 带空格，不是 `Submitted_via`），这样正常路径
 与服务层拒绝路径的错误对象可以用同一套代码解析。
@@ -867,6 +891,10 @@ JSON body 由 Starlette 的 `JSONResponse` 渲染：`json.dumps(..., ensure_asci
 - **本层不写第二份编码配置**：`api.py` 不对 `sys.stdout` 做 `reconfigure`，也不改 uvicorn 的
   log config。CLI 的入口 reconfigure（§7.5、决策草稿 T5-①）解决的是"标准流跟着控制台代码页漂移"，
   而 HTTP 的字节由容器自己按 UTF-8 出——同一约定在两个出口上的两种实现，不是两份约定。
+- **请求体也是 UTF-8，解码失败有专门的错误形状**（T8b F2）：`POST /predict` 的 body 若含非法
+  UTF-8 字节，FastAPI 的兜底 400 + 1 键 `detail` 被本层拦下，折成 422 + 13 键 +
+  `invalid_body`（§10.4）；CLI 侧对输入文件的同类问题用退出码 `3` 预检拦下（§3.2 规则 6）。
+  两条出口都不让"编码坏了"混进正常的三档结论里。
 - **日志/启动失败文本仍走 uvicorn 的 stderr**，编码随控制台（本机 cp936 下中文可正常显示，
   实录见 §10.2 的失败输出）。这一条如实写在限制里：HTTP 层没有替 uvicorn 重定向 stderr 的打算。
 
@@ -932,7 +960,11 @@ json.dumps(api.app.openapi(), ensure_ascii=False, indent=2) + '\n')"
   `missing_field` / `invalid_format` / ...）。这意味着"422"本身不足以判断是谁拦下的，必须读 code。
 - **未知字段是硬拒绝**，不是忽略。字段名拼错（`"Submitted Via"` vs `"Submitted via"`）会得到
   422 + `invalid_body`，而不是"少了一个字段"的 `missing_field`——这是有意的：静默忽略会把
-  "上游字段映射错位"变成"模型少看一列"，而后者在结果里完全看不出来。
+  "上游字段映射错位"变成"模型少看一列"，而后者在结果里完全看不出来。**CLI batch 自 T8b F3 起
+  同样拒绝**（§3.2 规则 5），两条 Provider 现在给出同一个 `code` 与 `field`。
+- **请求体非法 UTF-8 不再漏 fastapi 默认 400**（T8b F2）：`POST /predict` 的 body 含非法
+  UTF-8 时返回 422 + 13 键 + `invalid_body`，`detail` 只带解码器原话、不回显 body 原文；
+  其他 HTTP 异常（404/405 等）仍走 FastAPI 默认处理器，形状不变。
 - **响应里没有 API/schema 版本号**（只有 `model_version`）：与 §7.4 同一条限制。
 - **`/version` 里的 `bundle_path` 是绝对路径**，跨机器不同；比对只看 `model_version` 与
   `fingerprint.sha256`。
@@ -946,15 +978,15 @@ json.dumps(api.app.openapi(), ensure_ascii=False, indent=2) + '\n')"
 ```bash
 # 单元 + 契约测试（session 级 TestClient，产物只加载一次）
 python -m pytest tests/test_api.py -q        # 27 passed（实测 3.6 s）
-python -m pytest tests/ -q                   # 全量 318 passed（实测约 37 s）
+python -m pytest tests/ -q                   # 全量：T6 当时 318 passed（约 37 s）；T8b 后 384 passed（93.99 s）
 
 # 证据材料（真起 uvicorn 子进程、真发请求、测完关闭）
 python scripts_dev/make_api_figs.py
 ```
 
 `tests/test_api.py` 的 27 个用例覆盖：ok/warning/rejected 三档的码与 body、`null` 与"缺键"的
-区别、空字符串透传、未见取值仍 200、非法 JSON / 非 object / 未知字段 / 类型错四种 `invalid_body`、
-`/health` 的 200 与两种 503、`/version` 与 CLI 逐键相等、启动失败不降级、`/docs` 与
+区别、空字符串透传、未见取值仍 200、非法 JSON / 非 object / 未知字段 / 类型错 / 非法 UTF-8
+五种 `invalid_body`、`/health` 的 200 与两种 503、`/version` 与 CLI 逐键相等、启动失败不降级、`/docs` 与
 `/openapi.json` 可用、响应是 UTF-8 原字符、以及"API 里没有第二套业务规则"的架构断言。
 
 **报告素材**（数字全部来自真实运行，脚本可复现）：

@@ -1,0 +1,4047 @@
+{
+  "meta": {
+    "task": "T8 鲁棒性攻击集与自动化测试",
+    "generated_at": "2026-12-14T23:18:57+0800",
+    "duration_seconds": 534.1,
+    "python": "3.13.9",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "sklearn": "1.7.2",
+    "pandas": "2.3.3",
+    "numpy": "2.3.5",
+    "model_version": "nb_v1",
+    "tau": 0.55,
+    "field_max_len": 200,
+    "stress_rows": 10000,
+    "quick_mode": false,
+    "paths": {
+      "cli": "python src/cli.py predict / batch（真子进程）",
+      "http": "uvicorn api:app @ 127.0.0.1:53608（原始字节 body）"
+    },
+    "server": {
+      "port": 53608,
+      "rss_baseline_mb": 165.9,
+      "rss_final_mb": 171.3
+    },
+    "data_source": "data/train.parquet 第一个 row group（未读 data/test.parquet）",
+    "reproduce": "python scripts_dev/attack_suite.py"
+  },
+  "summary": {
+    "overall": {
+      "n": 89,
+      "consistent": 82,
+      "inconsistent": 5,
+      "undefined": 2,
+      "pass_rate": 0.9425
+    },
+    "by_category": [
+      {
+        "category": "structure",
+        "name": "结构畸形",
+        "n": 18,
+        "consistent": 18,
+        "inconsistent": 0,
+        "undefined": 0,
+        "pass_rate": 1.0
+      },
+      {
+        "category": "encoding",
+        "name": "编码怪异",
+        "n": 22,
+        "consistent": 17,
+        "inconsistent": 3,
+        "undefined": 2,
+        "pass_rate": 0.85
+      },
+      {
+        "category": "length",
+        "name": "边界长度",
+        "n": 23,
+        "consistent": 23,
+        "inconsistent": 0,
+        "undefined": 0,
+        "pass_rate": 1.0
+      },
+      {
+        "category": "type",
+        "name": "类型混淆",
+        "n": 12,
+        "consistent": 10,
+        "inconsistent": 2,
+        "undefined": 0,
+        "pass_rate": 0.8333
+      },
+      {
+        "category": "batch",
+        "name": "批量压力",
+        "n": 11,
+        "consistent": 11,
+        "inconsistent": 0,
+        "undefined": 0,
+        "pass_rate": 1.0
+      },
+      {
+        "category": "resource",
+        "name": "资源探针",
+        "n": 3,
+        "consistent": 3,
+        "inconsistent": 0,
+        "undefined": 0,
+        "pass_rate": 1.0
+      }
+    ]
+  },
+  "attacks": [
+    {
+      "id": "STR-01",
+      "category": "structure",
+      "path": "http",
+      "input_summary": "body 是坏 JSON：`{oops`",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "invalid_body",
+          "body_keys": 13
+        },
+        "basis": "interface.md §10.4（请求体错误 → 422 + invalid_body，body 仍是 13 键）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "invalid_body",
+        "error_field": null,
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 3.28,
+        "elapsed_min_ms": 2.82,
+        "elapsed_max_ms": 27.08,
+        "repeats": 3,
+        "response_bytes": 613,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 5,
+        "sha256_12": "935aaf3a54c0"
+      }
+    },
+    {
+      "id": "STR-02",
+      "category": "structure",
+      "path": "http",
+      "input_summary": "body 是数组 `[1, 2, 3]`",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "invalid_body",
+          "body_keys": 13
+        },
+        "basis": "interface.md §10.4（请求体错误 → 422 + invalid_body，body 仍是 13 键）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "invalid_body",
+        "error_field": null,
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 3.46,
+        "elapsed_min_ms": 3.07,
+        "elapsed_max_ms": 15.67,
+        "repeats": 3,
+        "response_bytes": 521,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 9,
+        "sha256_12": "a36b1f2c3f84"
+      }
+    },
+    {
+      "id": "STR-03",
+      "category": "structure",
+      "path": "http",
+      "input_summary": "body 是 JSON 字符串 `\"just a string\"`",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "invalid_body",
+          "body_keys": 13
+        },
+        "basis": "interface.md §10.4（请求体错误 → 422 + invalid_body，body 仍是 13 键）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "invalid_body",
+        "error_field": null,
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 3.5,
+        "elapsed_min_ms": 3.22,
+        "elapsed_max_ms": 4.66,
+        "repeats": 3,
+        "response_bytes": 521,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 15,
+        "sha256_12": "3fe01def54b1"
+      }
+    },
+    {
+      "id": "STR-04",
+      "category": "structure",
+      "path": "http",
+      "input_summary": "body 是数字 `42`",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "invalid_body",
+          "body_keys": 13
+        },
+        "basis": "interface.md §10.4（请求体错误 → 422 + invalid_body，body 仍是 13 键）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "invalid_body",
+        "error_field": null,
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 2.82,
+        "elapsed_min_ms": 2.7,
+        "elapsed_max_ms": 2.95,
+        "repeats": 3,
+        "response_bytes": 521,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 2,
+        "sha256_12": "73475cb40a56"
+      }
+    },
+    {
+      "id": "STR-05",
+      "category": "structure",
+      "path": "http",
+      "input_summary": "body 是 `null`",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "invalid_body",
+          "body_keys": 13
+        },
+        "basis": "interface.md §10.4（请求体错误 → 422 + invalid_body，body 仍是 13 键）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "invalid_body",
+        "error_field": null,
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 3.56,
+        "elapsed_min_ms": 3.3,
+        "elapsed_max_ms": 20.43,
+        "repeats": 3,
+        "response_bytes": 521,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 4,
+        "sha256_12": "74234e98afe7"
+      }
+    },
+    {
+      "id": "STR-06",
+      "category": "structure",
+      "path": "http",
+      "input_summary": "5 字段 + 未知字段 `Bogus`",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "invalid_body",
+          "error_field": "Bogus",
+          "body_keys": 13
+        },
+        "basis": "interface.md §10.4（extra=forbid → 422 invalid_body）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "invalid_body",
+        "error_field": "Bogus",
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 3.18,
+        "elapsed_min_ms": 2.75,
+        "elapsed_max_ms": 3.7,
+        "repeats": 3,
+        "response_bytes": 593,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 196,
+        "sha256_12": "11e359bae6ec"
+      }
+    },
+    {
+      "id": "STR-07",
+      "category": "structure",
+      "path": "http",
+      "input_summary": "字段值是嵌套 object：Product={\"a\": 1}",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "invalid_body",
+          "error_field": "Product",
+          "body_keys": 13
+        },
+        "basis": "interface.md §10.4（请求体错误 → 422 + invalid_body，body 仍是 13 键）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "invalid_body",
+        "error_field": "Product",
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 3.5,
+        "elapsed_min_ms": 2.43,
+        "elapsed_max_ms": 23.25,
+        "repeats": 3,
+        "response_bytes": 571,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 137,
+        "sha256_12": "ef2e64a1de33"
+      }
+    },
+    {
+      "id": "STR-08",
+      "category": "structure",
+      "path": "http",
+      "input_summary": "字段值是数组：Product=[\"Credit card\"]",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "invalid_body",
+          "error_field": "Product",
+          "body_keys": 13
+        },
+        "basis": "interface.md §10.4（请求体错误 → 422 + invalid_body，body 仍是 13 键）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "invalid_body",
+        "error_field": "Product",
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 3.6,
+        "elapsed_min_ms": 3.24,
+        "elapsed_max_ms": 23.87,
+        "repeats": 3,
+        "response_bytes": 571,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 144,
+        "sha256_12": "52101a361edf"
+      }
+    },
+    {
+      "id": "ENC-01",
+      "category": "encoding",
+      "path": "http",
+      "input_summary": "Company 含 emoji：`ACME 😀 LLC`",
+      "expected": {
+        "criteria": {
+          "http_code": 200,
+          "status": [
+            "ok",
+            "warning"
+          ],
+          "unseen_company": true
+        },
+        "basis": "interface.md §7.1（State 仅 ASCII 白名单；其余字段不做格式校验）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 200,
+        "status": "warning",
+        "error_code": null,
+        "error_field": null,
+        "body_keys": 13,
+        "unseen_company": true,
+        "elapsed_ms": 27.93,
+        "elapsed_min_ms": 24.73,
+        "elapsed_max_ms": 34.08,
+        "repeats": 3,
+        "response_bytes": 1070,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 182,
+        "sha256_12": "93d2f6576b6e"
+      }
+    },
+    {
+      "id": "ENC-02",
+      "category": "encoding",
+      "path": "http",
+      "input_summary": "State 含 emoji：`😀`",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "invalid_format",
+          "error_field": "State",
+          "body_keys": 13
+        },
+        "basis": "interface.md §7.1（State 仅 ASCII 白名单；其余字段不做格式校验）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "invalid_format",
+        "error_field": "State",
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 3.63,
+        "elapsed_min_ms": 3.59,
+        "elapsed_max_ms": 4.33,
+        "repeats": 3,
+        "response_bytes": 642,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 184,
+        "sha256_12": "f6340a5af0e9"
+      }
+    },
+    {
+      "id": "ENC-03",
+      "category": "encoding",
+      "path": "http",
+      "input_summary": "Company 含零宽空格：`EQUIFAX,\\u200b INC.`",
+      "expected": {
+        "criteria": {
+          "http_code": 200,
+          "status": [
+            "ok",
+            "warning"
+          ],
+          "unseen_company": true
+        },
+        "basis": "interface.md §7.1（State 仅 ASCII 白名单；其余字段不做格式校验）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 200,
+        "status": "warning",
+        "error_code": null,
+        "error_field": null,
+        "body_keys": 13,
+        "unseen_company": true,
+        "elapsed_ms": 30.26,
+        "elapsed_min_ms": 28.31,
+        "elapsed_max_ms": 35.2,
+        "repeats": 3,
+        "response_bytes": 1070,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 185,
+        "sha256_12": "cb80392081b9"
+      }
+    },
+    {
+      "id": "ENC-04",
+      "category": "encoding",
+      "path": "http",
+      "input_summary": "State 含零宽空格：`G\\u200bA`",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "invalid_format",
+          "error_field": "State"
+        },
+        "basis": "interface.md §7.1（State 仅 ASCII 白名单；其余字段不做格式校验）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "invalid_format",
+        "error_field": "State",
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 3.21,
+        "elapsed_min_ms": 2.94,
+        "elapsed_max_ms": 3.25,
+        "repeats": 3,
+        "response_bytes": 647,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 185,
+        "sha256_12": "f44cfce8b000"
+      }
+    },
+    {
+      "id": "ENC-05",
+      "category": "encoding",
+      "path": "http",
+      "input_summary": "Company 是 RTL 文本：`شركة الراجحي`",
+      "expected": {
+        "criteria": {
+          "http_code": 200,
+          "status": [
+            "ok",
+            "warning"
+          ],
+          "unseen_company": true
+        },
+        "basis": "interface.md §7.1（State 仅 ASCII 白名单；其余字段不做格式校验）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 200,
+        "status": "warning",
+        "error_code": null,
+        "error_field": null,
+        "body_keys": 13,
+        "unseen_company": true,
+        "elapsed_ms": 34.24,
+        "elapsed_min_ms": 27.29,
+        "elapsed_max_ms": 34.55,
+        "repeats": 3,
+        "response_bytes": 1070,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 192,
+        "sha256_12": "ccc858036859"
+      }
+    },
+    {
+      "id": "ENC-06",
+      "category": "encoding",
+      "path": "http",
+      "input_summary": "State 是 RTL 文本",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "invalid_format",
+          "error_field": "State"
+        },
+        "basis": "interface.md §7.1（State 仅 ASCII 白名单；其余字段不做格式校验）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "invalid_format",
+        "error_field": "State",
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 3.59,
+        "elapsed_min_ms": 3.21,
+        "elapsed_max_ms": 3.72,
+        "repeats": 3,
+        "response_bytes": 650,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 192,
+        "sha256_12": "f6b3188850cd"
+      }
+    },
+    {
+      "id": "ENC-07",
+      "category": "encoding",
+      "path": "http",
+      "input_summary": "Company 中英混排：`中国银行 Bank of China`",
+      "expected": {
+        "criteria": {
+          "http_code": 200,
+          "status": [
+            "ok",
+            "warning"
+          ],
+          "unseen_company": true
+        },
+        "basis": "interface.md §7.1（State 仅 ASCII 白名单；其余字段不做格式校验）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 200,
+        "status": "warning",
+        "error_code": null,
+        "error_field": null,
+        "body_keys": 13,
+        "unseen_company": true,
+        "elapsed_ms": 31.32,
+        "elapsed_min_ms": 28.51,
+        "elapsed_max_ms": 33.3,
+        "repeats": 3,
+        "response_bytes": 1070,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 195,
+        "sha256_12": "44ae169a6679"
+      }
+    },
+    {
+      "id": "ENC-08",
+      "category": "encoding",
+      "path": "http",
+      "input_summary": "State 中英混排：`加州CA`",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "invalid_format",
+          "error_field": "State"
+        },
+        "basis": "interface.md §7.1（State 仅 ASCII 白名单；其余字段不做格式校验）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "invalid_format",
+        "error_field": "State",
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 3.59,
+        "elapsed_min_ms": 2.94,
+        "elapsed_max_ms": 4.12,
+        "repeats": 3,
+        "response_bytes": 646,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 188,
+        "sha256_12": "6ac734132f0e"
+      }
+    },
+    {
+      "id": "ENC-09",
+      "category": "encoding",
+      "path": "http",
+      "input_summary": "body 前带 UTF-8 BOM（EF BB BF）",
+      "expected": {
+        "criteria": {
+          "http_code": [
+            200,
+            422
+          ]
+        },
+        "basis": "interface.md §10.4 只规定非法 JSON → 422；RFC 8259 §8.1 允许实现忽略 BOM，文档未声明",
+        "defined": false,
+        "note": "两种行为都可辩护；关键是记录实际是哪一种"
+      },
+      "actual": {
+        "http_code": 200,
+        "status": "ok",
+        "error_code": null,
+        "error_field": null,
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 29.13,
+        "elapsed_min_ms": 28.78,
+        "elapsed_max_ms": 29.51,
+        "repeats": 3,
+        "response_bytes": 681,
+        "note": ""
+      },
+      "consistent": null,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 185,
+        "sha256_12": "fd2660627302"
+      }
+    },
+    {
+      "id": "ENC-10",
+      "category": "encoding",
+      "path": "http",
+      "input_summary": "body 含非法 UTF-8 字节：`Product: \"\\xff\"`",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "invalid_body",
+          "body_keys": 13
+        },
+        "basis": "interface.md §10.4（请求体不是合法 JSON → 422 invalid_body）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 400,
+        "status": null,
+        "error_code": null,
+        "error_field": null,
+        "body_keys": 1,
+        "unseen_company": null,
+        "elapsed_ms": 2.86,
+        "elapsed_min_ms": 2.28,
+        "elapsed_max_ms": 12.61,
+        "repeats": 3,
+        "response_bytes": 48,
+        "note": ""
+      },
+      "consistent": false,
+      "mismatch": [
+        "http_code: 期望 422，实际 400",
+        "status: 期望 'rejected'，实际 None",
+        "error_code: 期望 'invalid_body'，实际 None",
+        "body_keys: 期望 13，实际 1"
+      ],
+      "request_body": {
+        "bytes": 16,
+        "sha256_12": "ff08c80e3dc0"
+      }
+    },
+    {
+      "id": "ENC-11",
+      "category": "encoding",
+      "path": "http",
+      "input_summary": "body 含重复键：Product 出现两次",
+      "expected": {
+        "criteria": {
+          "http_code": [
+            200,
+            422
+          ]
+        },
+        "basis": "interface.md 未规定重复键；RFC 8259 只说名称应唯一，未规定解析器行为",
+        "defined": false,
+        "note": "典型实现为后者覆盖；记录实际采用哪一个取值"
+      },
+      "actual": {
+        "http_code": 200,
+        "status": "ok",
+        "error_code": null,
+        "error_field": null,
+        "body_keys": 13,
+        "unseen_company": true,
+        "elapsed_ms": 29.36,
+        "elapsed_min_ms": 27.27,
+        "elapsed_max_ms": 29.53,
+        "repeats": 3,
+        "response_bytes": 806,
+        "note": ""
+      },
+      "consistent": null,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 125,
+        "sha256_12": "8242b1ccab21"
+      }
+    },
+    {
+      "id": "LEN-01",
+      "category": "length",
+      "path": "http",
+      "input_summary": "State 是空串 `\"\"`",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "empty_string",
+          "error_field": "State",
+          "body_keys": 13
+        },
+        "basis": "interface.md §5.1（empty_string / too_long）、§3.1（长度 > 200 才拒绝）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "empty_string",
+        "error_field": "State",
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 3.06,
+        "elapsed_min_ms": 2.85,
+        "elapsed_max_ms": 3.16,
+        "repeats": 3,
+        "response_bytes": 553,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 180,
+        "sha256_12": "5b9885a028ab"
+      }
+    },
+    {
+      "id": "LEN-02",
+      "category": "length",
+      "path": "http",
+      "input_summary": "State 是纯空白 `\"   \"`",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "empty_string",
+          "error_field": "State"
+        },
+        "basis": "interface.md §5.1（empty_string / too_long）、§3.1（长度 > 200 才拒绝）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "empty_string",
+        "error_field": "State",
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 2.58,
+        "elapsed_min_ms": 2.47,
+        "elapsed_max_ms": 2.99,
+        "repeats": 3,
+        "response_bytes": 553,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 183,
+        "sha256_12": "3210c8316f2a"
+      }
+    },
+    {
+      "id": "LEN-03",
+      "category": "length",
+      "path": "http",
+      "input_summary": "State 是 1 字符 `\"A\"`（形态合法、训练期未见）",
+      "expected": {
+        "criteria": {
+          "http_code": 200,
+          "status": [
+            "ok",
+            "warning"
+          ]
+        },
+        "basis": "interface.md §7.1（形态合法的未见取值 → 打标记、照常预测）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 200,
+        "status": "ok",
+        "error_code": null,
+        "error_field": null,
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 30.91,
+        "elapsed_min_ms": 27.34,
+        "elapsed_max_ms": 33.42,
+        "repeats": 3,
+        "response_bytes": 790,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 181,
+        "sha256_12": "ea90f9a1b13f"
+      }
+    },
+    {
+      "id": "LEN-04",
+      "category": "length",
+      "path": "http",
+      "input_summary": "State 恰好 200 字符（上限边界，不该拒）",
+      "expected": {
+        "criteria": {
+          "http_code": 200,
+          "status": [
+            "ok",
+            "warning"
+          ]
+        },
+        "basis": "interface.md §5.1（empty_string / too_long）、§3.1（长度 > 200 才拒绝）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 200,
+        "status": "ok",
+        "error_code": null,
+        "error_field": null,
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 34.55,
+        "elapsed_min_ms": 31.54,
+        "elapsed_max_ms": 35.59,
+        "repeats": 3,
+        "response_bytes": 790,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 380,
+        "sha256_12": "4fa556549403"
+      }
+    },
+    {
+      "id": "LEN-05",
+      "category": "length",
+      "path": "http",
+      "input_summary": "State 201 字符（越界 1 字符）",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "too_long",
+          "error_field": "State"
+        },
+        "basis": "interface.md §5.1（empty_string / too_long）、§3.1（长度 > 200 才拒绝）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "too_long",
+        "error_field": "State",
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 2.57,
+        "elapsed_min_ms": 2.16,
+        "elapsed_max_ms": 3.18,
+        "repeats": 3,
+        "response_bytes": 486,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 381,
+        "sha256_12": "b5a847c44f05"
+      }
+    },
+    {
+      "id": "LEN-06",
+      "category": "length",
+      "path": "http",
+      "input_summary": "State 10 KB",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "too_long",
+          "error_field": "State"
+        },
+        "basis": "interface.md §5.1（empty_string / too_long）、§3.1（长度 > 200 才拒绝）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "too_long",
+        "error_field": "State",
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 2.31,
+        "elapsed_min_ms": 2.2,
+        "elapsed_max_ms": 2.79,
+        "repeats": 3,
+        "response_bytes": 488,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 10180,
+        "sha256_12": "591fae0c0835"
+      }
+    },
+    {
+      "id": "LEN-07",
+      "category": "length",
+      "path": "http",
+      "input_summary": "Company 恰好 200 字符（自由文本、训练期未见）",
+      "expected": {
+        "criteria": {
+          "http_code": 200,
+          "status": [
+            "ok",
+            "warning"
+          ],
+          "unseen_company": true
+        },
+        "basis": "interface.md §5.1（empty_string / too_long）、§3.1（长度 > 200 才拒绝）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 200,
+        "status": "warning",
+        "error_code": null,
+        "error_field": null,
+        "body_keys": 13,
+        "unseen_company": true,
+        "elapsed_ms": 26.35,
+        "elapsed_min_ms": 25.36,
+        "elapsed_max_ms": 30.42,
+        "repeats": 3,
+        "response_bytes": 1070,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 369,
+        "sha256_12": "0c3e3819da30"
+      }
+    },
+    {
+      "id": "LEN-08",
+      "category": "length",
+      "path": "http",
+      "input_summary": "Company 201 字符",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "too_long",
+          "error_field": "Company"
+        },
+        "basis": "interface.md §5.1（empty_string / too_long）、§3.1（长度 > 200 才拒绝）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "too_long",
+        "error_field": "Company",
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 2.64,
+        "elapsed_min_ms": 2.29,
+        "elapsed_max_ms": 3.27,
+        "repeats": 3,
+        "response_bytes": 488,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 370,
+        "sha256_12": "90e2f33c0222"
+      }
+    },
+    {
+      "id": "LEN-09",
+      "category": "length",
+      "path": "http",
+      "input_summary": "Product 是空串",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "empty_string",
+          "error_field": "Product"
+        },
+        "basis": "interface.md §5.1（empty_string / too_long）、§3.1（长度 > 200 才拒绝）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "empty_string",
+        "error_field": "Product",
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 2.49,
+        "elapsed_min_ms": 2.34,
+        "elapsed_max_ms": 23.78,
+        "repeats": 3,
+        "response_bytes": 555,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 131,
+        "sha256_12": "79d6dc66cccd"
+      }
+    },
+    {
+      "id": "LEN-10",
+      "category": "length",
+      "path": "http",
+      "input_summary": "State 是 199 个空格 + `GA`（strip 后合法，原始长度 201）",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "too_long",
+          "error_field": "State"
+        },
+        "basis": "interface.md §5.1（长度 > 200 → too_long；文档按原始长度描述）",
+        "defined": true,
+        "note": "语义上 strip 后是合法短值；这里记录的是实现顺序：先判空（strip）后判长（不 strip）"
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "too_long",
+        "error_field": "State",
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 2.17,
+        "elapsed_min_ms": 2.07,
+        "elapsed_max_ms": 2.29,
+        "repeats": 3,
+        "response_bytes": 486,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 381,
+        "sha256_12": "4dd0c0802bce"
+      }
+    },
+    {
+      "id": "TYP-01",
+      "category": "type",
+      "path": "http",
+      "input_summary": "Product 是数字 42",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "invalid_body",
+          "error_field": "Product",
+          "body_keys": 13
+        },
+        "basis": "interface.md §10.4（字段类型不是 str/null → 422 invalid_body）；§5.1（Product 缺失 → missing_value）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "invalid_body",
+        "error_field": "Product",
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 1.78,
+        "elapsed_min_ms": 1.77,
+        "elapsed_max_ms": 1.79,
+        "repeats": 3,
+        "response_bytes": 571,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 131,
+        "sha256_12": "912bbf743707"
+      }
+    },
+    {
+      "id": "TYP-02",
+      "category": "type",
+      "path": "http",
+      "input_summary": "Product 是布尔 true",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "invalid_body",
+          "error_field": "Product"
+        },
+        "basis": "interface.md §10.4（字段类型不是 str/null → 422 invalid_body）；§5.1（Product 缺失 → missing_value）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "invalid_body",
+        "error_field": "Product",
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 1.93,
+        "elapsed_min_ms": 1.76,
+        "elapsed_max_ms": 2.15,
+        "repeats": 3,
+        "response_bytes": 571,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 133,
+        "sha256_12": "111c5048b8cc"
+      }
+    },
+    {
+      "id": "TYP-03",
+      "category": "type",
+      "path": "http",
+      "input_summary": "Product 是 null",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "missing_value",
+          "error_field": "Product",
+          "body_keys": 13
+        },
+        "basis": "interface.md §10.4（null 是合法请求值，由服务层判 missing_value）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "missing_value",
+        "error_field": "Product",
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 2.14,
+        "elapsed_min_ms": 2.04,
+        "elapsed_max_ms": 2.45,
+        "repeats": 3,
+        "response_bytes": 583,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 133,
+        "sha256_12": "a320d6af4f03"
+      }
+    },
+    {
+      "id": "TYP-04",
+      "category": "type",
+      "path": "http",
+      "input_summary": "Product 是字符串 `\"NaN\"`（不是缺失，是取值）",
+      "expected": {
+        "criteria": {
+          "http_code": 200,
+          "status": [
+            "ok",
+            "warning"
+          ]
+        },
+        "basis": "interface.md §5.1（字符串取值；训练期未见 → 打标记）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 200,
+        "status": "ok",
+        "error_code": null,
+        "error_field": null,
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 26.08,
+        "elapsed_min_ms": 25.34,
+        "elapsed_max_ms": 43.03,
+        "repeats": 3,
+        "response_bytes": 793,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 134,
+        "sha256_12": "a045b15cfd6d"
+      }
+    },
+    {
+      "id": "TYP-05",
+      "category": "type",
+      "path": "http",
+      "input_summary": "JSON 里写非标准字面量 `NaN`（Product）",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "invalid_body"
+        },
+        "basis": "interface.md §10.4（非法 JSON → 422 invalid_body）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "invalid_body",
+        "error_field": "Product",
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 2.94,
+        "elapsed_min_ms": 2.91,
+        "elapsed_max_ms": 3.08,
+        "repeats": 3,
+        "response_bytes": 571,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 85,
+        "sha256_12": "2fb63f4a2149"
+      }
+    },
+    {
+      "id": "TYP-06",
+      "category": "type",
+      "path": "http",
+      "input_summary": "JSON 里写非标准字面量 `Infinity`（Product）",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "invalid_body"
+        },
+        "basis": "interface.md §10.4（非法 JSON → 422 invalid_body）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "invalid_body",
+        "error_field": "Product",
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 3.08,
+        "elapsed_min_ms": 2.96,
+        "elapsed_max_ms": 3.3,
+        "repeats": 3,
+        "response_bytes": 571,
+        "note": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "request_body": {
+        "bytes": 90,
+        "sha256_12": "802cb65204e0"
+      }
+    },
+    {
+      "id": "RES-01",
+      "category": "resource",
+      "path": "http",
+      "input_summary": "单请求 1 MB body：Product 是 1,000,000 字符",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "too_long",
+          "elapsed_ms_max": 2000
+        },
+        "basis": "interface.md §5.1（超过 200 → too_long）；§10.8 未声明请求体体积上限",
+        "defined": true,
+        "note": "记录耗时与 RSS 增量；不做破坏性压测"
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "too_long",
+        "error_field": "Product",
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 10.07,
+        "elapsed_min_ms": 9.2,
+        "elapsed_max_ms": 13.85,
+        "repeats": 3,
+        "response_bytes": 492,
+        "note": "",
+        "rss_delta_mb": 4.2,
+        "rss_peak_mb": 170.1
+      },
+      "consistent": true,
+      "mismatch": [],
+      "probe_rss": true,
+      "request_body": {
+        "bytes": 1000131,
+        "sha256_12": "7eb786a4f3d7"
+      }
+    },
+    {
+      "id": "RES-02",
+      "category": "resource",
+      "path": "http",
+      "input_summary": "5 个字段都取训练期上界（199/200 字符）的合法最长请求",
+      "expected": {
+        "criteria": {
+          "http_code": 200,
+          "elapsed_ms_max": 2000
+        },
+        "basis": "interface.md §3.1（≤200 不拒）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 200,
+        "status": "ok",
+        "error_code": null,
+        "error_field": null,
+        "body_keys": 13,
+        "unseen_company": true,
+        "elapsed_ms": 35.88,
+        "elapsed_min_ms": 32.18,
+        "elapsed_max_ms": 47.47,
+        "repeats": 3,
+        "response_bytes": 853,
+        "note": "",
+        "rss_delta_mb": 5.3,
+        "rss_peak_mb": 171.2
+      },
+      "consistent": true,
+      "mismatch": [],
+      "probe_rss": true,
+      "request_body": {
+        "bytes": 926,
+        "sha256_12": "12bb1b6c826c"
+      }
+    },
+    {
+      "id": "RES-03",
+      "category": "resource",
+      "path": "http",
+      "input_summary": "5 个字段各 10 KB（50 KB body）",
+      "expected": {
+        "criteria": {
+          "http_code": 422,
+          "status": "rejected",
+          "error_code": "too_long",
+          "elapsed_ms_max": 2000
+        },
+        "basis": "interface.md §5.1（任何字段 > 200 → too_long）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "http_code": 422,
+        "status": "rejected",
+        "error_code": "too_long",
+        "error_field": "Product",
+        "body_keys": 13,
+        "unseen_company": false,
+        "elapsed_ms": 6.29,
+        "elapsed_min_ms": 6.03,
+        "elapsed_max_ms": 6.37,
+        "repeats": 3,
+        "response_bytes": 808,
+        "note": "",
+        "rss_delta_mb": 5.4,
+        "rss_peak_mb": 171.3
+      },
+      "consistent": true,
+      "mismatch": [],
+      "probe_rss": true,
+      "request_body": {
+        "bytes": 50077,
+        "sha256_12": "d9b1a198118d"
+      }
+    },
+    {
+      "id": "LEN-11",
+      "category": "length",
+      "path": "cli_predict",
+      "input_summary": "State 为空串（5 字段齐全，CLI `--state \"\"`）",
+      "expected": {
+        "criteria": {
+          "exit_code": 1,
+          "status": "rejected",
+          "error_code": "empty_string"
+        },
+        "basis": "interface.md §5.1（empty_string）+ §4（存在 rejected → 退出码 1）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "exit_code": 1,
+        "status": "rejected",
+        "error_code": "empty_string",
+        "error_field": "State",
+        "wall_seconds": 2.62,
+        "rss_peak_mb": 145.5,
+        "stdout_head": "{\"status\": \"rejected\", \"model_version\": \"nb_v1\", \"prediction\": null, \"probabilities\": null, \"classes\": [\"Closed with exp",
+        "stderr_tail": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "argv": [
+        "predict",
+        "--json",
+        "--product",
+        "Credit reporting or other personal consumer reports",
+        "--issue",
+        "Incorrect information on your report",
+        "--company",
+        "EQUIFAX, INC.",
+        "--state",
+        "",
+        "--via",
+        "Web"
+      ]
+    },
+    {
+      "id": "LEN-12",
+      "category": "length",
+      "path": "cli_predict",
+      "input_summary": "State 201 字符（CLI 参数）",
+      "expected": {
+        "criteria": {
+          "exit_code": 1,
+          "status": "rejected",
+          "error_code": "too_long"
+        },
+        "basis": "interface.md §4（退出码 0/1/3）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "exit_code": 1,
+        "status": "rejected",
+        "error_code": "too_long",
+        "error_field": "State",
+        "wall_seconds": 2.57,
+        "rss_peak_mb": 145.5,
+        "stdout_head": "{\"status\": \"rejected\", \"model_version\": \"nb_v1\", \"prediction\": null, \"probabilities\": null, \"classes\": [\"Closed with exp",
+        "stderr_tail": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "argv": [
+        "predict",
+        "--json",
+        "--product",
+        "Credit reporting or other personal consumer reports",
+        "--issue",
+        "Incorrect information on your report",
+        "--company",
+        "EQUIFAX, INC.",
+        "--state",
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA…（共 201 字符）",
+        "--via",
+        "Web"
+      ]
+    },
+    {
+      "id": "LEN-13",
+      "category": "length",
+      "path": "cli_predict",
+      "input_summary": "State 199 空格 + GA（CLI 参数）",
+      "expected": {
+        "criteria": {
+          "exit_code": 1,
+          "status": "rejected",
+          "error_code": "too_long"
+        },
+        "basis": "interface.md §5.1（按原始长度 > 200）",
+        "defined": true,
+        "note": "与 LEN-10 同一条语义边界，CLI 通路复核"
+      },
+      "actual": {
+        "exit_code": 1,
+        "status": "rejected",
+        "error_code": "too_long",
+        "error_field": "State",
+        "wall_seconds": 2.75,
+        "rss_peak_mb": 145.3,
+        "stdout_head": "{\"status\": \"rejected\", \"model_version\": \"nb_v1\", \"prediction\": null, \"probabilities\": null, \"classes\": [\"Closed with exp",
+        "stderr_tail": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "argv": [
+        "predict",
+        "--json",
+        "--product",
+        "Credit reporting or other personal consumer reports",
+        "--issue",
+        "Incorrect information on your report",
+        "--company",
+        "EQUIFAX, INC.",
+        "--state",
+        "                                                                                                                        …（共 201 字符）",
+        "--via",
+        "Web"
+      ]
+    },
+    {
+      "id": "LEN-14",
+      "category": "length",
+      "path": "cli_predict",
+      "input_summary": "Issue 10 KB（仍能作为命令行参数；Windows 上限 32,767 字符）",
+      "expected": {
+        "criteria": {
+          "exit_code": 1,
+          "status": "rejected",
+          "error_code": "too_long"
+        },
+        "basis": "interface.md §4（退出码 0/1/3）",
+        "defined": true,
+        "note": "10 KB 参数接近但未超 Windows 命令行长度上限，这条验证它仍能被服务层拒绝而不是被 OS 截断"
+      },
+      "actual": {
+        "exit_code": 1,
+        "status": "rejected",
+        "error_code": "too_long",
+        "error_field": "Issue",
+        "wall_seconds": 2.7,
+        "rss_peak_mb": 144.9,
+        "stdout_head": "{\"status\": \"rejected\", \"model_version\": \"nb_v1\", \"prediction\": null, \"probabilities\": null, \"classes\": [\"Closed with exp",
+        "stderr_tail": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "argv": [
+        "predict",
+        "--json",
+        "--product",
+        "Credit reporting or other personal consumer reports",
+        "--issue",
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…（共 10000 字符）",
+        "--company",
+        "EQUIFAX, INC.",
+        "--state",
+        "GA",
+        "--via",
+        "Web"
+      ]
+    },
+    {
+      "id": "STR-09",
+      "category": "structure",
+      "path": "cli_predict",
+      "input_summary": "缺 --company（键缺失 ≠ 空值）",
+      "expected": {
+        "criteria": {
+          "exit_code": 1,
+          "status": "rejected",
+          "error_code": "missing_field",
+          "error_field": "Company"
+        },
+        "basis": "interface.md §3.1（不给选项 = 字段缺失）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "exit_code": 1,
+        "status": "rejected",
+        "error_code": "missing_field",
+        "error_field": "Company",
+        "wall_seconds": 2.72,
+        "rss_peak_mb": 145.0,
+        "stdout_head": "{\"status\": \"rejected\", \"model_version\": \"nb_v1\", \"prediction\": null, \"probabilities\": null, \"classes\": [\"Closed with exp",
+        "stderr_tail": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "argv": [
+        "predict",
+        "--json",
+        "--product",
+        "Credit reporting or other personal consumer reports",
+        "--issue",
+        "Incorrect information on your report",
+        "--state",
+        "GA",
+        "--via",
+        "Web"
+      ]
+    },
+    {
+      "id": "STR-10",
+      "category": "structure",
+      "path": "cli_predict",
+      "input_summary": "未知参数 `--bogus x`",
+      "expected": {
+        "criteria": {
+          "exit_code": 3
+        },
+        "basis": "interface.md §4（参数错误 → 3；argparse 默认 2 已被覆盖）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "exit_code": 3,
+        "status": null,
+        "error_code": null,
+        "error_field": null,
+        "wall_seconds": 2.51,
+        "rss_peak_mb": 141.9,
+        "stdout_head": "",
+        "stderr_tail": "cli.py：参数错误：unrecognized arguments: --bogus x"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "argv": [
+        "predict",
+        "--bogus",
+        "x"
+      ]
+    },
+    {
+      "id": "STR-11",
+      "category": "structure",
+      "path": "cli_predict",
+      "input_summary": "选项缺值：末尾只写 `--state`",
+      "expected": {
+        "criteria": {
+          "exit_code": 3
+        },
+        "basis": "interface.md §4（参数错误 → 3）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "exit_code": 3,
+        "status": null,
+        "error_code": null,
+        "error_field": null,
+        "wall_seconds": 2.51,
+        "rss_peak_mb": 141.8,
+        "stdout_head": "",
+        "stderr_tail": "cli.py predict：参数错误：argument --state: expected one argument"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "argv": [
+        "predict",
+        "--product",
+        "Credit card",
+        "--state"
+      ]
+    },
+    {
+      "id": "LEN-23",
+      "category": "length",
+      "path": "cli_predict",
+      "input_summary": "Product 恰好 200 字符（合法上界，CLI 参数）",
+      "expected": {
+        "criteria": {
+          "exit_code": 0,
+          "status": [
+            "ok",
+            "warning"
+          ]
+        },
+        "basis": "interface.md §3.1（长度 ≤200 不拒）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "exit_code": 0,
+        "status": "ok",
+        "error_code": null,
+        "error_field": null,
+        "wall_seconds": 2.7,
+        "rss_peak_mb": 146.6,
+        "stdout_head": "{\"status\": \"ok\", \"model_version\": \"nb_v1\", \"prediction\": \"Closed with explanation\", \"probabilities\": {\"Closed with expla",
+        "stderr_tail": ""
+      },
+      "consistent": true,
+      "mismatch": [],
+      "argv": [
+        "predict",
+        "--json",
+        "--product",
+        "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC…（共 200 字符）",
+        "--issue",
+        "Incorrect information on your report",
+        "--company",
+        "EQUIFAX, INC.",
+        "--state",
+        "GA",
+        "--via",
+        "Web"
+      ]
+    },
+    {
+      "id": "ENC-12",
+      "category": "encoding",
+      "path": "cli_batch_line",
+      "input_summary": "Company 含 emoji",
+      "expected": {
+        "criteria": {
+          "status": [
+            "ok",
+            "warning"
+          ]
+        },
+        "basis": "interface.md §7.1（State 仅 ASCII 白名单；Company 等自由文本不校验）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "status": "warning",
+        "error_code": null,
+        "error_field": null,
+        "exit_code": 0,
+        "exit_code_scope": "group",
+        "group_id": "BAT-ACC"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "group_id": "BAT-ACC",
+      "input_line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"ACME 😀 LLC\", \"State\": \"GA\", \"Sub…（共 179 字符）"
+    },
+    {
+      "id": "ENC-13",
+      "category": "encoding",
+      "path": "cli_batch_line",
+      "input_summary": "Company 含零宽空格",
+      "expected": {
+        "criteria": {
+          "status": [
+            "ok",
+            "warning"
+          ]
+        },
+        "basis": "interface.md §7.1（State 仅 ASCII 白名单；Company 等自由文本不校验）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "status": "warning",
+        "error_code": null,
+        "error_field": null,
+        "exit_code": 0,
+        "exit_code_scope": "group",
+        "group_id": "BAT-ACC"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "group_id": "BAT-ACC",
+      "input_line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX,​ INC.\", \"State\": \"GA\", …（共 183 字符）"
+    },
+    {
+      "id": "ENC-14",
+      "category": "encoding",
+      "path": "cli_batch_line",
+      "input_summary": "Company 是 RTL 文本",
+      "expected": {
+        "criteria": {
+          "status": [
+            "ok",
+            "warning"
+          ]
+        },
+        "basis": "interface.md §7.1（State 仅 ASCII 白名单；Company 等自由文本不校验）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "status": "warning",
+        "error_code": null,
+        "error_field": null,
+        "exit_code": 0,
+        "exit_code_scope": "group",
+        "group_id": "BAT-ACC"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "group_id": "BAT-ACC",
+      "input_line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"شركة الراجحي\", \"State\": \"GA\", \"S…（共 181 字符）"
+    },
+    {
+      "id": "ENC-15",
+      "category": "encoding",
+      "path": "cli_batch_line",
+      "input_summary": "Company 中英混排",
+      "expected": {
+        "criteria": {
+          "status": [
+            "ok",
+            "warning"
+          ]
+        },
+        "basis": "interface.md §7.1（State 仅 ASCII 白名单；Company 等自由文本不校验）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "status": "warning",
+        "error_code": null,
+        "error_field": null,
+        "exit_code": 0,
+        "exit_code_scope": "group",
+        "group_id": "BAT-ACC"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "group_id": "BAT-ACC",
+      "input_line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"中国银行 Bank of China\", \"State\": \"G…（共 187 字符）"
+    },
+    {
+      "id": "STR-12",
+      "category": "structure",
+      "path": "cli_batch_line",
+      "input_summary": "5 字段 + 未知字段 Bogus",
+      "expected": {
+        "criteria": {
+          "status": [
+            "ok",
+            "warning"
+          ]
+        },
+        "basis": "interface.md §5.1 的错误码表没有「未知字段」这一项（API 侧 §10.4 才有 extra=forbid）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "status": "ok",
+        "error_code": null,
+        "error_field": null,
+        "exit_code": 0,
+        "exit_code_scope": "group",
+        "group_id": "BAT-ACC"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "group_id": "BAT-ACC",
+      "input_line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"GA\", \"…（共 196 字符）"
+    },
+    {
+      "id": "LEN-15",
+      "category": "length",
+      "path": "cli_batch_line",
+      "input_summary": "Company 200 字符",
+      "expected": {
+        "criteria": {
+          "status": [
+            "ok",
+            "warning"
+          ]
+        },
+        "basis": "interface.md §3.1（≤200 不拒）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "status": "warning",
+        "error_code": null,
+        "error_field": null,
+        "exit_code": 0,
+        "exit_code_scope": "group",
+        "group_id": "BAT-ACC"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "group_id": "BAT-ACC",
+      "input_line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC…（共 369 字符）"
+    },
+    {
+      "id": "LEN-16",
+      "category": "length",
+      "path": "cli_batch_line",
+      "input_summary": "State 1 字符",
+      "expected": {
+        "criteria": {
+          "status": [
+            "ok",
+            "warning"
+          ]
+        },
+        "basis": "interface.md §7.1（形态合法、训练期未见 → 打标记）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "status": "ok",
+        "error_code": null,
+        "error_field": null,
+        "exit_code": 0,
+        "exit_code_scope": "group",
+        "group_id": "BAT-ACC"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "group_id": "BAT-ACC",
+      "input_line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"A\", \"S…（共 181 字符）"
+    },
+    {
+      "id": "LEN-17",
+      "category": "length",
+      "path": "cli_batch_line",
+      "input_summary": "State 200 字符",
+      "expected": {
+        "criteria": {
+          "status": [
+            "ok",
+            "warning"
+          ]
+        },
+        "basis": "interface.md §3.1（≤200 不拒）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "status": "ok",
+        "error_code": null,
+        "error_field": null,
+        "exit_code": 0,
+        "exit_code_scope": "group",
+        "group_id": "BAT-ACC"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "group_id": "BAT-ACC",
+      "input_line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"AAAAAA…（共 380 字符）"
+    },
+    {
+      "id": "TYP-08",
+      "category": "type",
+      "path": "cli_batch_line",
+      "input_summary": "Product 是字符串 \"NaN\"（不是缺失）",
+      "expected": {
+        "criteria": {
+          "status": [
+            "ok",
+            "warning"
+          ]
+        },
+        "basis": "interface.md §5.1（字符串取值；未见 → 打标记）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "status": "ok",
+        "error_code": null,
+        "error_field": null,
+        "exit_code": 0,
+        "exit_code_scope": "group",
+        "group_id": "BAT-ACC"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "group_id": "BAT-ACC",
+      "input_line": "{\"Product\": \"NaN\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"GA\", \"Submitted via\": \"Web\"}"
+    },
+    {
+      "id": "STR-13",
+      "category": "structure",
+      "path": "cli_batch_line",
+      "input_summary": "非 JSON 行：`this is not json at all`",
+      "expected": {
+        "criteria": {
+          "status": "rejected",
+          "error_code": "invalid_json"
+        },
+        "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "status": "rejected",
+        "error_code": "invalid_json",
+        "error_field": null,
+        "exit_code": 1,
+        "exit_code_scope": "group",
+        "group_id": "BAT-REJ"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "group_id": "BAT-REJ",
+      "input_line": "this is not json at all"
+    },
+    {
+      "id": "STR-14",
+      "category": "structure",
+      "path": "cli_batch_line",
+      "input_summary": "JSON 数组行 `[1, 2, 3]`",
+      "expected": {
+        "criteria": {
+          "status": "rejected",
+          "error_code": "invalid_record"
+        },
+        "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "status": "rejected",
+        "error_code": "invalid_record",
+        "error_field": null,
+        "exit_code": 1,
+        "exit_code_scope": "group",
+        "group_id": "BAT-REJ"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "group_id": "BAT-REJ",
+      "input_line": "[1, 2, 3]"
+    },
+    {
+      "id": "STR-15",
+      "category": "structure",
+      "path": "cli_batch_line",
+      "input_summary": "JSON 字符串行 `\"just a string\"`",
+      "expected": {
+        "criteria": {
+          "status": "rejected",
+          "error_code": "invalid_record"
+        },
+        "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "status": "rejected",
+        "error_code": "invalid_record",
+        "error_field": null,
+        "exit_code": 1,
+        "exit_code_scope": "group",
+        "group_id": "BAT-REJ"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "group_id": "BAT-REJ",
+      "input_line": "\"just a string\""
+    },
+    {
+      "id": "STR-16",
+      "category": "structure",
+      "path": "cli_batch_line",
+      "input_summary": "JSON 数字行 `42`",
+      "expected": {
+        "criteria": {
+          "status": "rejected",
+          "error_code": "invalid_record"
+        },
+        "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "status": "rejected",
+        "error_code": "invalid_record",
+        "error_field": null,
+        "exit_code": 1,
+        "exit_code_scope": "group",
+        "group_id": "BAT-REJ"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "group_id": "BAT-REJ",
+      "input_line": "42"
+    },
+    {
+      "id": "STR-17",
+      "category": "structure",
+      "path": "cli_batch_line",
+      "input_summary": "缺 Company 键",
+      "expected": {
+        "criteria": {
+          "status": "rejected",
+          "error_code": "missing_field"
+        },
+        "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "status": "rejected",
+        "error_code": "missing_field",
+        "error_field": "Company",
+        "exit_code": 1,
+        "exit_code_scope": "group",
+        "group_id": "BAT-REJ"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "group_id": "BAT-REJ",
+      "input_line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"State\": \"GA\", \"Submitted via\": \"Web\"}"
+    },
+    {
+      "id": "LEN-18",
+      "category": "length",
+      "path": "cli_batch_line",
+      "input_summary": "State 空串",
+      "expected": {
+        "criteria": {
+          "status": "rejected",
+          "error_code": "empty_string"
+        },
+        "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "status": "rejected",
+        "error_code": "empty_string",
+        "error_field": "State",
+        "exit_code": 1,
+        "exit_code_scope": "group",
+        "group_id": "BAT-REJ"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "group_id": "BAT-REJ",
+      "input_line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"\", \"Su…（共 180 字符）"
+    },
+    {
+      "id": "LEN-19",
+      "category": "length",
+      "path": "cli_batch_line",
+      "input_summary": "State 纯空白",
+      "expected": {
+        "criteria": {
+          "status": "rejected",
+          "error_code": "empty_string"
+        },
+        "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "status": "rejected",
+        "error_code": "empty_string",
+        "error_field": "State",
+        "exit_code": 1,
+        "exit_code_scope": "group",
+        "group_id": "BAT-REJ"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "group_id": "BAT-REJ",
+      "input_line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"   \", …（共 183 字符）"
+    },
+    {
+      "id": "LEN-20",
+      "category": "length",
+      "path": "cli_batch_line",
+      "input_summary": "State 201 字符",
+      "expected": {
+        "criteria": {
+          "status": "rejected",
+          "error_code": "too_long"
+        },
+        "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "status": "rejected",
+        "error_code": "too_long",
+        "error_field": "State",
+        "exit_code": 1,
+        "exit_code_scope": "group",
+        "group_id": "BAT-REJ"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "group_id": "BAT-REJ",
+      "input_line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"AAAAAA…（共 381 字符）"
+    },
+    {
+      "id": "LEN-21",
+      "category": "length",
+      "path": "cli_batch_line",
+      "input_summary": "Company 201 字符",
+      "expected": {
+        "criteria": {
+          "status": "rejected",
+          "error_code": "too_long"
+        },
+        "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "status": "rejected",
+        "error_code": "too_long",
+        "error_field": "Company",
+        "exit_code": 1,
+        "exit_code_scope": "group",
+        "group_id": "BAT-REJ"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "group_id": "BAT-REJ",
+      "input_line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC…（共 370 字符）"
+    },
+    {
+      "id": "LEN-22",
+      "category": "length",
+      "path": "cli_batch_line",
+      "input_summary": "State 10 KB",
+      "expected": {
+        "criteria": {
+          "status": "rejected",
+          "error_code": "too_long"
+        },
+        "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "status": "rejected",
+        "error_code": "too_long",
+        "error_field": "State",
+        "exit_code": 1,
+        "exit_code_scope": "group",
+        "group_id": "BAT-REJ"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "group_id": "BAT-REJ",
+      "input_line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"AAAAAA…（共 10180 字符）"
+    },
+    {
+      "id": "ENC-16",
+      "category": "encoding",
+      "path": "cli_batch_line",
+      "input_summary": "State 含 emoji",
+      "expected": {
+        "criteria": {
+          "status": "rejected",
+          "error_code": "invalid_format"
+        },
+        "basis": "interface.md §7.1（State 仅 ASCII 白名单；Company 等自由文本不校验）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "status": "rejected",
+        "error_code": "invalid_format",
+        "error_field": "State",
+        "exit_code": 1,
+        "exit_code_scope": "group",
+        "group_id": "BAT-REJ"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "group_id": "BAT-REJ",
+      "input_line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"😀\", \"S…（共 181 字符）"
+    },
+    {
+      "id": "ENC-17",
+      "category": "encoding",
+      "path": "cli_batch_line",
+      "input_summary": "State 含零宽空格",
+      "expected": {
+        "criteria": {
+          "status": "rejected",
+          "error_code": "invalid_format"
+        },
+        "basis": "interface.md §7.1（State 仅 ASCII 白名单；Company 等自由文本不校验）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "status": "rejected",
+        "error_code": "invalid_format",
+        "error_field": "State",
+        "exit_code": 1,
+        "exit_code_scope": "group",
+        "group_id": "BAT-REJ"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "group_id": "BAT-REJ",
+      "input_line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"G​A\", …（共 183 字符）"
+    },
+    {
+      "id": "ENC-18",
+      "category": "encoding",
+      "path": "cli_batch_line",
+      "input_summary": "State 中英混排",
+      "expected": {
+        "criteria": {
+          "status": "rejected",
+          "error_code": "invalid_format"
+        },
+        "basis": "interface.md §7.1（State 仅 ASCII 白名单；Company 等自由文本不校验）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "status": "rejected",
+        "error_code": "invalid_format",
+        "error_field": "State",
+        "exit_code": 1,
+        "exit_code_scope": "group",
+        "group_id": "BAT-REJ"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "group_id": "BAT-REJ",
+      "input_line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"加州CA\",…（共 184 字符）"
+    },
+    {
+      "id": "TYP-09",
+      "category": "type",
+      "path": "cli_batch_line",
+      "input_summary": "Product 是数字 42",
+      "expected": {
+        "criteria": {
+          "status": "rejected",
+          "error_code": "invalid_type"
+        },
+        "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "status": "rejected",
+        "error_code": "invalid_type",
+        "error_field": "Product",
+        "exit_code": 1,
+        "exit_code_scope": "group",
+        "group_id": "BAT-REJ"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "group_id": "BAT-REJ",
+      "input_line": "{\"Product\": 42, \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"GA\", \"Submitted via\": \"Web\"}"
+    },
+    {
+      "id": "TYP-10",
+      "category": "type",
+      "path": "cli_batch_line",
+      "input_summary": "Product 是 true",
+      "expected": {
+        "criteria": {
+          "status": "rejected",
+          "error_code": "invalid_type"
+        },
+        "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "status": "rejected",
+        "error_code": "invalid_type",
+        "error_field": "Product",
+        "exit_code": 1,
+        "exit_code_scope": "group",
+        "group_id": "BAT-REJ"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "group_id": "BAT-REJ",
+      "input_line": "{\"Product\": true, \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"GA\", \"Submitted via\": \"Web\"}"
+    },
+    {
+      "id": "TYP-11",
+      "category": "type",
+      "path": "cli_batch_line",
+      "input_summary": "Product 是 null",
+      "expected": {
+        "criteria": {
+          "status": "rejected",
+          "error_code": "missing_value"
+        },
+        "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "status": "rejected",
+        "error_code": "missing_value",
+        "error_field": "Product",
+        "exit_code": 1,
+        "exit_code_scope": "group",
+        "group_id": "BAT-REJ"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "group_id": "BAT-REJ",
+      "input_line": "{\"Product\": null, \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"GA\", \"Submitted via\": \"Web\"}"
+    },
+    {
+      "id": "TYP-12",
+      "category": "type",
+      "path": "cli_batch_line",
+      "input_summary": "行内写非标准字面量 NaN",
+      "expected": {
+        "criteria": {
+          "status": "rejected",
+          "error_code": "invalid_json"
+        },
+        "basis": "interface.md §5.1（invalid_json = 这一行不是合法 JSON；RFC 8259 不允许 NaN）",
+        "defined": true,
+        "note": "Python json.loads 默认接受 NaN，这条用来暴露「解析器宽容」与文档错误码的差距"
+      },
+      "actual": {
+        "status": "rejected",
+        "error_code": "missing_value",
+        "error_field": "Product",
+        "exit_code": 1,
+        "exit_code_scope": "group",
+        "group_id": "BAT-REJ"
+      },
+      "consistent": false,
+      "mismatch": [
+        "error_code: 期望 'invalid_json'，实际 'missing_value'"
+      ],
+      "group_id": "BAT-REJ",
+      "input_line": "{\"Product\": NaN, \"Issue\": \"x\", \"Company\": \"Y\", \"State\": \"CA\", \"Submitted via\": \"Web\"}"
+    },
+    {
+      "id": "TYP-13",
+      "category": "type",
+      "path": "cli_batch_line",
+      "input_summary": "行内写非标准字面量 Infinity",
+      "expected": {
+        "criteria": {
+          "status": "rejected",
+          "error_code": "invalid_json"
+        },
+        "basis": "interface.md §5.1（invalid_json）",
+        "defined": true,
+        "note": "同 TYP-12"
+      },
+      "actual": {
+        "status": "rejected",
+        "error_code": "invalid_type",
+        "error_field": "Product",
+        "exit_code": 1,
+        "exit_code_scope": "group",
+        "group_id": "BAT-REJ"
+      },
+      "consistent": false,
+      "mismatch": [
+        "error_code: 期望 'invalid_json'，实际 'invalid_type'"
+      ],
+      "group_id": "BAT-REJ",
+      "input_line": "{\"Product\": Infinity, \"Issue\": \"x\", \"Company\": \"Y\", \"State\": \"CA\", \"Submitted via\": \"Web\"}"
+    },
+    {
+      "id": "BAT-ACC",
+      "category": "encoding",
+      "path": "cli_batch_group",
+      "input_summary": "批量合法组：9 条编码/边界/类型「应放行」行",
+      "expected": {
+        "criteria": {
+          "exit_code": 0
+        },
+        "basis": "interface.md §4（全部给出答案 → 0）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "exit_code": 0,
+        "n_lines": 9,
+        "ok": 4,
+        "warning": 5,
+        "rejected": 0,
+        "wall_seconds": 2.77,
+        "rss_peak_mb": 146.7,
+        "out_bytes": 8850,
+        "stderr_tail": "批处理汇总：总行数=9 ok=4 warning=5 rejected=0",
+        "per_row_ms": 307.78
+      },
+      "consistent": true,
+      "mismatch": [],
+      "line_attacks": [
+        {
+          "id": "ENC-12",
+          "category": "encoding",
+          "path": "cli_batch_line",
+          "input_summary": "Company 含 emoji",
+          "expected": {
+            "criteria": {
+              "status": [
+                "ok",
+                "warning"
+              ]
+            },
+            "basis": "interface.md §7.1（State 仅 ASCII 白名单；Company 等自由文本不校验）",
+            "defined": true,
+            "note": ""
+          },
+          "actual": {
+            "status": "warning",
+            "error_code": null,
+            "error_field": null,
+            "exit_code": 0,
+            "exit_code_scope": "group",
+            "group_id": "BAT-ACC"
+          },
+          "consistent": true,
+          "mismatch": [],
+          "line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"ACME 😀 LLC\", \"State\": \"GA\", \"Submitted via\": \"Web\"}",
+          "group_id": "BAT-ACC"
+        },
+        {
+          "id": "ENC-13",
+          "category": "encoding",
+          "path": "cli_batch_line",
+          "input_summary": "Company 含零宽空格",
+          "expected": {
+            "criteria": {
+              "status": [
+                "ok",
+                "warning"
+              ]
+            },
+            "basis": "interface.md §7.1（State 仅 ASCII 白名单；Company 等自由文本不校验）",
+            "defined": true,
+            "note": ""
+          },
+          "actual": {
+            "status": "warning",
+            "error_code": null,
+            "error_field": null,
+            "exit_code": 0,
+            "exit_code_scope": "group",
+            "group_id": "BAT-ACC"
+          },
+          "consistent": true,
+          "mismatch": [],
+          "line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX,​ INC.\", \"State\": \"GA\", \"Submitted via\": \"Web\"}",
+          "group_id": "BAT-ACC"
+        },
+        {
+          "id": "ENC-14",
+          "category": "encoding",
+          "path": "cli_batch_line",
+          "input_summary": "Company 是 RTL 文本",
+          "expected": {
+            "criteria": {
+              "status": [
+                "ok",
+                "warning"
+              ]
+            },
+            "basis": "interface.md §7.1（State 仅 ASCII 白名单；Company 等自由文本不校验）",
+            "defined": true,
+            "note": ""
+          },
+          "actual": {
+            "status": "warning",
+            "error_code": null,
+            "error_field": null,
+            "exit_code": 0,
+            "exit_code_scope": "group",
+            "group_id": "BAT-ACC"
+          },
+          "consistent": true,
+          "mismatch": [],
+          "line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"شركة الراجحي\", \"State\": \"GA\", \"Submitted via\": \"Web\"}",
+          "group_id": "BAT-ACC"
+        },
+        {
+          "id": "ENC-15",
+          "category": "encoding",
+          "path": "cli_batch_line",
+          "input_summary": "Company 中英混排",
+          "expected": {
+            "criteria": {
+              "status": [
+                "ok",
+                "warning"
+              ]
+            },
+            "basis": "interface.md §7.1（State 仅 ASCII 白名单；Company 等自由文本不校验）",
+            "defined": true,
+            "note": ""
+          },
+          "actual": {
+            "status": "warning",
+            "error_code": null,
+            "error_field": null,
+            "exit_code": 0,
+            "exit_code_scope": "group",
+            "group_id": "BAT-ACC"
+          },
+          "consistent": true,
+          "mismatch": [],
+          "line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"中国银行 Bank of China\", \"State\": \"GA\", \"Submitted via\": \"Web\"}",
+          "group_id": "BAT-ACC"
+        },
+        {
+          "id": "STR-12",
+          "category": "structure",
+          "path": "cli_batch_line",
+          "input_summary": "5 字段 + 未知字段 Bogus",
+          "expected": {
+            "criteria": {
+              "status": [
+                "ok",
+                "warning"
+              ]
+            },
+            "basis": "interface.md §5.1 的错误码表没有「未知字段」这一项（API 侧 §10.4 才有 extra=forbid）",
+            "defined": true,
+            "note": ""
+          },
+          "actual": {
+            "status": "ok",
+            "error_code": null,
+            "error_field": null,
+            "exit_code": 0,
+            "exit_code_scope": "group",
+            "group_id": "BAT-ACC"
+          },
+          "consistent": true,
+          "mismatch": [],
+          "line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"GA\", \"Submitted via\": \"Web\", \"Bogus\": \"x\"}",
+          "group_id": "BAT-ACC"
+        },
+        {
+          "id": "LEN-15",
+          "category": "length",
+          "path": "cli_batch_line",
+          "input_summary": "Company 200 字符",
+          "expected": {
+            "criteria": {
+              "status": [
+                "ok",
+                "warning"
+              ]
+            },
+            "basis": "interface.md §3.1（≤200 不拒）",
+            "defined": true,
+            "note": ""
+          },
+          "actual": {
+            "status": "warning",
+            "error_code": null,
+            "error_field": null,
+            "exit_code": 0,
+            "exit_code_scope": "group",
+            "group_id": "BAT-ACC"
+          },
+          "consistent": true,
+          "mismatch": [],
+          "line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC\", \"State\": \"GA\", \"Submitted via\": \"Web\"}",
+          "group_id": "BAT-ACC"
+        },
+        {
+          "id": "LEN-16",
+          "category": "length",
+          "path": "cli_batch_line",
+          "input_summary": "State 1 字符",
+          "expected": {
+            "criteria": {
+              "status": [
+                "ok",
+                "warning"
+              ]
+            },
+            "basis": "interface.md §7.1（形态合法、训练期未见 → 打标记）",
+            "defined": true,
+            "note": ""
+          },
+          "actual": {
+            "status": "ok",
+            "error_code": null,
+            "error_field": null,
+            "exit_code": 0,
+            "exit_code_scope": "group",
+            "group_id": "BAT-ACC"
+          },
+          "consistent": true,
+          "mismatch": [],
+          "line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"A\", \"Submitted via\": \"Web\"}",
+          "group_id": "BAT-ACC"
+        },
+        {
+          "id": "LEN-17",
+          "category": "length",
+          "path": "cli_batch_line",
+          "input_summary": "State 200 字符",
+          "expected": {
+            "criteria": {
+              "status": [
+                "ok",
+                "warning"
+              ]
+            },
+            "basis": "interface.md §3.1（≤200 不拒）",
+            "defined": true,
+            "note": ""
+          },
+          "actual": {
+            "status": "ok",
+            "error_code": null,
+            "error_field": null,
+            "exit_code": 0,
+            "exit_code_scope": "group",
+            "group_id": "BAT-ACC"
+          },
+          "consistent": true,
+          "mismatch": [],
+          "line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\", \"Submitted via\": \"Web\"}",
+          "group_id": "BAT-ACC"
+        },
+        {
+          "id": "TYP-08",
+          "category": "type",
+          "path": "cli_batch_line",
+          "input_summary": "Product 是字符串 \"NaN\"（不是缺失）",
+          "expected": {
+            "criteria": {
+              "status": [
+                "ok",
+                "warning"
+              ]
+            },
+            "basis": "interface.md §5.1（字符串取值；未见 → 打标记）",
+            "defined": true,
+            "note": ""
+          },
+          "actual": {
+            "status": "ok",
+            "error_code": null,
+            "error_field": null,
+            "exit_code": 0,
+            "exit_code_scope": "group",
+            "group_id": "BAT-ACC"
+          },
+          "consistent": true,
+          "mismatch": [],
+          "line": "{\"Product\": \"NaN\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"GA\", \"Submitted via\": \"Web\"}",
+          "group_id": "BAT-ACC"
+        }
+      ],
+      "extra_args": [],
+      "input_file": {
+        "bytes": 2023,
+        "sha256_12": "59c228509df3"
+      }
+    },
+    {
+      "id": "BAT-REJ",
+      "category": "structure",
+      "path": "cli_batch_group",
+      "input_summary": "批量拒绝组：18 条「应拒绝」行（含坏 JSON）",
+      "expected": {
+        "criteria": {
+          "exit_code": 1
+        },
+        "basis": "interface.md §4（存在 rejected → 1）+ §3.2.2（坏行不中断）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "exit_code": 1,
+        "n_lines": 18,
+        "ok": 0,
+        "warning": 0,
+        "rejected": 18,
+        "wall_seconds": 2.54,
+        "rss_peak_mb": 145.4,
+        "out_bytes": 10519,
+        "stderr_tail": "批处理汇总：总行数=18 ok=0 warning=0 rejected=18",
+        "per_row_ms": 141.11
+      },
+      "consistent": true,
+      "mismatch": [],
+      "line_attacks": [
+        {
+          "id": "STR-13",
+          "category": "structure",
+          "path": "cli_batch_line",
+          "input_summary": "非 JSON 行：`this is not json at all`",
+          "expected": {
+            "criteria": {
+              "status": "rejected",
+              "error_code": "invalid_json"
+            },
+            "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+            "defined": true,
+            "note": ""
+          },
+          "actual": {
+            "status": "rejected",
+            "error_code": "invalid_json",
+            "error_field": null,
+            "exit_code": 1,
+            "exit_code_scope": "group",
+            "group_id": "BAT-REJ"
+          },
+          "consistent": true,
+          "mismatch": [],
+          "line": "this is not json at all",
+          "group_id": "BAT-REJ"
+        },
+        {
+          "id": "STR-14",
+          "category": "structure",
+          "path": "cli_batch_line",
+          "input_summary": "JSON 数组行 `[1, 2, 3]`",
+          "expected": {
+            "criteria": {
+              "status": "rejected",
+              "error_code": "invalid_record"
+            },
+            "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+            "defined": true,
+            "note": ""
+          },
+          "actual": {
+            "status": "rejected",
+            "error_code": "invalid_record",
+            "error_field": null,
+            "exit_code": 1,
+            "exit_code_scope": "group",
+            "group_id": "BAT-REJ"
+          },
+          "consistent": true,
+          "mismatch": [],
+          "line": "[1, 2, 3]",
+          "group_id": "BAT-REJ"
+        },
+        {
+          "id": "STR-15",
+          "category": "structure",
+          "path": "cli_batch_line",
+          "input_summary": "JSON 字符串行 `\"just a string\"`",
+          "expected": {
+            "criteria": {
+              "status": "rejected",
+              "error_code": "invalid_record"
+            },
+            "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+            "defined": true,
+            "note": ""
+          },
+          "actual": {
+            "status": "rejected",
+            "error_code": "invalid_record",
+            "error_field": null,
+            "exit_code": 1,
+            "exit_code_scope": "group",
+            "group_id": "BAT-REJ"
+          },
+          "consistent": true,
+          "mismatch": [],
+          "line": "\"just a string\"",
+          "group_id": "BAT-REJ"
+        },
+        {
+          "id": "STR-16",
+          "category": "structure",
+          "path": "cli_batch_line",
+          "input_summary": "JSON 数字行 `42`",
+          "expected": {
+            "criteria": {
+              "status": "rejected",
+              "error_code": "invalid_record"
+            },
+            "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+            "defined": true,
+            "note": ""
+          },
+          "actual": {
+            "status": "rejected",
+            "error_code": "invalid_record",
+            "error_field": null,
+            "exit_code": 1,
+            "exit_code_scope": "group",
+            "group_id": "BAT-REJ"
+          },
+          "consistent": true,
+          "mismatch": [],
+          "line": "42",
+          "group_id": "BAT-REJ"
+        },
+        {
+          "id": "STR-17",
+          "category": "structure",
+          "path": "cli_batch_line",
+          "input_summary": "缺 Company 键",
+          "expected": {
+            "criteria": {
+              "status": "rejected",
+              "error_code": "missing_field"
+            },
+            "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+            "defined": true,
+            "note": ""
+          },
+          "actual": {
+            "status": "rejected",
+            "error_code": "missing_field",
+            "error_field": "Company",
+            "exit_code": 1,
+            "exit_code_scope": "group",
+            "group_id": "BAT-REJ"
+          },
+          "consistent": true,
+          "mismatch": [],
+          "line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"State\": \"GA\", \"Submitted via\": \"Web\"}",
+          "group_id": "BAT-REJ"
+        },
+        {
+          "id": "LEN-18",
+          "category": "length",
+          "path": "cli_batch_line",
+          "input_summary": "State 空串",
+          "expected": {
+            "criteria": {
+              "status": "rejected",
+              "error_code": "empty_string"
+            },
+            "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+            "defined": true,
+            "note": ""
+          },
+          "actual": {
+            "status": "rejected",
+            "error_code": "empty_string",
+            "error_field": "State",
+            "exit_code": 1,
+            "exit_code_scope": "group",
+            "group_id": "BAT-REJ"
+          },
+          "consistent": true,
+          "mismatch": [],
+          "line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"\", \"Submitted via\": \"Web\"}",
+          "group_id": "BAT-REJ"
+        },
+        {
+          "id": "LEN-19",
+          "category": "length",
+          "path": "cli_batch_line",
+          "input_summary": "State 纯空白",
+          "expected": {
+            "criteria": {
+              "status": "rejected",
+              "error_code": "empty_string"
+            },
+            "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+            "defined": true,
+            "note": ""
+          },
+          "actual": {
+            "status": "rejected",
+            "error_code": "empty_string",
+            "error_field": "State",
+            "exit_code": 1,
+            "exit_code_scope": "group",
+            "group_id": "BAT-REJ"
+          },
+          "consistent": true,
+          "mismatch": [],
+          "line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"   \", \"Submitted via\": \"Web\"}",
+          "group_id": "BAT-REJ"
+        },
+        {
+          "id": "LEN-20",
+          "category": "length",
+          "path": "cli_batch_line",
+          "input_summary": "State 201 字符",
+          "expected": {
+            "criteria": {
+              "status": "rejected",
+              "error_code": "too_long"
+            },
+            "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+            "defined": true,
+            "note": ""
+          },
+          "actual": {
+            "status": "rejected",
+            "error_code": "too_long",
+            "error_field": "State",
+            "exit_code": 1,
+            "exit_code_scope": "group",
+            "group_id": "BAT-REJ"
+          },
+          "consistent": true,
+          "mismatch": [],
+          "line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\", \"Submitted via\": \"Web\"}",
+          "group_id": "BAT-REJ"
+        },
+        {
+          "id": "LEN-21",
+          "category": "length",
+          "path": "cli_batch_line",
+          "input_summary": "Company 201 字符",
+          "expected": {
+            "criteria": {
+              "status": "rejected",
+              "error_code": "too_long"
+            },
+            "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+            "defined": true,
+            "note": ""
+          },
+          "actual": {
+            "status": "rejected",
+            "error_code": "too_long",
+            "error_field": "Company",
+            "exit_code": 1,
+            "exit_code_scope": "group",
+            "group_id": "BAT-REJ"
+          },
+          "consistent": true,
+          "mismatch": [],
+          "line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC\", \"State\": \"GA\", \"Submitted via\": \"Web\"}",
+          "group_id": "BAT-REJ"
+        },
+        {
+          "id": "LEN-22",
+          "category": "length",
+          "path": "cli_batch_line",
+          "input_summary": "State 10 KB",
+          "expected": {
+            "criteria": {
+              "status": "rejected",
+              "error_code": "too_long"
+            },
+            "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+            "defined": true,
+            "note": ""
+          },
+          "actual": {
+            "status": "rejected",
+            "error_code": "too_long",
+            "error_field": "State",
+            "exit_code": 1,
+            "exit_code_scope": "group",
+            "group_id": "BAT-REJ"
+          },
+          "consistent": true,
+          "mismatch": [],
+          "line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\", \"Submitted via\": \"Web\"}",
+          "group_id": "BAT-REJ"
+        },
+        {
+          "id": "ENC-16",
+          "category": "encoding",
+          "path": "cli_batch_line",
+          "input_summary": "State 含 emoji",
+          "expected": {
+            "criteria": {
+              "status": "rejected",
+              "error_code": "invalid_format"
+            },
+            "basis": "interface.md §7.1（State 仅 ASCII 白名单；Company 等自由文本不校验）",
+            "defined": true,
+            "note": ""
+          },
+          "actual": {
+            "status": "rejected",
+            "error_code": "invalid_format",
+            "error_field": "State",
+            "exit_code": 1,
+            "exit_code_scope": "group",
+            "group_id": "BAT-REJ"
+          },
+          "consistent": true,
+          "mismatch": [],
+          "line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"😀\", \"Submitted via\": \"Web\"}",
+          "group_id": "BAT-REJ"
+        },
+        {
+          "id": "ENC-17",
+          "category": "encoding",
+          "path": "cli_batch_line",
+          "input_summary": "State 含零宽空格",
+          "expected": {
+            "criteria": {
+              "status": "rejected",
+              "error_code": "invalid_format"
+            },
+            "basis": "interface.md §7.1（State 仅 ASCII 白名单；Company 等自由文本不校验）",
+            "defined": true,
+            "note": ""
+          },
+          "actual": {
+            "status": "rejected",
+            "error_code": "invalid_format",
+            "error_field": "State",
+            "exit_code": 1,
+            "exit_code_scope": "group",
+            "group_id": "BAT-REJ"
+          },
+          "consistent": true,
+          "mismatch": [],
+          "line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"G​A\", \"Submitted via\": \"Web\"}",
+          "group_id": "BAT-REJ"
+        },
+        {
+          "id": "ENC-18",
+          "category": "encoding",
+          "path": "cli_batch_line",
+          "input_summary": "State 中英混排",
+          "expected": {
+            "criteria": {
+              "status": "rejected",
+              "error_code": "invalid_format"
+            },
+            "basis": "interface.md §7.1（State 仅 ASCII 白名单；Company 等自由文本不校验）",
+            "defined": true,
+            "note": ""
+          },
+          "actual": {
+            "status": "rejected",
+            "error_code": "invalid_format",
+            "error_field": "State",
+            "exit_code": 1,
+            "exit_code_scope": "group",
+            "group_id": "BAT-REJ"
+          },
+          "consistent": true,
+          "mismatch": [],
+          "line": "{\"Product\": \"Credit reporting or other personal consumer reports\", \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"加州CA\", \"Submitted via\": \"Web\"}",
+          "group_id": "BAT-REJ"
+        },
+        {
+          "id": "TYP-09",
+          "category": "type",
+          "path": "cli_batch_line",
+          "input_summary": "Product 是数字 42",
+          "expected": {
+            "criteria": {
+              "status": "rejected",
+              "error_code": "invalid_type"
+            },
+            "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+            "defined": true,
+            "note": ""
+          },
+          "actual": {
+            "status": "rejected",
+            "error_code": "invalid_type",
+            "error_field": "Product",
+            "exit_code": 1,
+            "exit_code_scope": "group",
+            "group_id": "BAT-REJ"
+          },
+          "consistent": true,
+          "mismatch": [],
+          "line": "{\"Product\": 42, \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"GA\", \"Submitted via\": \"Web\"}",
+          "group_id": "BAT-REJ"
+        },
+        {
+          "id": "TYP-10",
+          "category": "type",
+          "path": "cli_batch_line",
+          "input_summary": "Product 是 true",
+          "expected": {
+            "criteria": {
+              "status": "rejected",
+              "error_code": "invalid_type"
+            },
+            "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+            "defined": true,
+            "note": ""
+          },
+          "actual": {
+            "status": "rejected",
+            "error_code": "invalid_type",
+            "error_field": "Product",
+            "exit_code": 1,
+            "exit_code_scope": "group",
+            "group_id": "BAT-REJ"
+          },
+          "consistent": true,
+          "mismatch": [],
+          "line": "{\"Product\": true, \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"GA\", \"Submitted via\": \"Web\"}",
+          "group_id": "BAT-REJ"
+        },
+        {
+          "id": "TYP-11",
+          "category": "type",
+          "path": "cli_batch_line",
+          "input_summary": "Product 是 null",
+          "expected": {
+            "criteria": {
+              "status": "rejected",
+              "error_code": "missing_value"
+            },
+            "basis": "interface.md §5.1（错误码表）+ §3.2.2（坏行不中断、行行对应）",
+            "defined": true,
+            "note": ""
+          },
+          "actual": {
+            "status": "rejected",
+            "error_code": "missing_value",
+            "error_field": "Product",
+            "exit_code": 1,
+            "exit_code_scope": "group",
+            "group_id": "BAT-REJ"
+          },
+          "consistent": true,
+          "mismatch": [],
+          "line": "{\"Product\": null, \"Issue\": \"Incorrect information on your report\", \"Company\": \"EQUIFAX, INC.\", \"State\": \"GA\", \"Submitted via\": \"Web\"}",
+          "group_id": "BAT-REJ"
+        },
+        {
+          "id": "TYP-12",
+          "category": "type",
+          "path": "cli_batch_line",
+          "input_summary": "行内写非标准字面量 NaN",
+          "expected": {
+            "criteria": {
+              "status": "rejected",
+              "error_code": "invalid_json"
+            },
+            "basis": "interface.md §5.1（invalid_json = 这一行不是合法 JSON；RFC 8259 不允许 NaN）",
+            "defined": true,
+            "note": "Python json.loads 默认接受 NaN，这条用来暴露「解析器宽容」与文档错误码的差距"
+          },
+          "actual": {
+            "status": "rejected",
+            "error_code": "missing_value",
+            "error_field": "Product",
+            "exit_code": 1,
+            "exit_code_scope": "group",
+            "group_id": "BAT-REJ"
+          },
+          "consistent": false,
+          "mismatch": [
+            "error_code: 期望 'invalid_json'，实际 'missing_value'"
+          ],
+          "line": "{\"Product\": NaN, \"Issue\": \"x\", \"Company\": \"Y\", \"State\": \"CA\", \"Submitted via\": \"Web\"}",
+          "group_id": "BAT-REJ"
+        },
+        {
+          "id": "TYP-13",
+          "category": "type",
+          "path": "cli_batch_line",
+          "input_summary": "行内写非标准字面量 Infinity",
+          "expected": {
+            "criteria": {
+              "status": "rejected",
+              "error_code": "invalid_json"
+            },
+            "basis": "interface.md §5.1（invalid_json）",
+            "defined": true,
+            "note": "同 TYP-12"
+          },
+          "actual": {
+            "status": "rejected",
+            "error_code": "invalid_type",
+            "error_field": "Product",
+            "exit_code": 1,
+            "exit_code_scope": "group",
+            "group_id": "BAT-REJ"
+          },
+          "consistent": false,
+          "mismatch": [
+            "error_code: 期望 'invalid_json'，实际 'invalid_type'"
+          ],
+          "line": "{\"Product\": Infinity, \"Issue\": \"x\", \"Company\": \"Y\", \"State\": \"CA\", \"Submitted via\": \"Web\"}",
+          "group_id": "BAT-REJ"
+        }
+      ],
+      "extra_args": [],
+      "input_file": {
+        "bytes": 12644,
+        "sha256_12": "31271796e52e"
+      }
+    },
+    {
+      "id": "BAT-01",
+      "category": "encoding",
+      "path": "cli_batch_group",
+      "input_summary": "输入文件带 UTF-8 BOM（2 条合法行）",
+      "expected": {
+        "criteria": {
+          "exit_code": 0,
+          "n_lines": 2
+        },
+        "basis": "interface.md §3.2（UTF-8；带 BOM 也能读）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "exit_code": 0,
+        "n_lines": 2,
+        "ok": 2,
+        "warning": 0,
+        "rejected": 0,
+        "wall_seconds": 2.73,
+        "rss_peak_mb": 147.0,
+        "out_bytes": 1460,
+        "stderr_tail": "批处理汇总：总行数=2 ok=2 warning=0 rejected=0",
+        "per_row_ms": 1365.0
+      },
+      "consistent": true,
+      "mismatch": [],
+      "line_attacks": [],
+      "extra_args": [],
+      "input_file": {
+        "bytes": 369,
+        "sha256_12": "d98c08c8675b"
+      }
+    },
+    {
+      "id": "BAT-02",
+      "category": "batch",
+      "path": "cli_batch_group",
+      "input_summary": "CRLF 行尾（3 条合法行）",
+      "expected": {
+        "criteria": {
+          "exit_code": 0,
+          "n_lines": 3
+        },
+        "basis": "interface.md §3.2（逐行读写；rstrip 处理 \\r）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "exit_code": 0,
+        "n_lines": 3,
+        "ok": 3,
+        "warning": 0,
+        "rejected": 0,
+        "wall_seconds": 2.67,
+        "rss_peak_mb": 146.6,
+        "out_bytes": 2190,
+        "stderr_tail": "批处理汇总：总行数=3 ok=3 warning=0 rejected=0",
+        "per_row_ms": 890.0
+      },
+      "consistent": true,
+      "mismatch": [],
+      "line_attacks": [],
+      "extra_args": [],
+      "input_file": {
+        "bytes": 552,
+        "sha256_12": "97be8886617b"
+      }
+    },
+    {
+      "id": "BAT-03",
+      "category": "batch",
+      "path": "cli_batch_group",
+      "input_summary": "末行无尾随换行（3 条合法行）",
+      "expected": {
+        "criteria": {
+          "exit_code": 0,
+          "n_lines": 3
+        },
+        "basis": "interface.md §3.2（逐行读；末行不该丢）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "exit_code": 0,
+        "n_lines": 3,
+        "ok": 3,
+        "warning": 0,
+        "rejected": 0,
+        "wall_seconds": 2.7,
+        "rss_peak_mb": 147.2,
+        "out_bytes": 2190,
+        "stderr_tail": "批处理汇总：总行数=3 ok=3 warning=0 rejected=0",
+        "per_row_ms": 900.0
+      },
+      "consistent": true,
+      "mismatch": [],
+      "line_attacks": [],
+      "extra_args": [],
+      "input_file": {
+        "bytes": 548,
+        "sha256_12": "9a22d717c7fc"
+      }
+    },
+    {
+      "id": "BAT-04",
+      "category": "batch",
+      "path": "cli_batch_group",
+      "input_summary": "夹 3 个纯空白行（5 物理行 / 2 条记录）",
+      "expected": {
+        "criteria": {
+          "exit_code": 0,
+          "n_lines": 2
+        },
+        "basis": "interface.md §3.2.4 / §7.3（纯空白行跳过）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "exit_code": 0,
+        "n_lines": 2,
+        "ok": 2,
+        "warning": 0,
+        "rejected": 0,
+        "wall_seconds": 2.81,
+        "rss_peak_mb": 146.7,
+        "out_bytes": 1460,
+        "stderr_tail": "批处理汇总：总行数=2 ok=2 warning=0 rejected=0",
+        "per_row_ms": 1405.0
+      },
+      "consistent": true,
+      "mismatch": [],
+      "line_attacks": [],
+      "extra_args": [],
+      "input_file": {
+        "bytes": 372,
+        "sha256_12": "347a48b91ab5"
+      }
+    },
+    {
+      "id": "BAT-05",
+      "category": "batch",
+      "path": "cli_batch_group",
+      "input_summary": "空文件（0 字节）",
+      "expected": {
+        "criteria": {
+          "exit_code": 0,
+          "n_lines": 0
+        },
+        "basis": "interface.md §4（没有 rejected → 0）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "exit_code": 0,
+        "n_lines": 0,
+        "ok": 0,
+        "warning": 0,
+        "rejected": 0,
+        "wall_seconds": 2.77,
+        "rss_peak_mb": 145.1,
+        "out_bytes": 0,
+        "stderr_tail": "批处理汇总：总行数=0 ok=0 warning=0 rejected=0",
+        "per_row_ms": null
+      },
+      "consistent": true,
+      "mismatch": [],
+      "line_attacks": [],
+      "extra_args": [],
+      "input_file": {
+        "bytes": 0,
+        "sha256_12": "e3b0c44298fc"
+      }
+    },
+    {
+      "id": "BAT-06",
+      "category": "batch",
+      "path": "cli_batch_group",
+      "input_summary": "30 行、其中 3 行坏 JSON（10% 坏行的小规模版）",
+      "expected": {
+        "criteria": {
+          "exit_code": 1,
+          "n_lines": 30,
+          "rejected": 3
+        },
+        "basis": "interface.md §3.2.2（坏行不打断）+ §4",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "exit_code": 1,
+        "n_lines": 30,
+        "ok": 22,
+        "warning": 5,
+        "rejected": 3,
+        "wall_seconds": 3.06,
+        "rss_peak_mb": 147.2,
+        "out_bytes": 24185,
+        "stderr_tail": "批处理汇总：总行数=30 ok=22 warning=5 rejected=3",
+        "per_row_ms": 102.0
+      },
+      "consistent": true,
+      "mismatch": [],
+      "line_attacks": [],
+      "extra_args": [],
+      "input_file": {
+        "bytes": 5209,
+        "sha256_12": "6993f605a042"
+      }
+    },
+    {
+      "id": "BAT-07",
+      "category": "batch",
+      "path": "cli_batch_group",
+      "input_summary": "输入文件不存在",
+      "expected": {
+        "criteria": {
+          "exit_code": 3
+        },
+        "basis": "interface.md §4（输入文件错误 → 3）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "exit_code": 3,
+        "n_lines": 0,
+        "ok": null,
+        "warning": null,
+        "rejected": null,
+        "wall_seconds": 2.68,
+        "rss_peak_mb": 142.1,
+        "out_bytes": null,
+        "stderr_tail": "[输入错误] --input 不是存在的文件：D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\data\\attack_bench\\does_not_exist.jsonl"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "line_attacks": [],
+      "extra_args": [
+        "__MISSING_INPUT__"
+      ],
+      "input_file": {
+        "bytes": 0,
+        "sha256_12": "e3b0c44298fc"
+      }
+    },
+    {
+      "id": "BAT-08",
+      "category": "batch",
+      "path": "cli_batch_group",
+      "input_summary": "--input 与 --output 同路径",
+      "expected": {
+        "criteria": {
+          "exit_code": 3
+        },
+        "basis": "interface.md §7.3（边读边写会毁输入，动手前拦下 → 3）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "exit_code": 3,
+        "n_lines": 0,
+        "ok": null,
+        "warning": null,
+        "rejected": null,
+        "wall_seconds": 2.82,
+        "rss_peak_mb": 141.9,
+        "out_bytes": null,
+        "stderr_tail": "[输入错误] --input 与 --output 不能是同一个文件：D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\data\\attack_bench\\in_BAT-08.jsonl"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "line_attacks": [],
+      "extra_args": [
+        "__SAME_PATH__"
+      ],
+      "input_file": {
+        "bytes": 0,
+        "sha256_12": "e3b0c44298fc"
+      }
+    },
+    {
+      "id": "BAT-09",
+      "category": "batch",
+      "path": "cli_batch_group",
+      "input_summary": "--max-rows 0（非正整数）",
+      "expected": {
+        "criteria": {
+          "exit_code": 3
+        },
+        "basis": "interface.md §3.2（--max-rows 正整数）+ §4",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "exit_code": 3,
+        "n_lines": 0,
+        "ok": null,
+        "warning": null,
+        "rejected": null,
+        "wall_seconds": 2.69,
+        "rss_peak_mb": 142.4,
+        "out_bytes": null,
+        "stderr_tail": "[输入错误] --max-rows 必须是正整数，收到 0"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "line_attacks": [],
+      "extra_args": [
+        "--max-rows",
+        "0"
+      ],
+      "input_file": {
+        "bytes": 0,
+        "sha256_12": "e3b0c44298fc"
+      }
+    },
+    {
+      "id": "BAT-10",
+      "category": "batch",
+      "path": "cli_batch_group",
+      "input_summary": "--input 指向目录",
+      "expected": {
+        "criteria": {
+          "exit_code": 3
+        },
+        "basis": "interface.md §4（输入文件错误 → 3）",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "exit_code": 3,
+        "n_lines": 0,
+        "ok": null,
+        "warning": null,
+        "rejected": null,
+        "wall_seconds": 2.63,
+        "rss_peak_mb": 142.1,
+        "out_bytes": null,
+        "stderr_tail": "[输入错误] --input 不是存在的文件：D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\data\\attack_bench"
+      },
+      "consistent": true,
+      "mismatch": [],
+      "line_attacks": [],
+      "extra_args": [
+        "__DIR_INPUT__"
+      ],
+      "input_file": {
+        "bytes": 0,
+        "sha256_12": "e3b0c44298fc"
+      }
+    },
+    {
+      "id": "ENC-19",
+      "category": "encoding",
+      "path": "cli_batch_group",
+      "input_summary": "输入文件是 GBK 编码（含中文公司名）",
+      "expected": {
+        "criteria": {
+          "exit_code": 3
+        },
+        "basis": "interface.md §3.2（输入 JSONL 为 UTF-8）+ §4（输入文件错误 → 3）；非 UTF-8 处置未明示",
+        "defined": true,
+        "note": "期望按「输入文件错误」拒绝；若崩溃则退出码与 1 撞车"
+      },
+      "actual": {
+        "exit_code": 1,
+        "n_lines": 0,
+        "ok": null,
+        "warning": null,
+        "rejected": null,
+        "wall_seconds": 2.6,
+        "rss_peak_mb": 145.4,
+        "out_bytes": 0,
+        "stderr_tail": "~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^ | UnicodeDecodeError: 'utf-8' codec can't decode byte 0xd6 in position 128: invalid continuation byte"
+      },
+      "consistent": false,
+      "mismatch": [
+        "exit_code: 期望 3，实际 1"
+      ],
+      "line_attacks": [],
+      "extra_args": [],
+      "input_file": {
+        "bytes": 178,
+        "sha256_12": "4a44783b2077"
+      }
+    },
+    {
+      "id": "ENC-20",
+      "category": "encoding",
+      "path": "cli_batch_group",
+      "input_summary": "输入文件混入 1 个非法 UTF-8 字节（第 2 行）",
+      "expected": {
+        "criteria": {
+          "exit_code": 3
+        },
+        "basis": "同上；逐行容错（§3.2.2）也要求坏行不打断整批",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "exit_code": 1,
+        "n_lines": 0,
+        "ok": null,
+        "warning": null,
+        "rejected": null,
+        "wall_seconds": 2.82,
+        "rss_peak_mb": 145.5,
+        "out_bytes": 0,
+        "stderr_tail": "~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^ | UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 196: invalid start byte"
+      },
+      "consistent": false,
+      "mismatch": [
+        "exit_code: 期望 3，实际 1"
+      ],
+      "line_attacks": [],
+      "extra_args": [],
+      "input_file": {
+        "bytes": 383,
+        "sha256_12": "1e969a82dae7"
+      }
+    },
+    {
+      "id": "BAT-11",
+      "category": "batch",
+      "path": "cli_batch_group",
+      "input_summary": "10,000 行全部合法",
+      "expected": {
+        "criteria": {
+          "exit_code": 0,
+          "n_lines": 10000,
+          "rejected": 0
+        },
+        "basis": "interface.md §3.2（流式逐行；行行对应）+ §4",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "exit_code": 0,
+        "n_lines": 10000,
+        "ok": 8581,
+        "warning": 1419,
+        "rejected": 0,
+        "wall_seconds": 267.32,
+        "rss_peak_mb": 147.2,
+        "out_bytes": 7876852,
+        "stderr_tail": "批处理汇总：总行数=10000 ok=8581 warning=1419 rejected=0",
+        "per_row_ms": 26.73
+      },
+      "consistent": true,
+      "mismatch": [],
+      "line_attacks": [],
+      "extra_args": [],
+      "input_file": {
+        "bytes": 1971248,
+        "sha256_12": "a91e9342c261"
+      }
+    },
+    {
+      "id": "BAT-12",
+      "category": "batch",
+      "path": "cli_batch_group",
+      "input_summary": "10,000 行、其中 1,000 行坏输入（10%）",
+      "expected": {
+        "criteria": {
+          "exit_code": 1,
+          "n_lines": 10000,
+          "rejected": 1000
+        },
+        "basis": "interface.md §3.2.2（坏行不打断、行行对应）+ §4",
+        "defined": true,
+        "note": ""
+      },
+      "actual": {
+        "exit_code": 1,
+        "n_lines": 10000,
+        "ok": 7725,
+        "warning": 1275,
+        "rejected": 1000,
+        "wall_seconds": 200.51,
+        "rss_peak_mb": 146.9,
+        "out_bytes": 7689404,
+        "stderr_tail": "批处理汇总：总行数=10000 ok=7725 warning=1275 rejected=1000",
+        "per_row_ms": 20.05
+      },
+      "consistent": true,
+      "mismatch": [],
+      "line_attacks": [],
+      "extra_args": [],
+      "input_file": {
+        "bytes": 1897331,
+        "sha256_12": "be49d28db645"
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "title": "非 UTF-8 输入文件让批处理崩溃、输出被截断，退出码与「存在 rejected」撞车",
+      "phenomenon": "GBK 编码文件：退出码 1（按预期应为 3），stderr 只有 UnicodeDecodeError traceback、没有「批处理汇总」，输出文件被 open('w') 先截断为 0 字节；混入 1 个非法 UTF-8 字节的文件同样退出码 1、输出 0 行。",
+      "reproduce": "python src/cli.py batch --input data/attack_bench/in_ENC-19.jsonl --output data/attack_bench/out_ENC-19.jsonl; echo $?",
+      "severity": "中",
+      "blocking": "否",
+      "evidence": [
+        "ENC-19",
+        "ENC-20"
+      ],
+      "suggestion": "读取时按 errors='replace' 或捕获 UnicodeDecodeError 折成结构化错误（退出码 3 或 逐行 invalid_encoding）；输出先写临时文件、成功后再原子替换，避免截断既有输出。"
+    },
+    {
+      "id": "F2",
+      "title": "HTTP body 含非法 UTF-8 字节时返回 400 + 2 键 body，破坏「422 + 13 键」契约",
+      "phenomenon": "POST 原始字节 `{\"Product\": \"\\xff\"}`：实际 HTTP 400，body 键数 1，内容为 {\"detail\": \"There was an error parsing the body\"}；interface.md §10.4 规定请求体非法 JSON → 422 + invalid_body，且 §10.3 强调 422 的 body 恒为 13 键。",
+      "reproduce": "curl -s -i --noproxy '*' -X POST http://127.0.0.1:8000/predict -H 'Content-Type: application/json' --data-binary $'{\"Product\": \"\\xff\"}'",
+      "severity": "中",
+      "blocking": "否",
+      "evidence": [
+        "ENC-10"
+      ],
+      "suggestion": "在异常处理器里把 UnicodeDecodeError 折成 invalid_body（同形 422/13 键）；或在 interface.md §10.4 明示 400 是第四种响应形状，避免调用方按 13 键解析翻车。"
+    },
+    {
+      "id": "F3",
+      "title": "未知字段：CLI 静默接受，API 硬拒绝，同一 record 两条通路结论相反",
+      "phenomenon": "record 加 \"Bogus\": \"x\"：CLI batch 输出 status=ok（正常预测、无任何提示）；HTTP 返回 422 invalid_body（field=Bogus）。API 侧是文档明示的 extra=forbid（§10.4），服务层与 CLI 侧却没有这条规则。",
+      "reproduce": "python src/cli.py predict --product 'Credit reporting or other personal consumer reports' --issue 'Incorrect information on your report' --company 'EQUIFAX, INC.' --state GA --via Web --json  # 再加一个未知的 JSON 键只能走 batch；HTTP 用 curl 加 \"Bogus\"",
+      "severity": "低",
+      "blocking": "否",
+      "evidence": [
+        "STR-06",
+        "STR-12"
+      ],
+      "suggestion": "服务层 validate 记录未知键（warnings 或新错误码），或在 interface.md §3.2 明示 CLI 忽略额外键；两条通路至少要在文档里写清差异。"
+    },
+    {
+      "id": "F4",
+      "title": "NaN / Infinity 字面量被 Python JSON 解析器宽容接受，错误码与 invalid_json 的语义不符",
+      "phenomenon": "行内写 NaN：CLI 得到 missing_value（Product 被当缺失），Infinity 得到 invalid_type（当非法类型）；两者都不是文档承诺的 invalid_json。HTTP 侧同一字节返回 invalid_body（422），错误码也不同。",
+      "reproduce": "printf '%s\\n' '{\"Product\": NaN, \"Issue\": \"x\", \"Company\": \"Y\", \"State\": \"CA\", \"Submitted via\": \"Web\"}' > /tmp/nan.jsonl && python src/cli.py batch --input /tmp/nan.jsonl --output /tmp/nan_out.jsonl",
+      "severity": "低",
+      "blocking": "否",
+      "evidence": [
+        "TYP-05",
+        "TYP-06",
+        "TYP-12",
+        "TYP-13"
+      ],
+      "suggestion": "json.loads(..., parse_constant=...) 显式拒绝 NaN/Infinity → invalid_json；顺带让两条通路的错误码一致。"
+    },
+    {
+      "id": "F5",
+      "title": "HTTP body 的 UTF-8 BOM 被静默接受（200），文档未声明",
+      "phenomenon": "body 前加 EF BB BF：实际 HTTP 200、status=ok。CLI 的输入文件 BOM 是文档明确支持的（§3.2），HTTP 侧没有说明；RFC 8259 §8.1 允许忽略 BOM，所以行为可辩护，但契约缺一条。",
+      "reproduce": "printf '\\xef\\xbb\\xbf{\"Product\":\"Credit card\"}' | curl -s -i --noproxy '*' -X POST http://127.0.0.1:8000/predict -H 'Content-Type: application/json' --data-binary @-",
+      "severity": "信息",
+      "blocking": "否",
+      "evidence": [
+        "ENC-09"
+      ],
+      "suggestion": "在 §10.4 写明「BOM 被忽略」或显式剥 BOM 后再解析，避免调用方误判。"
+    },
+    {
+      "id": "F6",
+      "title": "长度校验发生在 strip 之前：199 个前导空格 + 'GA' 被判 too_long",
+      "phenomenon": "State=' '*199+'GA'（strip 后是合法两字母代码、原始长度 201）→ too_long（CLI 同：too_long）。同一份代码对「空」先 strip 再判、对「长」却用原始长度，前后不对称。",
+      "reproduce": "python -c \"import sys; sys.path.insert(0,'src'); import service as S; s=S.PredictionService('nb_v1'); print(s.predict({'Product':'Credit card','Issue':'x','Company':'Y','State':' '*199+'GA','Submitted via':'Web'})['errors'])\"",
+      "severity": "低",
+      "blocking": "否",
+      "evidence": [
+        "LEN-10",
+        "LEN-13"
+      ],
+      "suggestion": "用 stripped 长度判 too_long（与 empty_string 的判据统一），或在文档写明按原始长度计；两者选一个都行，但要让报告里的边界表自洽。"
+    },
+    {
+      "id": "F7",
+      "title": "HTTP 没有请求体体积上限：1 MB 字段被完整读入后才拒绝",
+      "phenomenon": "1,000,084 B 的 body → HTTP 422 too_long，实测 10.07 ms、服务进程 RSS 增量约 4.2 MB（采样下界）；FIELD_MAX_LEN=200 的校验发生在请求体完全解析之后。§10.8 列了无鉴权/无限流，但没列「无 body 上限」。",
+      "reproduce": "python -c \"print('{\\\"Product\\\": \\\"' + 'x'*1000000 + '\\\"}')\" > /tmp/big.json && curl -s -o /dev/null -w '%{http_code} %{time_total}\\n' --noproxy '*' -X POST http://127.0.0.1:8000/predict -H 'Content-Type: application/json' --data-binary @/tmp/big.json",
+      "severity": "中",
+      "blocking": "否",
+      "evidence": [
+        "RES-01",
+        "RES-03"
+      ],
+      "suggestion": "在网关/反向代理设 body 上限（如 64 KB），或加 ASGI 中间件按 Content-Length 早拒；文档 §10.8 补一条限制。"
+    },
+    {
+      "id": "F8",
+      "title": "不可见字符 / emoji 公司名被当作「新公司」放行，与同名真公司无法区分",
+      "phenomenon": "`EQUIFAX, INC.`、`EQUIFAX,\\u200b INC.`、`ACME 😀 LLC` 全部 200，后两者 unseen_company=true、status 落到 warning；零宽字符使一个已见公司变成「新公司」，标记存在但不区分「真新公司」与「同名异形」。State 侧同类字符则直接 422（有意的不对称）。",
+      "reproduce": "python -c \"import sys; sys.path.insert(0,'src'); import service as S; s=S.PredictionService('nb_v1'); print(s.predict({'Product':'Credit card','Issue':'x','Company':'EQUIFAX,\\u200b INC.','State':'GA','Submitted via':'Web'})['unseen_company'])\"",
+      "severity": "低",
+      "blocking": "否",
+      "evidence": [
+        "ENC-01",
+        "ENC-03",
+        "ENC-12",
+        "ENC-13"
+      ],
+      "suggestion": "Company 比较前做 NFC + 去零宽/控制字符归一化（属于改清洗契约，需单列任务）；短期至少在 docs 里提示 unseen_company 含「同名异形」。"
+    },
+    {
+      "id": "F9",
+      "title": "重复 JSON 键静默取最后一个（两条通路一致，但文档未规定）",
+      "phenomenon": "body 里 Product 出现两次（Credit card / Debt collection）：实际 200，按后者取值；CLI 文件同理。没有告警，也没有 invalid_json。若上游拼接出重复键，'用了哪一个'不可见。",
+      "reproduce": "curl -s --noproxy '*' -X POST http://127.0.0.1:8000/predict -H 'Content-Type: application/json' --data-binary '{\"Product\":\"Credit card\",\"Product\":\"Debt collection\",\"Issue\":\"x\",\"Company\":\"Y\",\"State\":\"CA\",\"Submitted via\":\"Web\"}'",
+      "severity": "信息",
+      "blocking": "否",
+      "evidence": [
+        "ENC-11"
+      ],
+      "suggestion": "用 object_pairs_hook 检测重复键 → invalid_json/invalid_body；或文档说明后者覆盖。"
+    },
+    {
+      "id": "F10",
+      "title": "同一坏输入的 error code 词表因 Provider 而异",
+      "phenomenon": "非 object body：CLI=invalid_record、API=invalid_body；非法 JSON：CLI=invalid_json、API=invalid_body。两者都能被文档分别解释（§5.1 vs §10.4），但下游按 code 统计拒绝原因时需要一张跨通路映射表。",
+      "reproduce": "对比 data/attack_results.json 的 STR-13（CLI）与 STR-01（API）两条记录",
+      "severity": "信息",
+      "blocking": "否",
+      "evidence": [
+        "STR-01",
+        "STR-13",
+        "STR-14"
+      ],
+      "suggestion": "在 interface.md §5.1 加一列「HTTP 侧对应 code」，或在报告里给出映射表。"
+    }
+  ]
+}
