@@ -1,0 +1,182 @@
+{
+  "artifact": {
+    "contents": [
+      "encoder(OneHotEncoder)",
+      "model(MultinomialNB)",
+      "label_to_code",
+      "code_to_label",
+      "features",
+      "classes"
+    ],
+    "file": "nb_v0.joblib",
+    "format": "cfpb-nb-bundle/1"
+  },
+  "constraints": {
+    "feature_columns": [
+      "Product",
+      "Issue",
+      "Company",
+      "State",
+      "Submitted via"
+    ],
+    "memory_budget_gb": 4.0
+  },
+  "encoder": {
+    "dtype": "float32",
+    "feature_cardinalities": {
+      "Company": 6318,
+      "Issue": 166,
+      "Product": 14,
+      "State": 64,
+      "Submitted via": 6
+    },
+    "handle_unknown": "ignore",
+    "n_features": 6568,
+    "nnz_millions": 15.82,
+    "sparse_output": true
+  },
+  "environment": {
+    "joblib": "1.5.2",
+    "numpy": "2.3.5",
+    "pandas": "2.3.3",
+    "python": "3.13.9",
+    "python_implementation": "CPython",
+    "scikit_learn": "1.7.2"
+  },
+  "labels": {
+    "classes": [
+      "Closed with explanation",
+      "Closed with non-monetary relief",
+      "Closed with monetary relief"
+    ],
+    "label_to_code": {
+      "Closed with explanation": 0,
+      "Closed with monetary relief": 2,
+      "Closed with non-monetary relief": 1
+    },
+    "note": "概率列序 = classes 顺序 = 训练时的整数类别码 0/1/2"
+  },
+  "measurements": {
+    "encode_seconds": 5.65,
+    "fingerprint_seconds": 0.31,
+    "fit_seconds": 0.56,
+    "peak_rss_mb": 830.4,
+    "serialize_seconds": 0.03,
+    "total_seconds": 6.72
+  },
+  "model": "MultinomialNB",
+  "retraining_audit": {
+    "deployment_outcome": "门禁拒绝：未切换为线上版本，产物保留供审计与复现",
+    "gate": {
+      "checks": [
+        {
+          "allowed_floor": 0.540829,
+          "candidate": 0.535363,
+          "delta": -0.010466,
+          "incumbent": 0.545829,
+          "margin_vs_floor": -0.005466,
+          "metric": "macro_f1",
+          "passed": false,
+          "short": "macro_f1",
+          "tolerance": 0.005
+        },
+        {
+          "allowed_floor": 0.189752,
+          "candidate": 0.204452,
+          "delta": 0.0047,
+          "incumbent": 0.199752,
+          "margin_vs_floor": 0.0147,
+          "metric": "monetary_precision",
+          "passed": true,
+          "short": "monetary_precision",
+          "tolerance": 0.01
+        }
+      ],
+      "decision": "reject",
+      "deltas": {
+        "macro_f1": -0.010466,
+        "monetary_precision": 0.0047
+      },
+      "evaluated_at": "2026-12-15T23:09:26+08:00",
+      "evidence_file": "data/retrain_drill.json",
+      "failed_metrics": [
+        "macro_f1"
+      ],
+      "incumbent_version": "nb_v1",
+      "rule": "候选在 2023 全年验证切片（1,291,331 行，train 内最新年份）上须同时满足：macro F1 ≥ nb_v1 - 0.005 且 monetary precision ≥ nb_v1 - 0.010；两项任一失败即 reject，服务指针保持当前版本",
+      "tolerances": {
+        "macro_f1": 0.005,
+        "monetary_precision": 0.01
+      },
+      "validation_slice": "2023-01-01 ~ 2023-12-31（1,291,331 行）"
+    },
+    "role": "模拟旧版本/候选（用 ≤2022 切片重训）",
+    "task": "阶段四 T10 重训演练",
+    "training_slice": {
+      "date_max": "2022-12-31",
+      "date_min": "2011-12-01",
+      "rows": 3164780,
+      "source": "data/train.parquet"
+    },
+    "trigger": {
+      "kind": "drill_simulated_periodic",
+      "note": "演练模拟定期重训；生产触发条件见 docs/retraining_ops.md",
+      "script": "scripts_dev/retrain_drill.py"
+    }
+  },
+  "seed": "MultinomialNB 为确定性算法，无随机状态",
+  "trained_at": "2026-12-15T15:09:18+00:00",
+  "training": {
+    "alpha": 0.1,
+    "class_counts": {
+      "Closed with explanation": 2514966,
+      "Closed with monetary relief": 126294,
+      "Closed with non-monetary relief": 523520
+    },
+    "columns_used": [
+      "Complaint ID",
+      "Date received",
+      "Product",
+      "Issue",
+      "Company",
+      "State",
+      "Submitted via",
+      "Company response to consumer"
+    ],
+    "fingerprint": {
+      "algorithm": "sha256-sorted-complaint-id-v1",
+      "description": "域前缀 'cfpb-train-fingerprint/v1\\0' + 行数(8 字节小端 uint64) + 排序后 Complaint ID 按 100 万行分块的 int64 小端 C 序字节流，依次追加进 sha256；排序使指纹与行序无关，缺失 ID 记 -1",
+      "n_missing_ids": 0,
+      "n_rows": 3164780,
+      "sha256": "ad1f168572de924969515a3e80a2dc786e8256bb123f35722a0dfb675dca7427"
+    },
+    "guard": {
+      "fit_date_max": "2022-12-31",
+      "fit_date_min": "2011-12-01",
+      "leakage_check": "PASS",
+      "n_fit_rows": 3164780,
+      "train_cutoff": "2023-12-31"
+    },
+    "rows": 3164780,
+    "train_path": "data/train.parquet[Date received<=2022-12-31]"
+  },
+  "validation_metrics": {
+    "model_key": "naive_bayes",
+    "note": "只记指针不复制数值：指标的唯一事实源是阶段三产物，卡片复述会二次漂移",
+    "pointers": {
+      "accuracy": "results[key=naive_bayes].accuracy",
+      "ci_hi": "results[key=naive_bayes].ci_hi",
+      "ci_lo": "results[key=naive_bayes].ci_lo",
+      "confusion_matrix": "results[key=naive_bayes].confusion_matrix",
+      "f1_explanation": "results[key=naive_bayes].f1_explanation",
+      "f1_monetary": "results[key=naive_bayes].f1_monetary",
+      "f1_non_monetary": "results[key=naive_bayes].f1_non_monetary",
+      "macro_f1": "results[key=naive_bayes].macro_f1",
+      "per_class": "results[key=naive_bayes].per_class",
+      "tuning_trail": "tuning.naive_bayes"
+    },
+    "selection_protocol": "meta.protocol.tuning_split / meta.protocol.selection_rule",
+    "source": "data/model_comparison.json"
+  },
+  "version": "nb_v0"
+}

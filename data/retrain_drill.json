@@ -1,0 +1,1081 @@
+{
+  "meta": {
+    "task": "阶段四 T10 重训运维设计与一次模拟演练",
+    "generated_at": "2026-12-15T23:09:37+08:00",
+    "script": "scripts_dev/retrain_drill.py",
+    "python": "3.13.9",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "sklearn": "1.7.2",
+    "train_path": "data/train.parquet",
+    "test_used": false,
+    "test_read_count": 0,
+    "read_files": [
+      "data/train.parquet",
+      "models/nb_v1.joblib",
+      "models/nb_v1.model_card.json",
+      "data/system_eval.json",
+      "data/tau_calibration.json"
+    ],
+    "tolerances": {
+      "macro_f1": 0.005,
+      "monetary_precision": 0.01,
+      "rationale": "预注册常量（先于演练结果写死）：macro F1 容差 0.005 ≈ 1% 相对降幅，远大于 2023 全量切片上 bootstrap 95% CI 半宽；monetary precision 容差 0.010 ≈ 5% 相对降幅，约为稀有类 precision 二项标准误的 7 倍。两者是业务等价带而非抽样噪声：允许轻微波动，不接受实质变差。",
+      "incumbent_macro_f1_bootstrap_ci_width": 0.002712,
+      "incumbent_monetary_precision_se": 0.001374
+    },
+    "figure_files": [
+      "fig23_version_timeline.png",
+      "fig23_gate_decision.png",
+      "fig23_retrain_cost.png"
+    ],
+    "output_file": "data/retrain_drill.json",
+    "figures_generated": true
+  },
+  "protocol": {
+    "split_function": "model_full.split_train_internal → model_pilot.time_split",
+    "sub_train_end": "2022-12-31",
+    "validation_start": "2023-01-01",
+    "validation_end": "2023-12-31",
+    "seed": 42,
+    "nb_alpha": 0.1,
+    "score_chunk_rows": 200000
+  },
+  "split": {
+    "sub_train_rows": 3164780,
+    "sub_train_date_min": "2011-12-01",
+    "sub_train_date_max": "2022-12-31",
+    "validation_rows": 1291331,
+    "validation_date_min": "2023-01-01",
+    "validation_date_max": "2023-12-31",
+    "disjoint": true
+  },
+  "probe_records": [
+    {
+      "Product": "Debt collection",
+      "Issue": "Took or threatened to take negative or legal action",
+      "Company": "Protas, Spivok & Collins. LLC",
+      "State": "VA",
+      "Submitted via": "Web"
+    },
+    {
+      "Product": "Credit reporting or other personal consumer reports",
+      "Issue": "Problem with a credit reporting company's investigation into an existing problem",
+      "Company": "TRANSUNION INTERMEDIATE HOLDINGS, INC.",
+      "State": "CA",
+      "Submitted via": "Web"
+    },
+    {
+      "Product": "Credit card",
+      "Issue": "Problem with a purchase shown on your statement",
+      "Company": "NAVY FEDERAL CREDIT UNION",
+      "State": "IL",
+      "Submitted via": "Web"
+    }
+  ],
+  "versions": {
+    "incumbent": {
+      "version": "nb_v1",
+      "role": "当前线上版本（基准）",
+      "train_rows": 4456111,
+      "train_date_min": "2011-12-01",
+      "train_date_max": "2023-12-31",
+      "model": "MultinomialNB",
+      "alpha": 0.1,
+      "trained_at": "2026-12-12T16:01:52+00:00",
+      "joblib": "models/nb_v1.joblib",
+      "card": "models/nb_v1.model_card.json",
+      "sha256_before": {
+        "joblib_sha256": "dda6a778029d6b93b4f9002341dc2381ba2e0cbacfc6462ce507824dae33260d",
+        "card_sha256": "51144ad603f64658bf1184f6e81b3eb7e0afb7b412088f555b95ffb39f99700e",
+        "joblib_bytes": 133951,
+        "card_bytes": 3667
+      },
+      "sha256_after": {
+        "joblib_sha256": "dda6a778029d6b93b4f9002341dc2381ba2e0cbacfc6462ce507824dae33260d",
+        "card_sha256": "51144ad603f64658bf1184f6e81b3eb7e0afb7b412088f555b95ffb39f99700e",
+        "joblib_bytes": 133951,
+        "card_bytes": 3667
+      },
+      "unchanged": true
+    },
+    "candidate": {
+      "version": "nb_v0",
+      "role": "模拟旧版本/候选：用 ≤2022 切片重训，时间更早、数据更少",
+      "train_rows": 3164780,
+      "train_date_min": "2011-12-01",
+      "train_date_max": "2022-12-31",
+      "model": "MultinomialNB",
+      "alpha": 0.1,
+      "trained_at": "2026-12-15T15:09:18+00:00",
+      "joblib": "models/nb_v0.joblib",
+      "card": "models/nb_v0.model_card.json",
+      "joblib_bytes": 125807,
+      "joblib_sha256": "86c2c3e9eed80b2cedfcca1795400fdafdf791c4902ed7e4dc8b231d495216d0",
+      "card_path": "models/nb_v0.model_card.json",
+      "measurements": {
+        "fingerprint_seconds": 0.31,
+        "encode_seconds": 5.65,
+        "fit_seconds": 0.56,
+        "serialize_seconds": 0.03,
+        "total_seconds": 6.72,
+        "peak_rss_mb": 830.4
+      },
+      "gate_decision": "reject"
+    },
+    "rejection_candidate": {
+      "version": "nb_drill_bad",
+      "role": "故意损坏候选（标签循环错位 +1），只写临时目录后清理",
+      "train_rows": 20000,
+      "bad_seed": 42,
+      "artifact_dir": "C:\\Users\\ASUS\\AppData\\Local\\Temp\\cfpb_bad_candidate_ywqwk68c",
+      "artifact_persisted": false,
+      "artifact_in_models_dir": false,
+      "measurements": {
+        "fingerprint_seconds": 0.0,
+        "encode_seconds": 0.05,
+        "fit_seconds": 0.01,
+        "serialize_seconds": 0.01,
+        "total_seconds": 0.16,
+        "peak_rss_mb": 350.6
+      }
+    }
+  },
+  "gate": {
+    "rule": "候选在 2023 全年验证切片（1,291,331 行，train 内最新年份）上须同时满足：macro F1 ≥ nb_v1 - 0.005 且 monetary precision ≥ nb_v1 - 0.010；两项任一失败即 reject，服务指针保持当前版本",
+    "tolerances": {
+      "macro_f1": 0.005,
+      "monetary_precision": 0.01
+    },
+    "checks": [
+      {
+        "metric": "macro_f1",
+        "short": "macro_f1",
+        "incumbent": 0.545829,
+        "candidate": 0.535363,
+        "delta": -0.010466,
+        "tolerance": 0.005,
+        "allowed_floor": 0.540829,
+        "margin_vs_floor": -0.005466,
+        "passed": false
+      },
+      {
+        "metric": "monetary_precision",
+        "short": "monetary_precision",
+        "incumbent": 0.199752,
+        "candidate": 0.204452,
+        "delta": 0.0047,
+        "tolerance": 0.01,
+        "allowed_floor": 0.189752,
+        "margin_vs_floor": 0.0147,
+        "passed": true
+      }
+    ],
+    "deltas": {
+      "macro_f1": -0.010466,
+      "monetary_precision": 0.0047
+    },
+    "failed_metrics": [
+      "macro_f1"
+    ],
+    "decision": "reject",
+    "incumbent": {
+      "n_rows": 1291331,
+      "accuracy": 0.64395,
+      "error_rate": 0.35605,
+      "macro_f1": 0.545829,
+      "macro_f1_ci95": {
+        "lo": 0.544461,
+        "hi": 0.547173,
+        "width": 0.002712,
+        "boot_std": 0.000722,
+        "n_boot": 1000,
+        "seed": 42
+      },
+      "per_class": {
+        "Closed with explanation": {
+          "precision": 0.733304,
+          "recall": 0.592863,
+          "f1": 0.655648,
+          "support": 726621
+        },
+        "Closed with non-monetary relief": {
+          "precision": 0.619896,
+          "recall": 0.705163,
+          "f1": 0.659786,
+          "support": 544355
+        },
+        "Closed with monetary relief": {
+          "precision": 0.199752,
+          "recall": 0.830607,
+          "f1": 0.322053,
+          "support": 20355
+        }
+      },
+      "confusion_matrix": [
+        [
+          430787,
+          235148,
+          60686
+        ],
+        [
+          153449,
+          383859,
+          7047
+        ],
+        [
+          3224,
+          224,
+          16907
+        ]
+      ],
+      "monetary_precision": 0.199752,
+      "monetary_recall": 0.830607,
+      "monetary_f1": 0.322053
+    },
+    "candidate": {
+      "n_rows": 1291331,
+      "accuracy": 0.628086,
+      "error_rate": 0.371914,
+      "macro_f1": 0.535363,
+      "macro_f1_ci95": {
+        "lo": 0.533948,
+        "hi": 0.536717,
+        "width": 0.002769,
+        "boot_std": 0.000722,
+        "n_boot": 1000,
+        "seed": 42
+      },
+      "per_class": {
+        "Closed with explanation": {
+          "precision": 0.706288,
+          "recall": 0.595681,
+          "f1": 0.646286,
+          "support": 726621
+        },
+        "Closed with non-monetary relief": {
+          "precision": 0.605,
+          "recall": 0.664577,
+          "f1": 0.633391,
+          "support": 544355
+        },
+        "Closed with monetary relief": {
+          "precision": 0.204452,
+          "recall": 0.80899,
+          "f1": 0.326412,
+          "support": 20355
+        }
+      },
+      "confusion_matrix": [
+        [
+          432834,
+          236082,
+          57705
+        ],
+        [
+          176219,
+          361766,
+          6370
+        ],
+        [
+          3776,
+          112,
+          16467
+        ]
+      ],
+      "monetary_precision": 0.204452,
+      "monetary_recall": 0.80899,
+      "monetary_f1": 0.326412
+    },
+    "scoring_seconds": {
+      "nb_v1": 3.1,
+      "nb_v0": 3.87,
+      "total_wall": 7.18
+    },
+    "validation_slice": {
+      "path": "data/train.parquet",
+      "date_min": "2023-01-01",
+      "date_max": "2023-12-31",
+      "rows": 1291331,
+      "note": "nb_v0 未见过 2023（严格时间外）；nb_v1 训练含 2023，其指标为拟合内口径（偏乐观），门禁比较对候选更保守"
+    },
+    "precision_se": 0.001374263587366498
+  },
+  "service_after_rejection": {
+    "resolved_model_version": "nb_v1",
+    "startup_to_ready_ms": 96.69,
+    "version_payload_model_version": "nb_v1",
+    "signature_equals_baseline": true,
+    "predictions": [
+      {
+        "status": "ok",
+        "model_version": "nb_v1",
+        "prediction": "Closed with explanation",
+        "max_probability": 0.995715,
+        "probabilities": {
+          "Closed with explanation": 0.995715,
+          "Closed with non-monetary relief": 0.004192,
+          "Closed with monetary relief": 9.3e-05
+        },
+        "needs_review": false,
+        "warning_count": 0,
+        "http_status": 200
+      },
+      {
+        "status": "ok",
+        "model_version": "nb_v1",
+        "prediction": "Closed with non-monetary relief",
+        "max_probability": 0.748004,
+        "probabilities": {
+          "Closed with explanation": 0.251994,
+          "Closed with non-monetary relief": 0.748004,
+          "Closed with monetary relief": 1e-06
+        },
+        "needs_review": false,
+        "warning_count": 0,
+        "http_status": 200
+      },
+      {
+        "status": "ok",
+        "model_version": "nb_v1",
+        "prediction": "Closed with monetary relief",
+        "max_probability": 0.78212,
+        "probabilities": {
+          "Closed with explanation": 0.214265,
+          "Closed with non-monetary relief": 0.003615,
+          "Closed with monetary relief": 0.78212
+        },
+        "needs_review": true,
+        "warning_count": 1,
+        "http_status": 200
+      }
+    ],
+    "nb_v1_unchanged": true
+  },
+  "rejection_drill": {
+    "version": "nb_drill_bad",
+    "construction": "≤2022 切片抽样 20,000 行（seed=42）+ 标签循环错位 +1",
+    "training_slice": {
+      "rows": 20000,
+      "date_min": "2012-02-01",
+      "date_max": "2022-12-31",
+      "label_shift": {
+        "Closed with explanation": "Closed with non-monetary relief",
+        "Closed with non-monetary relief": "Closed with monetary relief",
+        "Closed with monetary relief": "Closed with explanation"
+      }
+    },
+    "train_wall_seconds": 0.179,
+    "train": {
+      "train_bundle_seconds": 0.141,
+      "serialize_seconds": 0.006,
+      "self_check_seconds": 0.016,
+      "total_seconds": 0.163,
+      "peak_rss_mb": 350.6,
+      "bundle_bytes": 27943,
+      "bundle_sha256": "8a77a3260ebfeccad90f8669c4fac4ec430194c02f2de817603f4ca0105251c1"
+    },
+    "structural_startup_check": {
+      "started": true,
+      "model_version": "nb_drill_bad",
+      "health_http": 200,
+      "health_status": "ok",
+      "health_checks": {
+        "service": true,
+        "bundle_present": true,
+        "card_present": true,
+        "sklearn_match": true
+      },
+      "bundle_format": "cfpb-nb-bundle/1",
+      "sklearn_version": "1.7.2",
+      "card_sklearn_version": "1.7.2",
+      "features_match": true,
+      "note": "格式号/版本号/特征顺序/sklearn 版本全部通过，服务可正常启动"
+    },
+    "metrics": {
+      "n_rows": 1291331,
+      "accuracy": 0.187784,
+      "error_rate": 0.812216,
+      "macro_f1": 0.151299,
+      "macro_f1_ci95": {
+        "lo": 0.150794,
+        "hi": 0.151801,
+        "width": 0.001007,
+        "boot_std": 0.000259,
+        "n_boot": 1000,
+        "seed": 42
+      },
+      "per_class": {
+        "Closed with explanation": {
+          "precision": 0.712388,
+          "recall": 0.072914,
+          "f1": 0.132288,
+          "support": 726621
+        },
+        "Closed with non-monetary relief": {
+          "precision": 0.298438,
+          "recall": 0.34797,
+          "f1": 0.321306,
+          "support": 544355
+        },
+        "Closed with monetary relief": {
+          "precision": 0.000156,
+          "recall": 0.004471,
+          "f1": 0.000302,
+          "support": 20355
+        }
+      },
+      "confusion_matrix": [
+        [
+          52981,
+          440692,
+          232948
+        ],
+        [
+          5716,
+          189419,
+          349220
+        ],
+        [
+          15674,
+          4590,
+          91
+        ]
+      ],
+      "monetary_precision": 0.000156,
+      "monetary_recall": 0.004471,
+      "monetary_f1": 0.000302
+    },
+    "gate": {
+      "rule": "候选在 2023 全年验证切片（1,291,331 行，train 内最新年份）上须同时满足：macro F1 ≥ nb_v1 - 0.005 且 monetary precision ≥ nb_v1 - 0.010；两项任一失败即 reject，服务指针保持当前版本",
+      "tolerances": {
+        "macro_f1": 0.005,
+        "monetary_precision": 0.01
+      },
+      "checks": [
+        {
+          "metric": "macro_f1",
+          "short": "macro_f1",
+          "incumbent": 0.545829,
+          "candidate": 0.151299,
+          "delta": -0.39453,
+          "tolerance": 0.005,
+          "allowed_floor": 0.540829,
+          "margin_vs_floor": -0.38953,
+          "passed": false
+        },
+        {
+          "metric": "monetary_precision",
+          "short": "monetary_precision",
+          "incumbent": 0.199752,
+          "candidate": 0.000156,
+          "delta": -0.199596,
+          "tolerance": 0.01,
+          "allowed_floor": 0.189752,
+          "margin_vs_floor": -0.189596,
+          "passed": false
+        }
+      ],
+      "deltas": {
+        "macro_f1": -0.39453,
+        "monetary_precision": -0.199596
+      },
+      "failed_metrics": [
+        "macro_f1",
+        "monetary_precision"
+      ],
+      "decision": "reject",
+      "incumbent": {
+        "n_rows": 1291331,
+        "accuracy": 0.64395,
+        "error_rate": 0.35605,
+        "macro_f1": 0.545829,
+        "macro_f1_ci95": {
+          "lo": 0.544461,
+          "hi": 0.547173,
+          "width": 0.002712,
+          "boot_std": 0.000722,
+          "n_boot": 1000,
+          "seed": 42
+        },
+        "per_class": {
+          "Closed with explanation": {
+            "precision": 0.733304,
+            "recall": 0.592863,
+            "f1": 0.655648,
+            "support": 726621
+          },
+          "Closed with non-monetary relief": {
+            "precision": 0.619896,
+            "recall": 0.705163,
+            "f1": 0.659786,
+            "support": 544355
+          },
+          "Closed with monetary relief": {
+            "precision": 0.199752,
+            "recall": 0.830607,
+            "f1": 0.322053,
+            "support": 20355
+          }
+        },
+        "confusion_matrix": [
+          [
+            430787,
+            235148,
+            60686
+          ],
+          [
+            153449,
+            383859,
+            7047
+          ],
+          [
+            3224,
+            224,
+            16907
+          ]
+        ],
+        "monetary_precision": 0.199752,
+        "monetary_recall": 0.830607,
+        "monetary_f1": 0.322053
+      },
+      "candidate": {
+        "n_rows": 1291331,
+        "accuracy": 0.187784,
+        "error_rate": 0.812216,
+        "macro_f1": 0.151299,
+        "macro_f1_ci95": {
+          "lo": 0.150794,
+          "hi": 0.151801,
+          "width": 0.001007,
+          "boot_std": 0.000259,
+          "n_boot": 1000,
+          "seed": 42
+        },
+        "per_class": {
+          "Closed with explanation": {
+            "precision": 0.712388,
+            "recall": 0.072914,
+            "f1": 0.132288,
+            "support": 726621
+          },
+          "Closed with non-monetary relief": {
+            "precision": 0.298438,
+            "recall": 0.34797,
+            "f1": 0.321306,
+            "support": 544355
+          },
+          "Closed with monetary relief": {
+            "precision": 0.000156,
+            "recall": 0.004471,
+            "f1": 0.000302,
+            "support": 20355
+          }
+        },
+        "confusion_matrix": [
+          [
+            52981,
+            440692,
+            232948
+          ],
+          [
+            5716,
+            189419,
+            349220
+          ],
+          [
+            15674,
+            4590,
+            91
+          ]
+        ],
+        "monetary_precision": 0.000156,
+        "monetary_recall": 0.004471,
+        "monetary_f1": 0.000302
+      },
+      "scoring_seconds": {
+        "nb_drill_bad": 3.687
+      }
+    },
+    "decision": "reject",
+    "failed_metrics": [
+      "macro_f1",
+      "monetary_precision"
+    ],
+    "service_after_rejection": {
+      "resolved_model_version": "nb_v1",
+      "pointer_kept_nb_v1": true
+    },
+    "nb_v1_hashes_after": {
+      "joblib_sha256": "dda6a778029d6b93b4f9002341dc2381ba2e0cbacfc6462ce507824dae33260d",
+      "card_sha256": "51144ad603f64658bf1184f6e81b3eb7e0afb7b412088f555b95ffb39f99700e",
+      "joblib_bytes": 133951,
+      "card_bytes": 3667
+    },
+    "nb_v1_unchanged": true,
+    "artifact": {
+      "temporary_dir": "C:\\Users\\ASUS\\AppData\\Local\\Temp\\cfpb_bad_candidate_ywqwk68c",
+      "cleaned_up": true,
+      "in_models_dir": false
+    },
+    "models_dir_files_after": [
+      "nb_v0.joblib",
+      "nb_v0.model_card.json",
+      "nb_v1.joblib",
+      "nb_v1.model_card.json"
+    ],
+    "eval_seconds": 3.79
+  },
+  "rollback_drill": {
+    "baseline": {
+      "requested_version": "nb_v1",
+      "resolved_model_version": "nb_v1",
+      "bundle_path": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\models\\nb_v1.joblib",
+      "card_path": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\models\\nb_v1.model_card.json",
+      "construct_ms": 10.11,
+      "probe_seconds_ms": 86.11,
+      "startup_to_ready_ms": 96.21,
+      "health_http": 200,
+      "health_ok": true,
+      "health_status": "ok",
+      "health_checks": {
+        "service": true,
+        "bundle_present": true,
+        "card_present": true,
+        "sklearn_match": true
+      },
+      "version_payload": {
+        "model_version": "nb_v1",
+        "bundle_format": "cfpb-nb-bundle/1",
+        "bundle_path": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\models\\nb_v1.joblib",
+        "sklearn_version": "1.7.2",
+        "card_sklearn_version": "1.7.2",
+        "features": [
+          "Product",
+          "Issue",
+          "Company",
+          "State",
+          "Submitted via"
+        ],
+        "classes": [
+          "Closed with explanation",
+          "Closed with non-monetary relief",
+          "Closed with monetary relief"
+        ],
+        "tau": 0.55,
+        "fingerprint": {
+          "algorithm": "sha256-sorted-complaint-id-v1",
+          "description": "域前缀 'cfpb-train-fingerprint/v1\\0' + 行数(8 字节小端 uint64) + 排序后 Complaint ID 按 100 万行分块的 int64 小端 C 序字节流，依次追加进 sha256；排序使指纹与行序无关，缺失 ID 记 -1",
+          "n_missing_ids": 0,
+          "n_rows": 4456111,
+          "sha256": "cdfa06fad115ae6f0db901b01f6294b76cd2e49a70285af780b55813e23c6667"
+        }
+      },
+      "predictions": [
+        {
+          "status": "ok",
+          "model_version": "nb_v1",
+          "prediction": "Closed with explanation",
+          "max_probability": 0.995715,
+          "probabilities": {
+            "Closed with explanation": 0.995715,
+            "Closed with non-monetary relief": 0.004192,
+            "Closed with monetary relief": 9.3e-05
+          },
+          "needs_review": false,
+          "warning_count": 0,
+          "http_status": 200
+        },
+        {
+          "status": "ok",
+          "model_version": "nb_v1",
+          "prediction": "Closed with non-monetary relief",
+          "max_probability": 0.748004,
+          "probabilities": {
+            "Closed with explanation": 0.251994,
+            "Closed with non-monetary relief": 0.748004,
+            "Closed with monetary relief": 1e-06
+          },
+          "needs_review": false,
+          "warning_count": 0,
+          "http_status": 200
+        },
+        {
+          "status": "ok",
+          "model_version": "nb_v1",
+          "prediction": "Closed with monetary relief",
+          "max_probability": 0.78212,
+          "probabilities": {
+            "Closed with explanation": 0.214265,
+            "Closed with non-monetary relief": 0.003615,
+            "Closed with monetary relief": 0.78212
+          },
+          "needs_review": true,
+          "warning_count": 1,
+          "http_status": 200
+        }
+      ]
+    },
+    "rollback_to": {
+      "requested_version": "nb_v0",
+      "resolved_model_version": "nb_v0",
+      "bundle_path": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\models\\nb_v0.joblib",
+      "card_path": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\models\\nb_v0.model_card.json",
+      "construct_ms": 22.23,
+      "probe_seconds_ms": 77.88,
+      "startup_to_ready_ms": 100.11,
+      "health_http": 200,
+      "health_ok": true,
+      "health_status": "ok",
+      "health_checks": {
+        "service": true,
+        "bundle_present": true,
+        "card_present": true,
+        "sklearn_match": true
+      },
+      "version_payload": {
+        "model_version": "nb_v0",
+        "bundle_format": "cfpb-nb-bundle/1",
+        "bundle_path": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\models\\nb_v0.joblib",
+        "sklearn_version": "1.7.2",
+        "card_sklearn_version": "1.7.2",
+        "features": [
+          "Product",
+          "Issue",
+          "Company",
+          "State",
+          "Submitted via"
+        ],
+        "classes": [
+          "Closed with explanation",
+          "Closed with non-monetary relief",
+          "Closed with monetary relief"
+        ],
+        "tau": 0.55,
+        "fingerprint": {
+          "algorithm": "sha256-sorted-complaint-id-v1",
+          "description": "域前缀 'cfpb-train-fingerprint/v1\\0' + 行数(8 字节小端 uint64) + 排序后 Complaint ID 按 100 万行分块的 int64 小端 C 序字节流，依次追加进 sha256；排序使指纹与行序无关，缺失 ID 记 -1",
+          "n_missing_ids": 0,
+          "n_rows": 3164780,
+          "sha256": "ad1f168572de924969515a3e80a2dc786e8256bb123f35722a0dfb675dca7427"
+        }
+      },
+      "predictions": [
+        {
+          "status": "ok",
+          "model_version": "nb_v0",
+          "prediction": "Closed with explanation",
+          "max_probability": 0.988515,
+          "probabilities": {
+            "Closed with explanation": 0.988515,
+            "Closed with non-monetary relief": 0.011394,
+            "Closed with monetary relief": 9.2e-05
+          },
+          "needs_review": false,
+          "warning_count": 0,
+          "http_status": 200
+        },
+        {
+          "status": "ok",
+          "model_version": "nb_v0",
+          "prediction": "Closed with non-monetary relief",
+          "max_probability": 0.563889,
+          "probabilities": {
+            "Closed with explanation": 0.436109,
+            "Closed with non-monetary relief": 0.563889,
+            "Closed with monetary relief": 2e-06
+          },
+          "needs_review": false,
+          "warning_count": 0,
+          "http_status": 200
+        },
+        {
+          "status": "ok",
+          "model_version": "nb_v0",
+          "prediction": "Closed with monetary relief",
+          "max_probability": 0.725927,
+          "probabilities": {
+            "Closed with explanation": 0.265796,
+            "Closed with non-monetary relief": 0.008276,
+            "Closed with monetary relief": 0.725927
+          },
+          "needs_review": true,
+          "warning_count": 1,
+          "http_status": 200
+        }
+      ]
+    },
+    "restored": {
+      "requested_version": "nb_v1",
+      "resolved_model_version": "nb_v1",
+      "bundle_path": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\models\\nb_v1.joblib",
+      "card_path": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\models\\nb_v1.model_card.json",
+      "construct_ms": 10.78,
+      "probe_seconds_ms": 84.19,
+      "startup_to_ready_ms": 94.98,
+      "health_http": 200,
+      "health_ok": true,
+      "health_status": "ok",
+      "health_checks": {
+        "service": true,
+        "bundle_present": true,
+        "card_present": true,
+        "sklearn_match": true
+      },
+      "version_payload": {
+        "model_version": "nb_v1",
+        "bundle_format": "cfpb-nb-bundle/1",
+        "bundle_path": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\models\\nb_v1.joblib",
+        "sklearn_version": "1.7.2",
+        "card_sklearn_version": "1.7.2",
+        "features": [
+          "Product",
+          "Issue",
+          "Company",
+          "State",
+          "Submitted via"
+        ],
+        "classes": [
+          "Closed with explanation",
+          "Closed with non-monetary relief",
+          "Closed with monetary relief"
+        ],
+        "tau": 0.55,
+        "fingerprint": {
+          "algorithm": "sha256-sorted-complaint-id-v1",
+          "description": "域前缀 'cfpb-train-fingerprint/v1\\0' + 行数(8 字节小端 uint64) + 排序后 Complaint ID 按 100 万行分块的 int64 小端 C 序字节流，依次追加进 sha256；排序使指纹与行序无关，缺失 ID 记 -1",
+          "n_missing_ids": 0,
+          "n_rows": 4456111,
+          "sha256": "cdfa06fad115ae6f0db901b01f6294b76cd2e49a70285af780b55813e23c6667"
+        }
+      },
+      "predictions": [
+        {
+          "status": "ok",
+          "model_version": "nb_v1",
+          "prediction": "Closed with explanation",
+          "max_probability": 0.995715,
+          "probabilities": {
+            "Closed with explanation": 0.995715,
+            "Closed with non-monetary relief": 0.004192,
+            "Closed with monetary relief": 9.3e-05
+          },
+          "needs_review": false,
+          "warning_count": 0,
+          "http_status": 200
+        },
+        {
+          "status": "ok",
+          "model_version": "nb_v1",
+          "prediction": "Closed with non-monetary relief",
+          "max_probability": 0.748004,
+          "probabilities": {
+            "Closed with explanation": 0.251994,
+            "Closed with non-monetary relief": 0.748004,
+            "Closed with monetary relief": 1e-06
+          },
+          "needs_review": false,
+          "warning_count": 0,
+          "http_status": 200
+        },
+        {
+          "status": "ok",
+          "model_version": "nb_v1",
+          "prediction": "Closed with monetary relief",
+          "max_probability": 0.78212,
+          "probabilities": {
+            "Closed with explanation": 0.214265,
+            "Closed with non-monetary relief": 0.003615,
+            "Closed with monetary relief": 0.78212
+          },
+          "needs_review": true,
+          "warning_count": 1,
+          "http_status": 200
+        }
+      ]
+    },
+    "verification": {
+      "config_pointer_env": "CFPB_MODEL_VERSION",
+      "baseline_env_pointer": "未设置 → 默认 nb_v1",
+      "rollback_env_pointer": "CFPB_MODEL_VERSION=nb_v0",
+      "restored_env_pointer": "清除 → 默认 nb_v1",
+      "app_default_version_baseline": "nb_v1",
+      "app_default_version_rollback": "nb_v0",
+      "app_default_version_restored": "nb_v1",
+      "model_version_changed_probes": 3,
+      "prediction_label_changed_probes": 0,
+      "status_changed_probes": 0,
+      "max_abs_probability_delta": 0.184115,
+      "probe_count": 3,
+      "restored_identical_to_baseline": true,
+      "in_process_rollback_construct_ms": 22.23,
+      "in_process_rollback_startup_to_ready_ms": 100.11,
+      "in_process_restore_startup_to_ready_ms": 94.98,
+      "cli_rollback_to_nb_v0": {
+        "command": "\"python.exe\" src/cli.py version --model-version nb_v0 --json",
+        "returncode": 0,
+        "wall_seconds": 3.261,
+        "model_version": "nb_v0",
+        "bundle_path": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\models\\nb_v0.joblib",
+        "fingerprint_sha256": "ad1f168572de924969515a3e80a2dc786e8256bb123f35722a0dfb675dca7427"
+      },
+      "cli_restored_nb_v1": {
+        "command": "\"python.exe\" src/cli.py version --model-version nb_v1 --json",
+        "returncode": 0,
+        "wall_seconds": 3.359,
+        "model_version": "nb_v1",
+        "bundle_path": "D:\\Project\\2026python\\cfpb-project\\cfpb-complaint-analysis\\models\\nb_v1.joblib",
+        "fingerprint_sha256": "cdfa06fad115ae6f0db901b01f6294b76cd2e49a70285af780b55813e23c6667"
+      },
+      "equivalence_note": "不启真实 uvicorn：直接调用同一 PredictionService 构造（lifespan 里创建的就是它）、api.version_payload（/version 的同一函数）与 health_report；配置解析同样走 api._env_default('CFPB_MODEL_VERSION', 'nb_v1')。真实进程级切换另以 CLI 子进程按 --model-version 实测，uvicorn 冷启动耗时引用 T9 system_eval.json。"
+    },
+    "real_uvicorn_cold_start_median_s_from_t9": 4.079,
+    "nb_v0_artifact_present": true
+  },
+  "cross_checks": {
+    "nb_v1_error_rate_vs_T7_A_in_sample": {
+      "ours": 0.35605,
+      "t7": 0.35605,
+      "t7_exact": 0.3560496882673768,
+      "abs_diff": 3.12e-07,
+      "match_within_1e-6": true
+    },
+    "nb_v0_error_rate_vs_T7_B_refit_2022": {
+      "ours": 0.371914,
+      "t7": 0.371914,
+      "t7_exact": 0.37191393995807426,
+      "abs_diff": 6e-08,
+      "match_within_1e-6": true
+    },
+    "note": "nb_v0 与 T7 口径 B（≤2022 重拟合，alpha=0.1，3,164,780 行）训练协议相同；误差率逐位核对一致说明演练重训路径与阶段四既有口径同源"
+  },
+  "timing": {
+    "load_split_seconds": 0.714,
+    "nb_v0_train_total_seconds": 6.724,
+    "nb_v0_train_bundle_seconds": 6.66,
+    "nb_v0_serialize_seconds": 0.028,
+    "gate_eval_seconds": 7.18,
+    "rejection_drill_seconds": 3.97,
+    "rollback_drill_seconds": 6.821,
+    "pipeline_total_seconds": 25.84,
+    "fig_render_seconds": 2.445,
+    "end_to_end_with_figures_seconds": 28.29
+  },
+  "resources": {
+    "budget_mb": 4096.0,
+    "peak_rss_mb": 830.1,
+    "share_of_budget": 0.2027,
+    "within_budget": true,
+    "probe_sampling_interval_ms": 50.0,
+    "note": "峰值 RSS 由 ResourceProbe 后台线程每 50 ms 采样整段脚本进程 RSS 取最大"
+  },
+  "cost_claim": {
+    "question": "“定期重训是 NB 低成本带来的运维能力”在本次演练里兑现了多少？",
+    "nb_v0_fit_seconds": 0.56,
+    "nb_v0_encode_seconds": 5.65,
+    "nb_v0_fingerprint_seconds": 0.31,
+    "nb_v0_train_total_seconds": 6.72,
+    "gate_eval_seconds": 7.18,
+    "retrain_plus_gate_seconds": 13.9,
+    "validation_rows": 1291331,
+    "gate_seconds_per_1000_rows": 0.0056,
+    "pipeline_total_seconds": 25.84,
+    "peak_rss_mb": 830.1,
+    "memory_share_of_budget": 0.2027,
+    "reference_api_cold_start_median_seconds": 4.079,
+    "reference_cli_cold_start_median_seconds": 2.854,
+    "reference_source": "data/system_eval.json → latency.cold_start"
+  },
+  "references": {
+    "system_eval_generated_at": "2026-12-15T21:06:46+08:00",
+    "system_eval_cold_start_api_median_seconds": 4.079,
+    "system_eval_cold_start_cli_median_seconds": 2.854,
+    "tau_calibration_generated_at": "2026-12-13T14:40:23+00:00",
+    "yearly_degradation_evidence": "data/error_analysis_results.json → attribution.data[1]：2024 年 0.5310（2,732,753 行）、2025 年 0.4831（5,432,735 行）、2026 年 0.4158（2,995,470 行），逐年单调下降，极差 0.1152"
+  },
+  "drill_steps": [
+    {
+      "id": 1,
+      "step": "读取 train.parquet（8 列）并按时间切成 ≤2022 训练 / 2023 验证",
+      "expected": "sub-train 3,164,780 行、validation 1,291,331 行，日期不交叉",
+      "actual": "sub-train 3,164,780 行（2011-12-01 ~ 2022-12-31）；validation 1,291,331 行（2023-01-01 ~ 2023-12-31）；disjoint=True",
+      "conclusion": "PASS",
+      "evidence": "data/retrain_drill.json → split"
+    },
+    {
+      "id": 2,
+      "step": "用 ≤2022 切片重训 nb_v0，成对落盘 joblib + 卡片并回读自检",
+      "expected": "models/nb_v0.* 成对生成、可加载、单条预测概率行和为 1",
+      "actual": "nb_v0 落盘 6.72 s（拟合 0.56 s，编码 5.65 s，峰值 830.4 MB）；self-check 通过；卡片含 retraining_audit.gate",
+      "conclusion": "PASS",
+      "evidence": "models/nb_v0.joblib、models/nb_v0.model_card.json"
+    },
+    {
+      "id": 3,
+      "step": "在 2023 全量验证切片上跑门禁：nb_v0 vs nb_v1",
+      "expected": "按双指标 AND 规则判定 allow/reject；给出逐项 Δ 与容差",
+      "actual": "nb_v0 macro F1 0.5354 vs nb_v1 0.5458（Δ=-0.0105，容差 -0.005 → FAIL）；monetary P 0.2045 vs 0.1998（Δ=+0.0047 → PASS）；裁决 REJECT",
+      "conclusion": "PASS（门禁按规则裁决）",
+      "evidence": "data/retrain_drill.json → gate"
+    },
+    {
+      "id": 4,
+      "step": "确认门禁后服务仍指向 nb_v1（默认配置，未人工改指针）",
+      "expected": "CFPB_MODEL_VERSION 未设置 → 解析为 nb_v1；探针与基线逐位一致",
+      "actual": "resolved=nb_v1；探针逐位一致=True；same_checks=True",
+      "conclusion": "PASS",
+      "evidence": "data/retrain_drill.json → service_after_rejection"
+    },
+    {
+      "id": 5,
+      "step": "构造故意损坏候选 nb_drill_bad（2 万行、标签循环错位 +1）并做结构/启动校验",
+      "expected": "结构与 sklearn 校验全部通过（证明结构校验拦不住语义损坏）",
+      "actual": "PredictionService 启动=True，health=ok，format=cfpb-nb-bundle/1",
+      "conclusion": "PASS",
+      "evidence": "data/retrain_drill.json → rejection_drill.structural_startup_check"
+    },
+    {
+      "id": 6,
+      "step": "对损坏候选跑门禁，并确认 nb_v1 未被覆盖、models/ 未被污染",
+      "expected": "门禁 REJECT；服务仍 nb_v1；nb_v1 sha256 前后一致；坏候选只在临时目录",
+      "actual": "macro F1 Δ=-0.3945、monetary P Δ=-0.1996 → REJECT；nb_v1 哈希不变=True；models/ 无坏候选产物=True；models/ 文件：nb_v0.joblib, nb_v0.model_card.json, nb_v1.joblib, nb_v1.model_card.json",
+      "conclusion": "PASS",
+      "evidence": "data/retrain_drill.json → rejection_drill、nb_v1_hashes_after"
+    },
+    {
+      "id": 7,
+      "step": "回滚演练：配置指针 nb_v1 → nb_v0（回滚）→ nb_v1（恢复）",
+      "expected": "版本解析随配置切换；恢复后预测与基线逐位一致；秒级完成",
+      "actual": "回滚服务解析 nb_v0，构造 22.2 ms / 就绪 100.1 ms；3/3 条探针版本切换、标签变化 0/3、概率最大绝对差 0.1841；恢复与基线逐位一致=True；CLI 子进程回滚 3.26 s、恢复 3.36 s",
+      "conclusion": "PASS",
+      "evidence": "data/retrain_drill.json → rollback_drill"
+    },
+    {
+      "id": 8,
+      "step": "核算一次完整重训+门禁的墙钟与峰值内存，并核对与 T7 口径同源",
+      "expected": "全程单进程、峰值 RSS ≤ 4,096 MB；nb_v0/nb_v1 误差率与 T7 A/B 一致",
+      "actual": "管线合计（不含绘图）25.84 s；峰值 RSS 830.1 MB；T7 A/B 误差率核对均一致=True",
+      "conclusion": "PASS",
+      "evidence": "data/retrain_drill.json → timing、cross_checks"
+    }
+  ],
+  "figures": {
+    "generated": true,
+    "dir": "figures",
+    "files": [
+      "fig23_version_timeline.png",
+      "fig23_gate_decision.png",
+      "fig23_retrain_cost.png"
+    ],
+    "render_seconds": 2.445,
+    "note": "三张图均由 scripts_dev/retrain_drill.py 的 render_figures 生成"
+  },
+  "implementation_choices": [
+    "nb_v0 复用 train_nb.train_bundle / save_bundle / write_card（与 nb_v1 同一训练路径），未新写训练代码",
+    "门禁容忍度 0.005 / 0.010 为预注册设计常量，脚本顶部写死，未按演练结果回调",
+    "验证切片取 2023 全年 1,291,331 行不抽样；分块 200,000 行 transform+预测以控制内存",
+    "nb_v1 在 2023 上属拟合内口径（训练含 2023），门禁比较对候选更保守；文档显式披露",
+    "坏候选仅写 tempfile 临时目录并在结束时清理，models/ 只新增 nb_v0.*",
+    "回滚不启真实 uvicorn：直连 PredictionService + api.version_payload/health_report 等价验证，另以 CLI 子进程 --model-version 实测进程级切换",
+    "图 23a/b/c 与 JSON 同脚本生成，数字全部来自本次真实运行；图 23c 不含绘图自身耗时"
+  ]
+}
