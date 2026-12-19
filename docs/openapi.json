@@ -168,7 +168,7 @@
                     "errors"
                   ],
                   "title": "PredictResult",
-                  "description": "服务层 13 键结果，原样透传；逐键语义见 docs/interface.md §5。status=rejected 时 prediction / probabilities / confidence 为 null，errors 有内容。"
+                  "description": "服务层 13 键结果，原样透传；逐键语义见 docs/interface.md §5。status=rejected 时 prediction / probabilities / confidence 为 null，errors 有内容。请求体非法 UTF-8（T8b F2）也走此形状，code=invalid_body。"
                 },
                 "example": {
                   "status": "ok",
@@ -208,7 +208,7 @@
             }
           },
           "422": {
-            "description": "status = rejected：同一 13 键结构，prediction / probabilities / confidence 为 null，errors[] 说明原因（错误码表见 §5.1）",
+            "description": "status = rejected：同一 13 键结构，prediction / probabilities / confidence 为 null，errors[] 说明原因（含请求体非法 UTF-8，错误码表见 §5.1）",
             "content": {
               "application/json": {
                 "schema": {
@@ -353,7 +353,7 @@
                     "errors"
                   ],
                   "title": "PredictResult",
-                  "description": "服务层 13 键结果，原样透传；逐键语义见 docs/interface.md §5。status=rejected 时 prediction / probabilities / confidence 为 null，errors 有内容。"
+                  "description": "服务层 13 键结果，原样透传；逐键语义见 docs/interface.md §5。status=rejected 时 prediction / probabilities / confidence 为 null，errors 有内容。请求体非法 UTF-8（T8b F2）也走此形状，code=invalid_body。"
                 }
               }
             }

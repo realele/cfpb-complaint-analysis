@@ -315,3 +315,62 @@ python scripts_dev/make_api_figs.py       # figures/fig15_api_call_path.png + da
 
 产物加载失败（缺失 / 格式不符 / sklearn 版本错配）时进程**拒绝启动**（uvicorn 退出码 `3`），
 不存在"降级运行"的分支。单进程、无并发保证、无鉴权、无速率限制（本地工具定位）。
+
+---
+
+## 阶段四：在线预测系统（服务化与可靠性）
+
+> 阶段四把阶段三选定的 `MultinomialNB` 做成可调用的在线系统，重心从"提分"转向"可靠"：
+> 统一的预测路径、可解释的置信度与弃权、跨通路的契约一致、可验证的重训与回滚、端到端可演示。
+> 系统已冻结：**τ=0.55**（T7 在 train 内部 2023 验证集标定），CLI + API 双通路，产物 `nb_v1`。
+
+### 系统能力
+
+- **唯一预测路径**：CLI 与 API 都是 `service.PredictionService.predict` 的薄外壳，规则单点定义在
+  服务层（`src/service.py`），Provider 不复制校验/阈值/披露逻辑；两条通路的 status、概率、披露文案逐字一致。
+- **三档输出**：`ok`（高置信）/ `warning`（`max_p < τ=0.55`，给出答案但建议人工复核）/ `rejected`
+  （输入不合法，13 键形状不变、`prediction=null`）。未见取值打 `unseen_company` 标记；monetary
+  预测强制附 precision≈0.18 的定量披露。
+- **启动期硬校验**：bundle 格式号 / 内部版本 / features 顺序 / 卡片版本 / sklearn 版本任一不符即拒绝启动，
+  不存在带病降级。
+- **可靠性证据**：T8 攻击集 89 条（6 类）、通过率 94.2%（82/87，另 2 条文档未规定），10 条发现中
+  F1/F2/F3 已由 T8b 修复；T9 系统级评估在 2023 切片 2 万行上 CLI/API 逐行一致 100%、warning 触发率
+  14.19%；T10 重训有版本 + 双指标门禁 + 秒级回滚的可验证机制；T12 三个端到端演示一键重跑 25/25 断言。
+
+### 快速开始
+
+```bash
+# 前置：pip install -r requirements.txt；产物 models/nb_v1.joblib + nb_v1.model_card.json 已就位
+# 1) 单条预测（CLI）
+python src/cli.py predict --product "Credit card" --issue "Getting a credit card" \
+    --company "CAPITAL ONE FINANCIAL CORPORATION" --state TX --via Web
+# 2) 单条预测（HTTP，另开一个终端先起服务）
+python -m uvicorn api:app --app-dir src --host 127.0.0.1 --port 8000
+curl -s -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" \
+  --data-binary '{"Product":"Credit card","Issue":"Getting a credit card","Company":"CAPITAL ONE FINANCIAL CORPORATION","State":"TX","Submitted via":"Web"}'
+# 3) 三个端到端演示（真实 CLI + 真实 uvicorn + curl，25 项断言）
+python demo/run_all.py
+# 4) 全量测试
+python -m pytest tests/ -q     # 414 passed, 1 warning
+```
+
+### 测试数
+
+全量 `python -m pytest tests/ -q`：**414 passed, 1 warning**（约 97 s，实录见 `demo/logs/pytest_full.txt`）。
+其中 T12 新增 `tests/test_retrain_drill.py`（16 用例）与 T8b 修复回归 `tests/test_t8b_fixes.py`（10 用例）。
+任务范围明确禁止读 `data/test.parquet` 的演示/演练/评估脚本均已在各自元数据里记录 `test_used=false`。
+
+### 阶段四文档索引
+
+| 文件 | 内容 |
+| --- | --- |
+| `docs/interface.md` | CLI/API 完整契约：13 键结果形状、三档 status、错误码表、退出码/HTTP 映射、curl 实录 |
+| `docs/architecture.md` | 系统架构定稿：三层结构（接口层→服务层→产物层）、唯一预测路径、数据流与启动硬校验，配图 25 |
+| `docs/retraining_ops.md` | 重训运维：版本命名 `nb_v{N}`、触发条件、双指标门禁、切换/回滚 runbook、演练表与图 23 |
+| `docs/system_eval.md` | 系统级评估：CLI/API 延迟、吞吐/内存、跨通路一致性、τ 触发率核对，配图 20–22 |
+| `docs/demo.md` | 三个端到端演示：正常/困难/失败与恢复的预期-vs-实际、重跑命令、图 24 |
+| `docs/robustness.md` | 鲁棒性攻击集：89 条实例、10 条发现、F1/F2/F3 修复记录，配图 19 |
+| `docs/failure_modes.md` | 失败模式与 T8/T9 检测证据对照表：每条失败模式可读到实际产出位置 |
+
+阶段四证据图：`figures/fig13_*`–`fig25_*`（CLI 三档、API 调用链、τ 标定、攻击集、延迟/吞吐、
+重训门禁、演示对照、系统架构），均由 `scripts_dev/` 下脚本生成，可复现。

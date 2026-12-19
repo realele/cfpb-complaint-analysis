@@ -914,7 +914,14 @@ open('docs/openapi.json','w',encoding='utf-8',newline='\n').write( \
 json.dumps(api.app.openapi(), ensure_ascii=False, indent=2) + '\n')"
 ```
 
-`docs/openapi.json` 与 `GET /openapi.json` 是同一份（已核对：`json.loads(快照) == app.openapi()`）。
+`docs/openapi.json` 与 `GET /openapi.json` 是同一份（已核对：`json.loads(快照) == app.openapi()`；
+2026-12-19 按上方命令重导一次，同步了 T8b F2 之后新增的两处描述文字）。
+
+> 静态示例的 τ：OpenAPI 的 200 示例 body 与 `/health` 示例里的 `"tau": 0.5` / `note` 里的「τ=0.5」
+> 来自 `src/api.py` 的 `PREDICT_OK_EXAMPLE` / `HEALTH_READY_EXAMPLE` 两个**常量**——它们是 T6  era
+> 写死的说明性示例，不是运行时读数；`src/` 已冻结，本阶段不改。真实的 `/predict` 与 `/health` 响应
+> 一律是 τ=0.55（服务层 `LOW_CONFIDENCE_TAU`）。判断当前阈值请看 `version` / `health` 的**实时返回**
+> 或 `data/tau_calibration.json`，不要拿 OpenAPI 示例里的 τ 当现行值。
 
 文档里能看到什么：
 

@@ -87,7 +87,9 @@ def main() -> int:
 
     # ---- 右：五分支裁决矩阵 ---------------------------------------------- #
     ax2 = fig.add_subplot(gs[0, 1])
-    ax2.set_xlim(0, 3)
+    # 列宽重排：场景列较长（"S1 正常成功" 6 字），若 通路 列紧跟其后会把 CLI/API 的首字母压住，
+    # 表现为 "正常成功LI" / "困难有效PI" 的缺字形。放宽 xlim 并拉开各列锚点，逐列留足间距。
+    ax2.set_xlim(0, 3.6)
     ax2.set_ylim(0, 5.7)
     ax2.axis("off")
     ax2.set_title("三场景 × 通路：预期 vs 实际（全部 PASS）", fontsize=10.5)
@@ -102,23 +104,23 @@ def main() -> int:
         ("S3b 恢复", "CLI batch", "exit 0 / 无 rejected",
          f"exit {sc['s3b_recovered']['exit_code']} / rejected=0", "恢复成功", C_BLUE),
     ]
-    # 列头
-    for cx, label in zip([0.06, 0.42, 0.95, 1.72, 2.52], ["场景", "通路", "预期", "实际", "结论"]):
+    # 列头（锚点右移、列间距加大；场景 0.12 / 通路 0.90 / 预期 1.55 / 实际 2.35 / 结论 3.05）
+    for cx, label in zip([0.12, 0.90, 1.55, 2.35, 3.05], ["场景", "通路", "预期", "实际", "结论"]):
         ax2.text(cx, 5.42, label, fontsize=8.6, color=C_GREY, fontweight="bold", va="center")
     ax2.axhline(5.22, color=C_LIGHT, linewidth=0.8)
     for idx, (scene, path, exp, act, concl, color) in enumerate(rows):
         y = 4.86 - idx * 0.82
-        ax2.add_patch(FancyBboxPatch((0.02, y - 0.30), 2.96, 0.66,
+        ax2.add_patch(FancyBboxPatch((0.02, y - 0.30), 3.56, 0.66,
                                      boxstyle="round,pad=0.02,rounding_size=0.05",
                                      facecolor="#fbfcfc", edgecolor=C_LIGHT, linewidth=0.6))
         ax2.add_patch(FancyBboxPatch((0.02, y - 0.30), 0.05, 0.66,
                                      boxstyle="round,pad=0.0",
                                      facecolor=color, edgecolor=color, linewidth=0.0))
-        ax2.text(0.10, y, scene, fontsize=8.5, color="#1f2a2e", va="center")
-        ax2.text(0.42, y, path, fontsize=8.2, color=C_GREY, va="center")
-        ax2.text(0.95, y, exp, fontsize=8.0, color=C_GREY, va="center")
-        ax2.text(1.72, y, act, fontsize=8.0, color="#1f2a2e", va="center")
-        ax2.text(2.52, y, concl, fontsize=8.4, color=color, fontweight="bold", va="center")
+        ax2.text(0.12, y, scene, fontsize=8.5, color="#1f2a2e", va="center")
+        ax2.text(0.90, y, path, fontsize=8.2, color=C_GREY, va="center")
+        ax2.text(1.55, y, exp, fontsize=8.0, color=C_GREY, va="center")
+        ax2.text(2.35, y, act, fontsize=8.0, color="#1f2a2e", va="center")
+        ax2.text(3.05, y, concl, fontsize=8.4, color=color, fontweight="bold", va="center")
     ax2.text(0.02, 0.10,
              f"数据来源：demo/results.json（由 demo/run_all.py 真实运行产生）\n"
              f"断言：{data['summary']['passed']}/{data['summary']['total_checks']} PASS；"
