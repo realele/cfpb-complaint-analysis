@@ -1,0 +1,7 @@
+$ C:\Users\ASUS\anaconda3\python.exe src/cli.py batch --input demo\inputs\s3b_recovery.jsonl --output demo\outputs\s3b_batch_recovered.jsonl
+# cwd=D:\Project\2026python\cfpb-project\cfpb-complaint-analysis
+# exit_code=0
+# elapsed_seconds=4.567
+----- stdout -----
+----- stderr -----
+批处理汇总：总行数=3 ok=3 warning=0 rejected=0

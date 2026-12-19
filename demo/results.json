@@ -1,0 +1,296 @@
+{
+  "meta": {
+    "generated_at": "2026-12-19 15:49:35",
+    "python": "C:\\Users\\ASUS\\anaconda3\\python.exe",
+    "interpreter_explicit": true,
+    "test_parquet_read": false,
+    "note": "全部场景由 demo/run_all.py 真实运行系统产生；日志见 demo/logs/。"
+  },
+  "scenarios": {
+    "s1": {
+      "path": "CLI",
+      "input": {
+        "Product": "Debt collection",
+        "Issue": "False statements or representation",
+        "Company": "Protas, Spivok & Collins. LLC",
+        "State": "MD",
+        "Submitted via": "Phone"
+      },
+      "status": "ok",
+      "prediction": "Closed with explanation",
+      "probabilities": {
+        "Closed with explanation": 0.9977787946516804,
+        "Closed with non-monetary relief": 0.0017096575357482815,
+        "Closed with monetary relief": 0.0005115478125727425
+      },
+      "confidence": {
+        "max_probability": 0.9977787946516804,
+        "tau": 0.55,
+        "tier": "high",
+        "note": "最大类别概率 0.998 ≥ τ=0.55"
+      },
+      "unseen_company": false,
+      "needs_review": false,
+      "exit_code": 0,
+      "stdout": "{\"status\": \"ok\", \"model_version\": \"nb_v1\", \"prediction\": \"Closed with explanation\", \"probabilities\": {\"Closed with explanation\": 0.9977787946516804, \"Closed with non-monetary relief\": 0.0017096575357482815, \"Closed with monetary relief\": 0.0005115478125727425}, \"classes\": [\"Closed with explanation\", \"Closed with non-monetary relief\", \"Closed with monetary relief\"], \"confidence\": {\"max_probability\": 0.9977787946516804, \"tau\": 0.55, \"tier\": \"high\", \"note\": \"最大类别概率 0.998 ≥ τ=0.55\"}, \"unseen_company\": false, \"unseen_value\": {\"Product\": false, \"Issue\": false, \"Company\": false, \"State\": false, \"Submitted via\": false}, \"unseen_fields\": [], \"imputed_fields\": [], \"warnings\": [], \"needs_review\": false, \"errors\": []}\n",
+      "human_stdout": "状态：ok\n预测类别：Closed with explanation\n概率（按 classes 顺序，列和 = 1）：\n    Closed with explanation             0.9978\n    Closed with non-monetary relief     0.0017\n    Closed with monetary relief         0.0005\n置信度：最大类别概率 0.998 ≥ τ=0.55（tier=high）\n未见取值：无\n服务填充：无\n需人工复核：否\n警告：无\n模型版本：nb_v1\n",
+      "seconds": 3.95446219999576
+    },
+    "s2": {
+      "path": "API",
+      "http_code": 200,
+      "input": {
+        "Product": "Credit reporting or other personal consumer reports",
+        "Issue": "Improper use of your report",
+        "Company": "CFPB DEMO UNSEEN COMPANY LLC",
+        "State": "CA",
+        "Submitted via": "Web"
+      },
+      "status": "warning",
+      "prediction": "Closed with explanation",
+      "probabilities": {
+        "Closed with explanation": 0.5120412055171893,
+        "Closed with non-monetary relief": 0.487939576979136,
+        "Closed with monetary relief": 1.9217503674995184e-05
+      },
+      "confidence": {
+        "max_probability": 0.5120412055171893,
+        "tau": 0.55,
+        "tier": "low",
+        "note": "最大类别概率 0.512 < τ=0.55（τ 由 train 内部 2023 年验证集标定，见 data/tau_calibration.json）：置信度不足，建议人工复核"
+      },
+      "unseen_company": true,
+      "unseen_fields": [
+        "Company"
+      ],
+      "needs_review": true,
+      "warnings": [
+        "字段取值训练期未出现：Company（对应 one-hot 全 0 行，这几列不参与本行判断）",
+        "最大类别概率 0.512 < τ=0.55（τ 由 train 内部 2023 年验证集标定，见 data/tau_calibration.json）：置信度不足，建议人工复核"
+      ],
+      "raw_body": "{\"status\":\"warning\",\"model_version\":\"nb_v1\",\"prediction\":\"Closed with explanation\",\"probabilities\":{\"Closed with explanation\":0.5120412055171893,\"Closed with non-monetary relief\":0.487939576979136,\"Closed with monetary relief\":1.9217503674995184e-05},\"classes\":[\"Closed with explanation\",\"Closed with non-monetary relief\",\"Closed with monetary relief\"],\"confidence\":{\"max_probability\":0.5120412055171893,\"tau\":0.55,\"tier\":\"low\",\"note\":\"最大类别概率 0.512 < τ=0.55（τ 由 train 内部 2023 年验证集标定，见 data/tau_calibration.json）：置信度不足，建议人工复核\"},\"unseen_company\":true,\"unseen_value\":{\"Product\":false,\"Issue\":false,\"Company\":true,\"State\":false,\"Submitted via\":false},\"unseen_fields\":[\"Company\"],\"imputed_fields\":[],\"warnings\":[\"字段取值训练期未出现：Company（对应 one-hot 全 0 行，这几列不参与本行判断）\",\"最大类别概率 0.512 < τ=0.55（τ 由 train 内部 2023 年验证集标定，见 data/tau_calibration.json）：置信度不足，建议人工复核\"],\"needs_review\":true,\"errors\":[]}"
+    },
+    "s3a_api": {
+      "path": "API",
+      "http_code": 422,
+      "status": "rejected",
+      "error_codes": [
+        "invalid_format",
+        "missing_field"
+      ],
+      "errors": [
+        {
+          "code": "invalid_format",
+          "field": "State",
+          "detail": "State='@@@ILLEGAL' 形态非法：要求 ASCII 字母开头，仅含字母/空格/.'-；训练期未出现但形态合法的取值（如 'ZZ'）不会被拒，只会打未见值标记"
+        },
+        {
+          "code": "missing_field",
+          "field": "Submitted via",
+          "detail": "缺少字段 'Submitted via'（5 个特征都必须出现）"
+        }
+      ],
+      "raw_body": "{\"status\":\"rejected\",\"model_version\":\"nb_v1\",\"prediction\":null,\"probabilities\":null,\"classes\":[\"Closed with explanation\",\"Closed with non-monetary relief\",\"Closed with monetary relief\"],\"confidence\":null,\"unseen_company\":false,\"unseen_value\":{\"Product\":false,\"Issue\":false,\"Company\":false,\"State\":false,\"Submitted via\":false},\"unseen_fields\":[],\"imputed_fields\":[],\"warnings\":[],\"needs_review\":false,\"errors\":[{\"code\":\"invalid_format\",\"field\":\"State\",\"detail\":\"State='@@@ILLEGAL' 形态非法：要求 ASCII 字母开头，仅含字母/空格/.'-；训练期未出现但形态合法的取值（如 'ZZ'）不会被拒，只会打未见值标记\"},{\"code\":\"missing_field\",\"field\":\"Submitted via\",\"detail\":\"缺少字段 'Submitted via'（5 个特征都必须出现）\"}]}"
+    },
+    "s3a_cli": {
+      "path": "CLI",
+      "exit_code": 1,
+      "status": "rejected",
+      "error_codes": [
+        "invalid_format",
+        "missing_field"
+      ],
+      "errors": [
+        {
+          "code": "invalid_format",
+          "field": "State",
+          "detail": "State='@@@ILLEGAL' 形态非法：要求 ASCII 字母开头，仅含字母/空格/.'-；训练期未出现但形态合法的取值（如 'ZZ'）不会被拒，只会打未见值标记"
+        },
+        {
+          "code": "missing_field",
+          "field": "Submitted via",
+          "detail": "缺少字段 'Submitted via'（5 个特征都必须出现）"
+        }
+      ],
+      "stdout": "{\"status\": \"rejected\", \"model_version\": \"nb_v1\", \"prediction\": null, \"probabilities\": null, \"classes\": [\"Closed with explanation\", \"Closed with non-monetary relief\", \"Closed with monetary relief\"], \"confidence\": null, \"unseen_company\": false, \"unseen_value\": {\"Product\": false, \"Issue\": false, \"Company\": false, \"State\": false, \"Submitted via\": false}, \"unseen_fields\": [], \"imputed_fields\": [], \"warnings\": [], \"needs_review\": false, \"errors\": [{\"code\": \"invalid_format\", \"field\": \"State\", \"detail\": \"State='@@@ILLEGAL' 形态非法：要求 ASCII 字母开头，仅含字母/空格/.'-；训练期未出现但形态合法的取值（如 'ZZ'）不会被拒，只会打未见值标记\"}, {\"code\": \"missing_field\", \"field\": \"Submitted via\", \"detail\": \"缺少字段 'Submitted via'（5 个特征都必须出现）\"}]}\n"
+    },
+    "s3b_bad": {
+      "path": "CLI",
+      "exit_code": 3,
+      "output_unchanged": true,
+      "stderr": "[输入错误] 输入文件编码非法（第 1 行不是合法 UTF-8：'utf-8' codec can't decode byte 0xd6 in position 90: invalid continuation byte）：整批未处理，--output 未被打开或截断\n",
+      "input_bytes": 140
+    },
+    "s3b_recovered": {
+      "path": "CLI",
+      "exit_code": 0,
+      "rows_in": 3,
+      "rows_out": 3,
+      "statuses": [
+        "ok",
+        "ok",
+        "ok"
+      ],
+      "seconds": 4.567259099974763,
+      "stderr": "批处理汇总：总行数=3 ok=3 warning=0 rejected=0\n"
+    }
+  },
+  "checks": [
+    {
+      "name": "S1 退出码=0",
+      "ok": true,
+      "expected": "0",
+      "actual": "0"
+    },
+    {
+      "name": "S1 status=ok",
+      "ok": true,
+      "expected": "ok",
+      "actual": "ok"
+    },
+    {
+      "name": "S1 tier=high",
+      "ok": true,
+      "expected": "high",
+      "actual": "high"
+    },
+    {
+      "name": "S1 unseen_company=false",
+      "ok": true,
+      "expected": "false",
+      "actual": "False"
+    },
+    {
+      "name": "S1 人类可读输出含概率表",
+      "ok": true,
+      "expected": "含概率表",
+      "actual": "含"
+    },
+    {
+      "name": "S2 /health=200",
+      "ok": true,
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "name": "S2 HTTP=200",
+      "ok": true,
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "name": "S2 status=warning",
+      "ok": true,
+      "expected": "warning",
+      "actual": "warning"
+    },
+    {
+      "name": "S2 unseen_company=true",
+      "ok": true,
+      "expected": "true",
+      "actual": "True"
+    },
+    {
+      "name": "S2 needs_review=true",
+      "ok": true,
+      "expected": "true",
+      "actual": "True"
+    },
+    {
+      "name": "S2 tier=low",
+      "ok": true,
+      "expected": "low",
+      "actual": "low"
+    },
+    {
+      "name": "S2 含未见值披露",
+      "ok": true,
+      "expected": "含未见值警告",
+      "actual": "含"
+    },
+    {
+      "name": "S2 含人工复核建议",
+      "ok": true,
+      "expected": "含复核建议",
+      "actual": "含"
+    },
+    {
+      "name": "S3a-API HTTP=422",
+      "ok": true,
+      "expected": "422",
+      "actual": "422"
+    },
+    {
+      "name": "S3a-API status=rejected",
+      "ok": true,
+      "expected": "rejected",
+      "actual": "rejected"
+    },
+    {
+      "name": "S3a-API 含 invalid_format+missing_field",
+      "ok": true,
+      "expected": "invalid_format,missing_field",
+      "actual": "invalid_format,missing_field"
+    },
+    {
+      "name": "S3a-CLI 退出码=1",
+      "ok": true,
+      "expected": "1",
+      "actual": "1"
+    },
+    {
+      "name": "S3a-CLI status=rejected",
+      "ok": true,
+      "expected": "rejected",
+      "actual": "rejected"
+    },
+    {
+      "name": "S3a-CLI 含 invalid_format+missing_field",
+      "ok": true,
+      "expected": "invalid_format,missing_field",
+      "actual": "invalid_format,missing_field"
+    },
+    {
+      "name": "S3b 坏编码退出码=3",
+      "ok": true,
+      "expected": "3",
+      "actual": "3"
+    },
+    {
+      "name": "S3b 已有输出未被截断",
+      "ok": true,
+      "expected": "字节完全一致",
+      "actual": "一致"
+    },
+    {
+      "name": "S3b stderr 指明编码非法",
+      "ok": true,
+      "expected": "含编码非法",
+      "actual": "含"
+    },
+    {
+      "name": "S3b-恢复 退出码=0",
+      "ok": true,
+      "expected": "0",
+      "actual": "0"
+    },
+    {
+      "name": "S3b-恢复 输出行数=输入行数",
+      "ok": true,
+      "expected": "3",
+      "actual": "3"
+    },
+    {
+      "name": "S3b-恢复 无 rejected",
+      "ok": true,
+      "expected": "0",
+      "actual": "0"
+    }
+  ],
+  "summary": {
+    "total_checks": 25,
+    "passed": 25,
+    "failed": 0,
+    "all_pass": true
+  }
+}

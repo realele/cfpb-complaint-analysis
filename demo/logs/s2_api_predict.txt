@@ -1,0 +1,5 @@
+$ curl -sS -X POST http://127.0.0.1:54989/predict -H "Content-Type: application/json" --data-binary @D:\Project\2026python\cfpb-project\cfpb-complaint-analysis\demo\inputs\s2_warning_unseen.json -w 
+__HTTP_CODE__%{http_code}
+# http_code=200
+----- body -----
+{"status":"warning","model_version":"nb_v1","prediction":"Closed with explanation","probabilities":{"Closed with explanation":0.5120412055171893,"Closed with non-monetary relief":0.487939576979136,"Closed with monetary relief":1.9217503674995184e-05},"classes":["Closed with explanation","Closed with non-monetary relief","Closed with monetary relief"],"confidence":{"max_probability":0.5120412055171893,"tau":0.55,"tier":"low","note":"最大类别概率 0.512 < τ=0.55（τ 由 train 内部 2023 年验证集标定，见 data/tau_calibration.json）：置信度不足，建议人工复核"},"unseen_company":true,"unseen_value":{"Product":false,"Issue":false,"Company":true,"State":false,"Submitted via":false},"unseen_fields":["Company"],"imputed_fields":[],"warnings":["字段取值训练期未出现：Company（对应 one-hot 全 0 行，这几列不参与本行判断）","最大类别概率 0.512 < τ=0.55（τ 由 train 内部 2023 年验证集标定，见 data/tau_calibration.json）：置信度不足，建议人工复核"],"needs_review":true,"errors":[]}

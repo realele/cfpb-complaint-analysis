@@ -1,0 +1,2 @@
+# SENTINEL: this line must survive a rejected batch
+{"status": "ok", "note": "pre-existing content"}

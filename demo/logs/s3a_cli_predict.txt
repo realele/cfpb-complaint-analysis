@@ -1,0 +1,7 @@
+$ C:\Users\ASUS\anaconda3\python.exe src/cli.py predict --product "Credit card" --issue "Getting a credit card" --company "CFPB DEMO UNSEEN COMPANY LLC" --state @@@ILLEGAL --json
+# cwd=D:\Project\2026python\cfpb-project\cfpb-complaint-analysis
+# exit_code=1
+# elapsed_seconds=2.211
+----- stdout -----
+{"status": "rejected", "model_version": "nb_v1", "prediction": null, "probabilities": null, "classes": ["Closed with explanation", "Closed with non-monetary relief", "Closed with monetary relief"], "confidence": null, "unseen_company": false, "unseen_value": {"Product": false, "Issue": false, "Company": false, "State": false, "Submitted via": false}, "unseen_fields": [], "imputed_fields": [], "warnings": [], "needs_review": false, "errors": [{"code": "invalid_format", "field": "State", "detail": "State='@@@ILLEGAL' 形态非法：要求 ASCII 字母开头，仅含字母/空格/.'-；训练期未出现但形态合法的取值（如 'ZZ'）不会被拒，只会打未见值标记"}, {"code": "missing_field", "field": "Submitted via", "detail": "缺少字段 'Submitted via'（5 个特征都必须出现）"}]}
+----- stderr -----

@@ -1,0 +1,6 @@
+$ curl -sS -X GET http://127.0.0.1:54989/health -w 
+__HTTP_CODE__%{http_code}
+# exit_code(curl)=0
+# http_code=200
+----- body -----
+{"status":"ok","model_version":"nb_v1","sklearn_version":"1.7.2","tau":0.55,"checks":{"service":true,"bundle_present":true,"card_present":true,"sklearn_match":true},"reasons":[]}

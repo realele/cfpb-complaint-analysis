@@ -1,0 +1,18 @@
+$ C:\Users\ASUS\anaconda3\python.exe src/cli.py predict --product "Debt collection" --issue "False statements or representation" --company "Protas, Spivok & Collins. LLC" --state MD --via Phone
+# cwd=D:\Project\2026python\cfpb-project\cfpb-complaint-analysis
+# exit_code=0
+# elapsed_seconds=3.167
+----- stdout -----
+状态：ok
+预测类别：Closed with explanation
+概率（按 classes 顺序，列和 = 1）：
+    Closed with explanation             0.9978
+    Closed with non-monetary relief     0.0017
+    Closed with monetary relief         0.0005
+置信度：最大类别概率 0.998 ≥ τ=0.55（tier=high）
+未见取值：无
+服务填充：无
+需人工复核：否
+警告：无
+模型版本：nb_v1
+----- stderr -----

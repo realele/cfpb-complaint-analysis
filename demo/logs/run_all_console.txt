@@ -1,0 +1,58 @@
+========================================================================
+T12 端到端演示一键重跑（真实 CLI + 真实 uvicorn + 真实 curl）
+========================================================================
+[prepare] 生成坏编码输入 s3b_bad_encoding.jsonl（GBK 字节 140 B）
+
+[场景 1] 正常成功 · CLI 单条预测
+[record] s1_cli_predict_json -> exit=0 (2.99s)
+  [PASS] S1 退出码=0 | 预期=0 | 实际=0
+  [PASS] S1 status=ok | 预期=ok | 实际=ok
+  [PASS] S1 tier=high | 预期=high | 实际=high
+  [PASS] S1 unseen_company=false | 预期=false | 实际=False
+[record] s1_cli_predict_human -> exit=0 (2.76s)
+  [PASS] S1 人类可读输出含概率表 | 预期=含概率表 | 实际=含
+
+[准备] 启动真实 uvicorn 服务
+[server] pid=29200 url=http://127.0.0.1:62257（就绪检查通过）
+
+[场景 2] 困难但有效 · API /predict（warning + unseen_company）
+  [PASS] S2 /health=200 | 预期=200 | 实际=200
+  [PASS] S2 HTTP=200 | 预期=200 | 实际=200
+  [PASS] S2 status=warning | 预期=warning | 实际=warning
+  [PASS] S2 unseen_company=true | 预期=true | 实际=True
+  [PASS] S2 needs_review=true | 预期=true | 实际=True
+  [PASS] S2 tier=low | 预期=low | 实际=low
+  [PASS] S2 含未见值披露 | 预期=含未见值警告 | 实际=含
+  [PASS] S2 含人工复核建议 | 预期=含复核建议 | 实际=含
+
+[场景 3a-API] 畸形输入 · API /predict（HTTP 422）
+  [PASS] S3a-API HTTP=422 | 预期=422 | 实际=422
+  [PASS] S3a-API status=rejected | 预期=rejected | 实际=rejected
+  [PASS] S3a-API 含 invalid_format+missing_field | 预期=invalid_format,missing_field | 实际=invalid_format,missing_field
+[server] 已停止 pid=29200
+
+[场景 3a-CLI] 畸形输入 · CLI predict（退出码 1）
+[record] s3a_cli_predict -> exit=1 (2.94s)
+  [PASS] S3a-CLI 退出码=1 | 预期=1 | 实际=1
+  [PASS] S3a-CLI status=rejected | 预期=rejected | 实际=rejected
+  [PASS] S3a-CLI 含 invalid_format+missing_field | 预期=invalid_format,missing_field | 实际=invalid_format,missing_field
+
+[场景 3b] 坏编码 batch · 退出码 3 + 已有输出不被截断
+[record] s3b_batch_bad_encoding -> exit=3 (4.55s)
+  [PASS] S3b 坏编码退出码=3 | 预期=3 | 实际=3
+  [PASS] S3b 已有输出未被截断 | 预期=字节完全一致 | 实际=一致
+  [PASS] S3b stderr 指明编码非法 | 预期=含编码非法 | 实际=含
+
+[场景 3b-恢复] 修正输入 · 重跑 batch 成功
+[record] s3b_batch_recovered -> exit=0 (2.66s)
+  [PASS] S3b-恢复 退出码=0 | 预期=0 | 实际=0
+  [PASS] S3b-恢复 输出行数=输入行数 | 预期=3 | 实际=3
+  [PASS] S3b-恢复 无 rejected | 预期=0 | 实际=0
+
+========================================================================
+断言汇总：25/25 PASS
+结果 JSON：demo\results.json
+========================================================================
+
+[figure] 生成图 24 ...
+已生成 figures\fig24_scenarios.png

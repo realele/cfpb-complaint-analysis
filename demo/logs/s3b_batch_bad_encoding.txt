@@ -1,0 +1,7 @@
+$ C:\Users\ASUS\anaconda3\python.exe src/cli.py batch --input demo\inputs\s3b_bad_encoding.jsonl --output demo\outputs\s3b_batch_output.jsonl
+# cwd=D:\Project\2026python\cfpb-project\cfpb-complaint-analysis
+# exit_code=3
+# elapsed_seconds=3.153
+----- stdout -----
+----- stderr -----
+[输入错误] 输入文件编码非法（第 1 行不是合法 UTF-8：'utf-8' codec can't decode byte 0xd6 in position 90: invalid continuation byte）：整批未处理，--output 未被打开或截断

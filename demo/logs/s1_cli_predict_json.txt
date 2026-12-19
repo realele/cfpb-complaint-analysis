@@ -1,0 +1,7 @@
+$ C:\Users\ASUS\anaconda3\python.exe src/cli.py predict --product "Debt collection" --issue "False statements or representation" --company "Protas, Spivok & Collins. LLC" --state MD --via Phone --json
+# cwd=D:\Project\2026python\cfpb-project\cfpb-complaint-analysis
+# exit_code=0
+# elapsed_seconds=3.954
+----- stdout -----
+{"status": "ok", "model_version": "nb_v1", "prediction": "Closed with explanation", "probabilities": {"Closed with explanation": 0.9977787946516804, "Closed with non-monetary relief": 0.0017096575357482815, "Closed with monetary relief": 0.0005115478125727425}, "classes": ["Closed with explanation", "Closed with non-monetary relief", "Closed with monetary relief"], "confidence": {"max_probability": 0.9977787946516804, "tau": 0.55, "tier": "high", "note": "最大类别概率 0.998 ≥ τ=0.55"}, "unseen_company": false, "unseen_value": {"Product": false, "Issue": false, "Company": false, "State": false, "Submitted via": false}, "unseen_fields": [], "imputed_fields": [], "warnings": [], "needs_review": false, "errors": []}
+----- stderr -----
