@@ -13,6 +13,18 @@
 > **T8b 更新（2026-12-15）**：F1 / F2 / F3 已修复（`src/cli.py`、`src/api.py`），状态见 §6。
 > 本文所有攻击数字与结果是**修复前快照**，按证据纪律不回写历史数据；修复后的行为由
 > `tests/test_t8b_fixes.py`（10 条）守护，接口契约同步在 `docs/interface.md`。
+>
+> **T15 更新（2026-12-20）**：Z4 第二轮（`docs/verification/Z4_attack_round2.md`）的
+> Z4-F1（CLI batch 超深 JSON 触发 `RecursionError`、整进程崩溃且输出截断）与 Z4-F2
+> （API 超深 body 返回 400 + 1 键）均已修复，状态为**已修复，见 T15**：`src/cli.py`
+> 在 `json.loads` 前预检 >100 层嵌套（拒为 `invalid_body`）并捕获 `RecursionError`
+> （拒为 `invalid_json`），只标记该行、不中断、不截断；`src/api.py` 在 T8b F2 同一条
+> `StarletteHTTPException` 处理器路径里把 cause 为 `RecursionError` 的 400 折成
+> 422 + 13 键 + `invalid_body`。回归测试 `tests/test_t15_fixes.py`（12 条），契约同步
+> `docs/interface.md` §3.2 规则 9 / §5.1 / §10.3 / §10.4。另：全仓 LF 检出后
+> `tests/test_system_eval.py::test_t8_reference_matches_source` 对新克隆中
+> `data/attack_results.json` 的来源哈希改为行尾等价比对（T8 记录的 `source_sha256` 是
+> CRLF 工作树字节的哈希；LF 只改行尾，非行尾内容改动仍会失配）。
 
 ---
 
@@ -141,6 +153,10 @@
 - F1 → `ENC-19`、`ENC-20`（两条均 `consistent=false`：期望退出码 3，实际 1）→ **已修复，见 T8b**
 - F2 → `ENC-10`（`consistent=false`：期望 422/13 键，实际 400/1 键）→ **已修复，见 T8b**
 - F3 → `STR-06`（API 422 `invalid_body`）、`STR-12`（CLI `ok`）→ **已修复，见 T8b**
+
+> **T15 状态补充**：上表 T8 的 10 条发现状态不变（F1/F2/F3 已修复见 T8b，其余 7 条仍只记录）；
+> Z4 第二轮新增的 2 条发现 **Z4-F1 / Z4-F2 均为“已修复，见 T15”**（详见文首 T15 更新与
+> `docs/verification/Z4_attack_round2.md` 发现清单状态列）。
 - F4 → `TYP-05`、`TYP-06`（API）、`TYP-12`、`TYP-13`（CLI，均 `consistent=false`）
 - F5 → `ENC-09`；F6 → `LEN-10`、`LEN-13`；F7 → `RES-01`、`RES-03`；
   F8 → `ENC-01/03/12/13`；F9 → `ENC-11`；F10 → `STR-01/13/14`
@@ -226,10 +242,22 @@ $ python -m pytest tests/test_t8b_fixes.py -q  ← T8b 新增（F1/F2/F3 回归�
 
 $ python -m pytest tests/ -q                   ← T8b 修复后全量
 384 passed, 1 warning in 93.99s (0:01:33)
+
+$ python -m pytest tests/test_t15_fixes.py -q  ← T15 新增（Z2-F1/Z2-F3/Z4-F1/Z4-F2 回归）
+12 passed, 1 warning in 5.77s
+
+$ python -m pytest tests/ -q                   ← T15 修复后本机全量
+426 passed, 1 warning in 186.22s (0:03:06)
+
+$ git clone -c core.autocrlf=true … && python -m pytest tests/ -q  ← T15 修复后新克隆（缺 gitignored 数据）
+422 passed, 4 skipped, 1 warning in 178.60s (0:02:58)
 ```
 
 - 攻击集：`python scripts_dev/attack_suite.py` → `data/attack_results.json`（89 条攻击 + 10 条发现，
   运行 534.1 s；压力数据 10,000 行，seed=42）
+- T15 新克隆验证：`git ls-files --eol` 为 `132 i/lf w/lf`（无 `w/crlf`），模型卡 3,667 B、
+  sha256 `51144ad6…f99700e`，与 `data/retrain_drill.json` 一致；4 条 skip 即 README「数据获取」
+  列出的缺 `data/train.parquet` / `data/sample.csv` 用例（新克隆不含这两个 gitignored 文件）。
 - 图：`python scripts_dev/make_attack_figs.py` → `figures/fig19_attack_pass_latency.png`、
   `figures/fig19_attack_batch_stress.png`
 - 测试：`tests/test_robustness.py`（43 条，只固化"期望与实际一致"的用例；不一致的发现不写成测试）；

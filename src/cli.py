@@ -29,7 +29,9 @@
 ``batch``    JSONL 批量预测。逐行容错：坏 JSON 行 / 被拒绝行只标记、不中断；输出行与输入行一一对应；
              末尾往 stderr 打一行汇总（总行数 / ok / warning / rejected）。
              打开 ``--output`` 前先流式预检输入编码（T8b F1）：坏文件退 3 且不碰已有输出；
-             5 个特征以外的键按 API 的 ``extra="forbid"`` 拒为 ``invalid_body``（T8b F3）。
+             5 个特征以外的键按 API 的 ``extra="forbid"`` 拒为 ``invalid_body``（T8b F3）；
+             嵌套深度 > 100 层的行预检直接拒为 ``invalid_body``，解析器仍抛 ``RecursionError``
+             的兜底拒为 ``invalid_json``（T15，Z4-F1）——都只记该行 rejected、不中断、不截断。
 ``version``  打印模型版本、sklearn 版本与训练数据指纹（指纹读自模型卡，不重算）。
 
 退出码（文档 ``docs/interface.md`` §4 有真值表）
@@ -119,6 +121,13 @@ ERROR_INVALID_JSON = "invalid_json"
 # CLI 依赖 FastAPI），两处各自定义但由 tests/test_t8b_fixes.py 的跨通路断言钉住一致。
 ERROR_INVALID_BODY = "invalid_body"
 
+# JSON 嵌套深度上限（T15，Z4-F1）。合法 record 是扁平的 5 字段对象（深度 1），这里给 100 层
+# 余量；超过即在 ``json.loads`` 之前按行拒绝（invalid_body），不依赖解释器递归栈上限。
+# 理由：Python C 版 json 扫描器在约 2000~3000 层会抛 RecursionError（实测 3000 层崩溃），
+# 具体阈值随解释器/栈大小而变；预检阈值固定且远低于任何合法输入，同时把解析成本锁在
+# O(行长) 的确定性路径上。兜底 catch RecursionError 仍保留（防御预检漏判/未来变化）。
+MAX_JSON_NESTING_DEPTH = 100
+
 # 人类可读输出里概率表的类名列宽。类名是纯 ASCII，``str.ljust`` 的宽度即显示宽度。
 _PROB_NAME_WIDTH = 34
 
@@ -148,6 +157,76 @@ def _parse_error_result(svc: PredictionService, lineno: int, line: str,
                        f"该行长度 {len(line)} 字符，原文未回显"),
         }],
     )
+
+
+def _recursion_error_result(svc: PredictionService, lineno: int, line: str,
+                            exc: RecursionError) -> dict:
+    """JSON 解析触发递归深度上限（T15，Z4-F1）→ 该行 rejected/invalid_json。
+
+    与 ``_parse_error_result`` 同形（13 键），同样不回显整行原文；文案说明这是解析器递归上限，
+    不是普通语法错误。预检（``MAX_JSON_NESTING_DEPTH``）正常会先拦下超深行，这里是兜底：
+    即使未来解释器/环境变化让某行越过预检后仍在 ``json.loads`` 抛 ``RecursionError``，也只把
+    该行记为 rejected，继续下一行，绝不让整批崩溃/截断。
+    """
+    return svc._result(  # noqa: SLF001 - 与 _parse_error_result 同一理由：键集单一来源
+        STATUS_REJECTED,
+        errors=[{
+            "code": ERROR_INVALID_JSON,
+            "field": None,
+            "detail": (f"第 {lineno} 行 JSON 解析超过递归深度上限（RecursionError：{exc}）；"
+                       f"该行长度 {len(line)} 字符，原文未回显"),
+        }],
+    )
+
+
+def _depth_error_result(svc: PredictionService, lineno: int, line: str,
+                        depth: int) -> dict:
+    """嵌套深度超过 ``MAX_JSON_NESTING_DEPTH``（T15，Z4-F1）→ 该行 rejected/invalid_body。
+
+    选 ``invalid_body`` 而非 ``invalid_json``：文本本身可能是合法 JSON，问题在结构（远超扁平
+    record 的 5 字段形状）且被 Provider 层提前挡下，与 API 对深层/畸形 body 的 ``invalid_body``
+    同码；真正由解析器抛 ``RecursionError`` 时才记 ``invalid_json``（见上）。
+    """
+    return svc._result(  # noqa: SLF001 - 与 _parse_error_result 同一理由：键集单一来源
+        STATUS_REJECTED,
+        errors=[{
+            "code": ERROR_INVALID_BODY,
+            "field": None,
+            "detail": (f"第 {lineno} 行 JSON 嵌套深度 {depth} 超过上限 "
+                       f"{MAX_JSON_NESTING_DEPTH} 层（在 json 解析前预检拒绝）；"
+                       f"该行长度 {len(line)} 字符，原文未回显"),
+        }],
+    )
+
+
+def _max_nesting_depth(line: str) -> int:
+    """扫描一行 JSON 文本的最大 ``{``/``[`` 嵌套深度，忽略字符串字面量内的括号。
+
+    纯迭代、O(行长)、不调用 json 解析器（解析超深文本本身就会 RecursionError）。处理 JSON
+    字符串转义（``\\"``、``\\\\``）；对语法畸形行只求"上界足够大就拒"，精确语法错误留给
+    ``json.loads`` 的 ``JSONDecodeError`` 分支。
+    """
+    depth = 0
+    max_depth = 0
+    in_string = False
+    escaped = False
+    for ch in line:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+        elif ch == '"':
+            in_string = True
+        elif ch in "[{":
+            depth += 1
+            if depth > max_depth:
+                max_depth = depth
+        elif ch in "]}":
+            depth = max(depth - 1, 0)
+    return max_depth
 
 
 def _unknown_field_result(svc: PredictionService, unknown: list[str]) -> dict:
@@ -378,18 +457,27 @@ def cmd_batch(args: argparse.Namespace) -> int:
             if args.max_rows is not None and total >= args.max_rows:
                 truncated = True
                 break
-            try:
-                record = json.loads(line)
-            except json.JSONDecodeError as exc:
-                # 坏行不中断：写一条 rejected 占位，保证输出与输入行一一对应。
-                result = _parse_error_result(svc, lineno, line, exc)
+            depth = _max_nesting_depth(line)
+            if depth > MAX_JSON_NESTING_DEPTH:
+                # 超深行不送进 json.loads：避免解析器 RecursionError 打断整批（Z4-F1）。
+                result = _depth_error_result(svc, lineno, line, depth)
             else:
-                # 未知字段在进服务层之前拦下（T8b F3）：与 API 的 extra="forbid" 对齐。
-                # 非 Mapping（数组 / 字符串 / 数字）没有"字段"可言，继续交给服务层出
-                # invalid_record——CLI 仍然不预判业务规则。
-                unknown = ([name for name in record if name not in svc.features]
-                           if isinstance(record, Mapping) else [])
-                result = _unknown_field_result(svc, unknown) if unknown else svc.predict(record)
+                try:
+                    record = json.loads(line)
+                except json.JSONDecodeError as exc:
+                    # 坏行不中断：写一条 rejected 占位，保证输出与输入行一一对应。
+                    result = _parse_error_result(svc, lineno, line, exc)
+                except RecursionError as exc:
+                    # 预检之后的兜底（Z4-F1）：同样只标记本行 invalid_json，不中断不截断。
+                    result = _recursion_error_result(svc, lineno, line, exc)
+                else:
+                    # 未知字段在进服务层之前拦下（T8b F3）：与 API 的 extra="forbid" 对齐。
+                    # 非 Mapping（数组 / 字符串 / 数字）没有"字段"可言，继续交给服务层出
+                    # invalid_record——CLI 仍然不预判业务规则。
+                    unknown = ([name for name in record if name not in svc.features]
+                               if isinstance(record, Mapping) else [])
+                    result = (_unknown_field_result(svc, unknown) if unknown
+                              else svc.predict(record))
 
             sink.write(dump_json(result) + "\n")
             total += 1

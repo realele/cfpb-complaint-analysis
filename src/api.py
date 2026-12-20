@@ -24,9 +24,10 @@
 3. **异常 → 响应**：启动失败不降级（进程直接拒绝启动）；body 校验失败折成与服务层**同形状**
    的 rejected 结果（13 键），而不是 FastAPI 默认的 ``{"detail": [...]}`` —— 两套错误形状会让
    调用方写两套解析。请求体含非法 UTF-8 字节时，FastAPI 的 body 解析会兜底抛
-   ``HTTPException(400)``（T8b F2）；本层只拦这一种（以 ``__cause__`` 是
-   ``UnicodeDecodeError`` 判据），同样折成 422 + 13 键 + ``invalid_body``，其余 HTTP 异常
-   原样委托给 FastAPI 默认处理器，不打乱 404/405 等既有行为。
+   ``HTTPException(400)``（T8b F2）；请求体嵌套过深让 ``json`` 解析抛 ``RecursionError`` 时
+   同样落入该 400 兜底（T15，Z4-F2）。本层只拦这两种（以 ``__cause__`` 是
+   ``UnicodeDecodeError`` / ``RecursionError`` 判据），都折成 422 + 13 键 + ``invalid_body``，
+   其余 HTTP 异常原样委托给 FastAPI 默认处理器，不打乱 404/405 等既有行为。
 
 端点
 ----
@@ -420,6 +421,35 @@ def is_body_encoding_http_error(exc: StarletteHTTPException) -> UnicodeDecodeErr
     return cause if isinstance(cause, UnicodeDecodeError) else None
 
 
+def body_depth_error_entries(exc: RecursionError) -> list[dict]:
+    """请求体嵌套过深（解析器 ``RecursionError``，T15/Z4-F2）→ 与服务层同形错误对象。
+
+    FastAPI 的 ``routing.get_request_handler`` 只把 ``json.JSONDecodeError`` 转成
+    ``RequestValidationError``；其他异常（包括 CPython ``json`` 在深嵌套时抛的
+    ``RecursionError``）统一包成 ``HTTPException(400, "There was an error parsing the
+    body")`` 并 ``raise ... from e``。T15 在既有 ``StarletteHTTPException`` 处理器里识别
+    ``__cause__`` 为 ``RecursionError`` 的 400，折成 422 + 13 键 + ``invalid_body``，不再漏
+    1 键 400。``detail`` 只带解析器原话，不回显 body 原文（与编码错误同一条约定）。
+    """
+    return [{
+        "code": ERROR_INVALID_BODY,
+        "field": None,
+        "detail": f"请求体嵌套过深（JSON 解析器递归深度超限，原文不回显）：{exc}",
+    }]
+
+
+def is_body_depth_http_error(exc: StarletteHTTPException) -> RecursionError | None:
+    """判断这个 HTTP 异常是不是"JSON 解析递归超限"兜底出来的 400（T15/Z4-F2）。
+
+    与 ``is_body_encoding_http_error`` 同一判据：状态码 400 **且**异常链的直接原因是
+    ``RecursionError``；其余 400/404/405 原样交回 FastAPI 默认处理器。
+    """
+    if exc.status_code != 400:
+        return None
+    cause = exc.__cause__
+    return cause if isinstance(cause, RecursionError) else None
+
+
 # --------------------------------------------------------------------------- #
 # 就绪检查（GET /health）
 # --------------------------------------------------------------------------- #
@@ -584,6 +614,11 @@ def create_app(version: str | None = None,
         if decode_exc is not None:
             svc = getattr(request.app.state, "service", None)
             return rejected_result(svc, body_encoding_error_entries(decode_exc))
+        depth_exc = is_body_depth_http_error(exc)
+        if depth_exc is not None:
+            # T15（Z4-F2）：与 T8b F2 同一条 400 → 422 + 13 键路径。
+            svc = getattr(request.app.state, "service", None)
+            return rejected_result(svc, body_depth_error_entries(depth_exc))
         if _default_http_handler is not None:
             return await _default_http_handler(request, exc)  # type: ignore[operator]
         return JSONResponse(  # pragma: no cover - FastAPI 总是注册了默认处理器

@@ -26,6 +26,24 @@
 
 - **数据质量提示**：`Date received` 一列同时存在两种格式——纯日期 `YYYY-MM-DD`（约占 93.6%）和带时间戳的 `YYYY-MM-DDTHH:MM:SS.mmmZ`（约占 6.4%）。直接用 `pd.to_datetime()` 会因 pandas 按首个值推断格式而把另一种格式判为无效值，因此脚本中显式使用了 `format="mixed"`。
 
+### 数据获取（原始 CSV 与 `train.parquet` / `test.parquet` 重新生成）
+
+仓库的 `.gitignore` 排除了 `data/` 下的原始数据与大体积 parquet，克隆后**不包含** `data/complaints.csv`、`data/sample.csv`、`data/train.parquet`、`data/test.parquet`（模型产物 `models/nb_v1.*` 随 Git 提供，可直接跑 CLI/API 预测）。需要重训或重建数据时按以下顺序操作（均在项目根目录执行）：
+
+1. **获取原始 CSV**：打开 CFPB Consumer Complaint Database 页面 <https://www.consumerfinance.gov/data-research/consumer-complaints/>，点击 “Download all complaint data (CSV ZIP)”（直链 <https://files.consumerfinance.gov/ccdb/complaints.csv.zip>），解压出 `complaints.csv`，放到 `data/complaints.csv`（当前约 8.4 GB）。CFPB 持续更新该文件，重新下载得到的是下载当日的快照，行数/日期范围可能与本文记录略有差异。
+2. **生成样本**（`data/sample.csv`，约 20 万行，seed=42）：`python src/sample_data.py`（只读 `data/complaints.csv`）。
+3. **生成 `data/train.parquet` / `data/test.parquet`**：
+   - 先跑 `python src/aggregate_full.py`：单遍扫描 `data/complaints.csv`，生成 `data/cache/complaints_slim.parquet`（同时更新 `data/full_stats.json`）；
+   - 再跑 `python src/split_temporal.py`：读取 `data/cache/complaints_slim.parquet`，按 `Date received` 在 2024-01-01 切分，写出 `data/train.parquet`（2011-12 ~ 2023-12-31）、`data/test.parquet`（2024-01-01 起）与 `data/split_stats.json`。
+4. **重训模型产物**：`python src/train_nb.py` 读取 `data/train.parquet`，导出 `models/nb_v1.joblib` 与 `models/nb_v1.model_card.json`（不读 `test.parquet`）。
+
+**没有 parquet / 样本文件时哪些测试会自动 `pytest.skip`**（`pytest tests/ -q` 仍以退出码 0 结束，只是少跑这 4 条）：
+
+- 缺 `data/train.parquet`（3 条）：`tests/test_service.py::test_preprocess_is_idempotent_on_cleaned_parquet`、`tests/test_service.py::test_service_predict_on_cleaned_rows_matches_batch_encoding`（这两条共用需要 `train.parquet` 的 `cleaned_sample` fixture）、`tests/test_train_nb.py::test_card_rows_match_train_parquet`。
+- 缺 `data/sample.csv`（1 条）：`tests/test_service.py::test_preprocess_matches_batch_cleaning_on_raw_rows`。
+
+其余测试不依赖 `data/` 下的真实数据；测试明确不读 `data/test.parquet`。
+
 ## 目录结构
 
 ```
@@ -77,7 +95,7 @@ cfpb-complaint-analysis/
 pip install -r requirements.txt
 
 # 2. 确认原始数据已就位
-#    data/complaints.csv（约 8.4 GB，需从 CFPB 官网下载）
+#    data/complaints.csv（约 8.4 GB；下载地址与 parquet 重新生成步骤见上文「数据获取」）
 
 # 3. 在项目根目录执行，生成样本并查看统计报告
 python src/sample_data.py
@@ -186,7 +204,7 @@ pytest -v
 - `tests/test_baseline_temporal.py`（12 个）：`macro_f1_from_cm` 与 sklearn `f1_score` 完全一致（含 zero_division=0）、Bootstrap 区间覆盖率（合成数据上 200 次抽样验证 ~95% 覆盖）、随机种子可复现、多项分布 Bootstrap 与逐行重抽样等价、高效查表与 `prototype.baseline_lookup` 预测逐条一致（含平局打破、未见组合回退）、标签编码往返与未知类别报错；
 - `tests/test_eda.py`（13 个）：`truncate` 截断逻辑（短串不截、长串加 …、边界值与 Unicode）、`normalize_product_name` 与 `cleaning.PRODUCT_NORMALIZATION` 完全一致（大小写无关、未知名称原样返回）、归一化后聚合计数与金钱救济率计算正确（模拟 DuckDB 查询结果）、三主类顺序与 `cleaning.TARGET_CLASSES` 一致、`load_stats` 能正确加载 JSON。
 
-测试数据全部在测试文件内手工构造，**不依赖 `data/` 下的真实数据**，因此无需下载原始数据即可运行。
+测试数据除 `data/train.parquet` / `data/sample.csv` 缺失时自动 skip 的 4 条用例（见上文「数据获取」）外，均在测试文件内手工构造，**不依赖 `data/` 下的真实数据**，因此无需下载原始数据即可运行其余测试。
 
 运行结束后会在 `data/sample.csv` 生成约 20 万行的随机样本，并在终端打印原始总行数、抽样行数、`Company response to consumer` 分布、`Product` 前 10 类分布以及 `Date received` 的时间范围。
 
@@ -351,13 +369,13 @@ curl -s -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json
 # 3) 三个端到端演示（真实 CLI + 真实 uvicorn + curl，25 项断言）
 python demo/run_all.py
 # 4) 全量测试
-python -m pytest tests/ -q     # 414 passed, 1 warning
+python -m pytest tests/ -q     # 426 passed, 1 warning（T15 后；缺 data 的新克隆为 422 passed, 4 skipped）
 ```
 
 ### 测试数
 
-全量 `python -m pytest tests/ -q`：**414 passed, 1 warning**（约 97 s，实录见 `demo/logs/pytest_full.txt`）。
-其中 T12 新增 `tests/test_retrain_drill.py`（16 用例）与 T8b 修复回归 `tests/test_t8b_fixes.py`（10 用例）。
+全量 `python -m pytest tests/ -q`：阶段四冻结时 **414 passed, 1 warning**（约 97 s，实录见 `demo/logs/pytest_full.txt`）；T15 修复后新增 `tests/test_t15_fixes.py`（12 条），本机为 **426 passed, 1 warning**（2026-12-20），`core.autocrlf=true` 新克隆因缺 gitignored 的 `data/train.parquet` / `data/sample.csv` 为 **422 passed, 4 skipped**（skip 清单见「数据获取」）。
+其中 T12 新增 `tests/test_retrain_drill.py`（16 用例）、T8b 修复回归 `tests/test_t8b_fixes.py`（10 用例）、T15 修复回归 `tests/test_t15_fixes.py`（12 用例）。
 任务范围明确禁止读 `data/test.parquet` 的演示/演练/评估脚本均已在各自元数据里记录 `test_used=false`。
 
 ### 阶段四文档索引

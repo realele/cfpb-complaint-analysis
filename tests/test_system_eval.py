@@ -320,7 +320,18 @@ def test_t8_reference_matches_source(d):
             assert got[key] == orig[key]
     assert ref["findings_count"] == len(src["findings"])
     assert sum(ref["findings_by_severity"].values()) == ref["findings_count"]
-    assert ref["source_sha256"] == hashlib.sha256(ATTACK.read_bytes()).hexdigest()
+    # T15（Z2-F1）：T8 记录的是 Windows 工作树 CRLF 字节的哈希，而仓库根的
+    # `.gitattributes` 现在把文本统一按 LF 检出（`* text=auto eol=lf`）。这里比对
+    # 行尾等价的三份字节（原样 / 统一 LF / 统一 CRLF）的 sha256：任何非行尾内容改动
+    # 仍会让三个哈希全部变化，测试照样失败。
+    raw = ATTACK.read_bytes()
+    lf = raw.replace(b"\r\n", b"\n")
+    accepted = {
+        hashlib.sha256(raw).hexdigest(),
+        hashlib.sha256(lf).hexdigest(),
+        hashlib.sha256(lf.replace(b"\n", b"\r\n")).hexdigest(),
+    }
+    assert ref["source_sha256"] in accepted
 
 
 # --------------------------------------------------------------------------- #

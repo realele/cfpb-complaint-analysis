@@ -1,2 +1,4 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Auto detect text files, normalize to LF in the index, and always check out LF.
+# The trailing eol=lf overrides core.autocrlf=true on Windows so clones keep
+# byte-identical text/JSON evidence (e.g. models/nb_v1.model_card.json hashes).
+* text=auto eol=lf

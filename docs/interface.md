@@ -169,7 +169,7 @@ python src/cli.py predict --product "Credit card" --issue "Getting a credit card
 
 1. **一行进、一行出**：输出行序与输入行序严格一一对应，坏行也占一个位置（不会因为丢行导致下游错位）。
 2. **坏行不中断**：JSON 解析失败的行写成一条 `status="rejected"`、`errors[0].code="invalid_json"`
-   的结果，其余行照常处理。
+   的结果，其余行照常处理（`json.loads` 抛出 `RecursionError` 的兜底分支也记 `invalid_json`，见规则 9）。
 3. **被拒绝的行不中断**：`rejected` 只是这一行的结论，不是批处理的失败。
 4. **纯空白行被跳过**（不计入总行数）：JSONL 常见的尾随空行不该把退出码从 `0` 顶成 `1`。
    行号仍按物理行计，报错里的"第 N 行"与编辑器一致。
@@ -184,6 +184,13 @@ python src/cli.py predict --product "Credit card" --issue "Getting a credit card
 7. **汇总写 stderr**：`批处理汇总：总行数=X ok=Y warning=Z rejected=W`，stdout 不输出任何东西
    （便于 `... 2>/dev/null` 静默跑批）。
 8. **流式处理**：逐行读、逐行写，内存占用与文件行数无关（编码预检同样逐行解码，不驻留全文）。
+9. **嵌套深度上限 100 层**（T15，Z4-F1）：每行在 `json.loads` **之前**先做字符串感知的词法深度
+   预检（只数字符串字面量之外的 `{`/`[`，处理 `\"`/`\\` 转义）；嵌套深度 > 100 的合法/畸形 JSON
+   行直接写成 `status="rejected"`、`errors[0].code="invalid_body"`、`field=null`，不进入解析器；
+   仍只标记该行、不中断后续行、不截断输出。选 100 的理由：合法 record 是扁平 5 字段对象（深度 1），
+   100 层远低于 CPython `json` 解析器约 2000–3000 层才触发的 `RecursionError`（且该阈值随解释器/
+   栈大小漂移）；预检把拒绝边界固定且可复现。若预检之外的输入仍触发 `RecursionError`，由
+   `except RecursionError` 兜底记 `invalid_json`（同为 13 键 rejected），不会崩溃或截断。
 
 示例：一个 6 行的混合输入（含正常行、低置信度行、缺字段行、未见公司行、类型错误行、非 JSON 行）。
 
@@ -342,8 +349,8 @@ python src/cli.py version --json
 | `empty_string` | 字段名 | 值是空串或纯空白。**注意**：这与"不给这个键"是两件事——空串意味着上游字段错位 |
 | `too_long` | 字段名 | 长度 > 200 字符（训练期最长合法值 88，阈值取 2.3 倍余量，专拦"粘进一整段正文"） |
 | `invalid_format` | `"State"` | State 形态非法（纯数字、带数字、符号、非 ASCII 等），边界见 §7.1 |
-| `invalid_json` | `null` | **只可能由 CLI 产生**：这一行不是合法 JSON。`detail` 含行号与列位置，不回显原文 |
-| `invalid_body` | 字段名或 `null` | 请求体 / record 在进服务层之前就被 Provider 拒：API 侧为非法 JSON、非 object、未知字段、类型错、**非法 UTF-8**（T8b F2）；CLI batch 侧为**未知字段**（T8b F3，与 API 同码）。服务层自身永不产生此码 |
+| `invalid_json` | `null` | **只可能由 CLI 产生**：这一行不是合法 JSON（或 `json.loads` 抛出 `RecursionError` 的兜底分支，T15）。`detail` 含行号与列位置/递归超限说明，不回显原文 |
+| `invalid_body` | 字段名或 `null` | 请求体 / record 在进服务层之前就被 Provider 拒：API 侧为非法 JSON、非 object、未知字段、类型错、**非法 UTF-8**（T8b F2）、**嵌套过深触发解析器 `RecursionError`**（T15，Z4-F2）；CLI batch 侧为**未知字段**（T8b F3）、**嵌套深度 > 100 层预检**（T15，Z4-F1）；两者同码。服务层自身永不产生此码 |
 
 ---
 
@@ -708,6 +715,14 @@ ERROR:    Application startup failed. Exiting.
 > `invalid_body`**（`field=null`，`detail` 注明 UTF-8 解码失败且不回显原文），不再是
 > 400 + 1 键 `{"detail": "There was an error parsing the body"}`。该场景由
 > `tests/test_t8b_fixes.py::test_invalid_utf8_body_is_422_with_service_shape` 守护，不改写上表的来源数据。
+>
+> **T15 补充（Z4-F2）**：body 嵌套过深（如 3000/10000 层数组或 `Product` 嵌套 3000 层，约
+> 6 KB 即可触发）会让 Python `json` 解析抛 `RecursionError`，修复前落入 FastAPI 兜底
+> HTTP 400 + 1 键 `{"detail": "There was an error parsing the body"}`。现在由与 T8b F2
+> **同一条** `StarletteHTTPException` 处理器路径（判据：状态码 400 且 `__cause__` 是
+> `RecursionError`）折成 **422 + 13 键 + `rejected` + `invalid_body`**（`field=null`，
+> `detail` 注明嵌套过深/递归深度超限且不回显原文），服务仍存活。回归：
+> `tests/test_t15_fixes.py::test_api_deep_nested_body_is_422_with_service_shape`。
 
 读这张表要抓住三件事：
 
@@ -738,9 +753,10 @@ ERROR:    Application startup failed. Exiting.
 全填成 `None`，"少给一个字段"就会永远变成"给了空值"，`missing_field` 这条错误码就再也不会出现。
 
 **`invalid_body` 是 Provider 层错误码**，与 CLI 的 `invalid_json` 同性质（"服务层根本收不到这件事"）。
-API 侧覆盖五类：非法 JSON、body 不是 object（数组 / 字符串 / 数字）、未知字段、字段类型不是字符串
-或 null、**请求体非法 UTF-8**（T8b F2）；CLI batch 侧自 T8b F3 起也用同一个码拒未知字段，
-使"同一条 record 两通路同码同 field"成立（`tests/test_t8b_fixes.py` 逐字断言）。
+API 侧覆盖六类：非法 JSON、body 不是 object（数组 / 字符串 / 数字）、未知字段、字段类型不是字符串
+或 null、**请求体非法 UTF-8**（T8b F2）、**嵌套过深触发解析器 `RecursionError`**（T15，Z4-F2）；
+CLI batch 侧自 T8b F3 起也用同一个码拒未知字段、自 T15 起拒嵌套深度 > 100 层（Z4-F1），
+使"同一条 record 两通路同码同 field"成立（`tests/test_t8b_fixes.py`、`tests/test_t15_fixes.py` 逐字断言）。
 常见的几条 `detail` 原文：
 
 | 触发 | `field` | `detail`（实录） |
@@ -750,6 +766,7 @@ API 侧覆盖五类：非法 JSON、body 不是 object（数组 / 字符串 / �
 | `"Product": 42` | `"Product"` | `字段 Product：需要字符串或 null（数字 / 布尔 / 数组 / 嵌套对象都不是合法取值）` |
 | `"Bogus": "x"` | `"Bogus"` | `字段 Bogus：不允许的额外字段（本接口只接受 5 个特征，拼错的字段名请对照 docs/interface.md §10.3）` |
 | body 含 `0xff`（非法 UTF-8，T8b F2） | `null` | `请求体不是合法 UTF-8（解析 body 时解码失败，原文不回显）：'utf-8' codec can't decode byte 0xff in position 13: invalid start byte`（以 `{"Product": "\xff"}` 为例，position 随 body 变化） |
+| body 嵌套 3000 层（数组或 `Product`，T15/Z4-F2） | `null` | `请求体嵌套过深（JSON 解析器递归深度超限，原文不回显）：maximum recursion depth exceeded while decoding a JSON array from a unicode string` |
 
 `field` 一律用**服务层的特征名**（`Submitted via` 带空格，不是 `Submitted_via`），这样正常路径
 与服务层拒绝路径的错误对象可以用同一套代码解析。
@@ -894,7 +911,8 @@ JSON body 由 Starlette 的 `JSONResponse` 渲染：`json.dumps(..., ensure_asci
 - **请求体也是 UTF-8，解码失败有专门的错误形状**（T8b F2）：`POST /predict` 的 body 若含非法
   UTF-8 字节，FastAPI 的兜底 400 + 1 键 `detail` 被本层拦下，折成 422 + 13 键 +
   `invalid_body`（§10.4）；CLI 侧对输入文件的同类问题用退出码 `3` 预检拦下（§3.2 规则 6）。
-  两条出口都不让"编码坏了"混进正常的三档结论里。
+  超深嵌套触发 `json` 解析器 `RecursionError` 的 400 也在同一条处理器路径折成 422 + 13 键 +
+  `invalid_body`（T15，Z4-F2；§10.4）。两条出口都不让"编码坏了/嵌套过深"混进正常的三档结论里。
 - **日志/启动失败文本仍走 uvicorn 的 stderr**，编码随控制台（本机 cp936 下中文可正常显示，
   实录见 §10.2 的失败输出）。这一条如实写在限制里：HTTP 层没有替 uvicorn 重定向 stderr 的打算。
 
@@ -971,7 +989,10 @@ json.dumps(api.app.openapi(), ensure_ascii=False, indent=2) + '\n')"
   同样拒绝**（§3.2 规则 5），两条 Provider 现在给出同一个 `code` 与 `field`。
 - **请求体非法 UTF-8 不再漏 fastapi 默认 400**（T8b F2）：`POST /predict` 的 body 含非法
   UTF-8 时返回 422 + 13 键 + `invalid_body`，`detail` 只带解码器原话、不回显 body 原文；
-  其他 HTTP 异常（404/405 等）仍走 FastAPI 默认处理器，形状不变。
+  **请求体嵌套过深触发解析器 `RecursionError` 也不再漏 400 + 1 键**（T15，Z4-F2）：同样
+  422 + 13 键 + `invalid_body`（`field=null`）；CLI batch 的 >100 层预检记 `invalid_body`、
+  `RecursionError` 兜底记 `invalid_json`（§3.2 规则 9）。其他 HTTP 异常（404/405 等）仍走
+  FastAPI 默认处理器，形状不变。
 - **响应里没有 API/schema 版本号**（只有 `model_version`）：与 §7.4 同一条限制。
 - **`/version` 里的 `bundle_path` 是绝对路径**，跨机器不同；比对只看 `model_version` 与
   `fingerprint.sha256`。
@@ -985,7 +1006,9 @@ json.dumps(api.app.openapi(), ensure_ascii=False, indent=2) + '\n')"
 ```bash
 # 单元 + 契约测试（session 级 TestClient，产物只加载一次）
 python -m pytest tests/test_api.py -q        # 27 passed（实测 3.6 s）
-python -m pytest tests/ -q                   # 全量：T6 当时 318 passed（约 37 s）；T8b 后 384 passed（93.99 s）
+python -m pytest tests/test_t15_fixes.py -q  # 12 passed（T15：Z2-F1/Z2-F3/Z4-F1/Z4-F2 回归）
+python -m pytest tests/ -q                   # 全量：T6 当时 318 passed（约 37 s）；T8b 后 384 passed（93.99 s）；
+                                             # T15 后本机 426 passed（缺 data 的新克隆 422 passed, 4 skipped）
 
 # 证据材料（真起 uvicorn 子进程、真发请求、测完关闭）
 python scripts_dev/make_api_figs.py
